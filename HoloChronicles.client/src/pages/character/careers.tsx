@@ -6,13 +6,13 @@ import { Career } from '@/types/career';
 const CAREERS_CACHE_KEY = 'careersCache';
 const CAREERS_API_KEY = '/api/career';
 
-function Skills() {
+function Careers() {
     const [careers, setCareers] = useState<Career[]>([]);
     const [error, setError] = useState<string | null>(null);
     const { character, updateCharacter } = useCharacterStore();
 
     useEffect(() => {
-        async function loadSkills() {
+        async function loadCareers() {
             const data = await fetchDataWithRetryAndCache<Career[]>(
                 CAREERS_API_KEY,
                 CAREERS_CACHE_KEY
@@ -24,7 +24,7 @@ function Skills() {
             }
         }
 
-        loadSkills();
+        loadCareers();
     }, []);
 
     return (
@@ -33,7 +33,7 @@ function Skills() {
 
             {careers.length === 0 ? (
                 <div>
-                    <p><em>Loading skills...</em></p>
+                    <p><em>Loading careers...</em></p>
                     <div className="spinner" />
                 </div>
             ) : (
@@ -56,4 +56,4 @@ function Skills() {
     );
 }
 
-export default Skills;
+export default Careers;
