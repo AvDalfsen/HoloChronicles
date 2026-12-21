@@ -41,13 +41,7 @@ export default function Sidebar() {
             reason: 'Please choose a career first',
         },
         {
-            label: 'Characteristics',
-            to: '/character/build/characteristics',
-            enabled: hasStartingSpecialization,
-            reason: 'Please choose a career and specialization first',
-        },
-        {
-            label: 'Skills',
+            label: 'Skills and characteristics',
             to: '/character/build/skills',
             enabled: hasStartingSpecialization,
             reason: 'Please choose a career and specialization first',

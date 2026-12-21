@@ -6,14 +6,17 @@ import type { Career } from '@/types/career';
 import type { Character, CharacterSkill } from '@/types/character';
 import type { Specialization } from '@/types/specialization';
 import type { Species } from '@/types/species';
+import type { Characteristic } from '@/types/characteristic';
+import type { CharacteristicKey } from '@/types/character';
+import { getCharacteristicKey } from '@/domain/character/derivedStats';
+import { getCharacterSpecies } from '@/domain/character/species';
+import { CharacteristicStrip } from './characteristicStrip';
 import * as diceIcons from '@/components/ui/diceIcons';
 import { InfoToggle } from '@/components/character/detailCard';
-import { CyberBox } from '@/components/character/cyberBox';
 import { FormattedDescription } from '@/lib/descriptionFormatter';
 import { useCharacterStore } from '@/stores/characterStore';
 import { getSkillDicePool, getSkillTotalRanks, getSkillTrainingRank, planSkillPurchaseChange, type SkillDefinitions } from '@/domain/character/skills';
 import { resolveCareerSkillKeys } from '@/domain/character/careerSkills';
-import { getExperienceSummary } from '@/domain/character/experience';
 import { CHARACTERISTIC_SHORT, skillGroup, type SkillGroup } from './skillGroups';
 import {
     useCachedData,
@@ -21,6 +24,7 @@ import {
     CAREERS_API_KEY, CAREERS_CACHE_KEY,
     SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY,
     SPECIES_API_KEY, SPECIES_CACHE_KEY,
+    CHARACTERISTICS_API, CHARACTERISTICS_CACHE_KEY,
 } from '@/pages/utils/fetcher';
 
 /** General fills the left column; the three shorter groups share the right one. */
@@ -29,14 +33,17 @@ const COLUMNS: SkillGroup[][] = [['General'], ['Social', 'Combat', 'Knowledge']]
 export default function Skills() {
     const character = useCharacterStore(state => state.character);
     const adjustSkillPurchase = useCharacterStore(state => state.adjustSkillPurchase);
+    const adjustCharacteristicPurchase = useCharacterStore(state => state.adjustCharacteristicPurchase);
+    const [highlight, setHighlight] = useState<CharacteristicKey | null>(null);
     const [actionError, setActionError] = useState<string | null>(null);
     const [careerOnly, setCareerOnly] = useState(false);
     const skills = useCachedData<Skill[]>(SKILLS_API_KEY, SKILLS_CACHE_KEY);
     const careers = useCachedData<Career[]>(CAREERS_API_KEY, CAREERS_CACHE_KEY);
     const specializations = useCachedData<Specialization[]>(SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY);
     const species = useCachedData<Species[]>(SPECIES_API_KEY, SPECIES_CACHE_KEY);
+    const characteristics = useCachedData<Characteristic[]>(CHARACTERISTICS_API, CHARACTERISTICS_CACHE_KEY);
 
-    if (skills.loading || careers.loading || specializations.loading || species.loading) return <p>Loading…</p>;
+    if (skills.loading || careers.loading || specializations.loading || species.loading || characteristics.loading) return <p>Loading…</p>;
     if (skills.error || !skills.data) {
         return <p role="alert" className="error-text">{skills.error || 'Skill definitions are missing. No edits have been applied.'}</p>;
     }
@@ -53,64 +60,91 @@ export default function Skills() {
         const result = adjustSkillPurchase(key, delta, definitions);
         setActionError(result.ok ? null : result.message);
     };
+    const ownSpecies = getCharacterSpecies(character, species.data ?? []);
+    const changeCharacteristic = (key: CharacteristicKey, delta: 1 | -1) => {
+        if (!ownSpecies) return;
+        const result = adjustCharacteristicPurchase(key, delta, ownSpecies);
+        setActionError(result.ok ? null : result.message);
+    };
     const byGroup = (group: SkillGroup) => skills.data!
         .filter(skill => skillGroup(skill) === group && (!careerOnly || careerKeys.has(skill.key)))
         .sort((a, b) => a.name.localeCompare(b.name));
 
     return (
         <div className="page">
-            <header className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                <h1 className="page-title flex items-center gap-2">
-                    Skills
-                    <InfoToggle topic="buying skill ranks">
-                        <span>Each rank costs 5 XP times the new rank: rank 1 costs 5 XP, rank 2 costs 10 XP, and so on. Skills that
-                            aren't career skills cost 5 XP more per rank.</span>
-                        <span>The minus button undoes the highest bought rank and refunds what it cost.</span>
-                        <span>The dice show the pool for a check: the higher of skill rank and characteristic sets the number of dice,
-                            and the lower one sets how many of them are upgraded to proficiency dice.</span>
-                        <span>The ⓘ next to a skill tells what it covers.</span>
-                    </InfoToggle>
-                </h1>
-                <p className="text-sm"><span className="font-semibold">{getExperienceSummary(character).available}</span> XP available</p>
-                <label className="flex items-center gap-2 text-sm cursor-pointer">
-                    <input type="checkbox" checked={careerOnly} onChange={event => setCareerOnly(event.target.checked)} />
-                    Only career skills
-                </label>
-            </header>
             {(careers.error || specializations.error) && (
                 <p role="alert" className="error-text">{careers.error || specializations.error}</p>
             )}
             {actionError && <p role="alert" className="error-text">{actionError}</p>}
+            {!ownSpecies && <p role="alert" className="callout text-sm">
+                {character.species ? 'The selected species definitions are missing, so characteristics can\'t be bought.'
+                    : 'Choose a species to buy characteristics.'}
+            </p>}
+            <CharacteristicStrip character={character} species={ownSpecies} onChange={changeCharacteristic} onHighlight={setHighlight}
+                definitions={Array.isArray(characteristics.data) ? characteristics.data : []} />
             {/* Both columns hold the same number of skills, but the right one has two more headings. The notes above
-                General take up that space, so the columns end on the same line with every row the same height. */}
-            <div className="grid xl:grid-cols-2 gap-x-8 gap-y-4">
+                General take up that space, so the columns end on the same line with every row the same height.
+                The grid is as wide as its content, and its two equal 1fr columns both take the width of the widest table,
+                so the longest skill name in any language sets the width of both. */}
+            <div className="skill-columns">
                 {COLUMNS.map((column, index) => <div key={column.join()} className="flex flex-col gap-4">
-                    {index === 0 && <SkillNotes />}
+                    {index === 0 && <SkillNotes careerOnly={careerOnly} onCareerOnly={setCareerOnly} />}
                     {column.map(group => <SkillTable key={group} group={group} skills={byGroup(group)} character={character}
-                        definitions={definitions} careerKeys={careerKeys} onChange={changePurchase} />)}
+                        definitions={definitions} careerKeys={careerKeys} onChange={changePurchase} highlight={highlight} />)}
                 </div>)}
             </div>
         </div>
     );
 }
 
-/** The key to the rank boxes and the rank limits, read first, in the space the right column spends on headings. */
-function SkillNotes() {
-    return <section aria-label="Notes" className="panel flex-1 p-3 flex flex-col justify-center gap-2 text-xs hint">
-        <p className="flex flex-wrap items-center gap-3" aria-hidden>
+/**
+ * How buying works, the career filter, the key to the rank boxes and the rank limits, read first, in the space the right
+ * column spends on headings.
+ */
+function SkillNotes({ careerOnly, onCareerOnly }: { careerOnly: boolean; onCareerOnly: (value: boolean) => void }) {
+    return <section aria-label="Notes" className="panel skill-notes p-3 flex flex-col justify-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+            {/* The sidebar already names the page, so the heading is there for screen readers only. */}
+            <h1 className="sr-only">Skills and characteristics</h1>
+            <span className="flex items-center gap-1.5 text-sm font-semibold">
+                How buying works
+                <InfoToggle topic="buying characteristics and skills" wide>
+                    <span className="font-semibold">Characteristics</span>
+                    <span>Raising a characteristic costs 10 XP times the new rating: going from 2 to 3 costs 30 XP. No characteristic
+                        can be bought above 5, and only during character creation. After creation, talents such as Dedication can
+                        raise one up to a maximum of 6. Cybernetics allow you to surpass your natural limits, raising the maximum one step further, to 7.</span>
+                    <span>A characteristic sets the dice for every skill that uses it, so one point there improves several skills at
+                        once. Pointing at a characteristic highlights its skills.</span>
+                    <span className="font-semibold">Skills</span>
+                    <span>Each rank costs 5 XP times the new rank: rank 1 costs 5 XP, rank 2 costs 10 XP, and so on. Skills that
+                        aren't career skills cost 5 XP more per rank.</span>
+                    <span>The dice show the pool for a check: the higher of skill rank and characteristic sets the number of dice,
+                        and the lower one sets how many of them are upgraded to proficiency dice.</span>
+                    <span>On both, the minus button undoes the highest bought rank and refunds what it cost, and the ⓘ next to a
+                        name tells what it covers.</span>
+                </InfoToggle>
+            </span>
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <input type="checkbox" checked={careerOnly} onChange={event => onCareerOnly(event.target.checked)} />
+                Only career skills
+            </label>
+        </div>
+        <p className="flex flex-wrap items-center gap-3 hint" aria-hidden>
             <span className="flex items-center gap-1"><span className="rank-pip rank-pip-free" /> free rank</span>
             <span className="flex items-center gap-1"><span className="rank-pip rank-pip-bought" /> bought rank</span>
-            <span className="flex items-center gap-1"><span className="cyber-box cyber-box-on" /> raised by cybernetics</span>
+            <span className="flex items-center gap-1"><span className="rank-pip rank-pip-cyber" /> raised by cybernetics</span>
         </p>
-        <p>During character creation no skill can be trained above rank 2, unless a species ability allows more (Corellian
+        <p className="hint">During character creation no skill can be trained above rank 2, unless a species ability allows more (Corellian
             Humans can train Piloting to rank 3, for instance). After creation, the limit is rank 5, or 6 when a cybernetic
             implant adds the last rank.</p>
     </section>;
 }
 
-function SkillTable({ group, skills, character, definitions, careerKeys, onChange }: {
+function SkillTable({ group, skills, character, definitions, careerKeys, onChange, highlight }: {
     group: SkillGroup; skills: Skill[]; character: Character; definitions: SkillDefinitions; careerKeys: ReadonlySet<string>;
     onChange: (key: string, delta: 1 | -1) => void;
+    /** The characteristic being pointed at in the strip above, whose skills light up. */
+    highlight: CharacteristicKey | null;
 }) {
     if (skills.length === 0) return null;
     return <div className="panel">
@@ -119,26 +153,27 @@ function SkillTable({ group, skills, character, definitions, careerKeys, onChang
                 <th className="table-cell-small text-left">{group}</th>
                 <th className="table-cell-small w-14 text-center" title="Career skills cost 5 XP less per rank">Career</th>
                 <th className="table-cell-small w-44 text-center">Rank</th>
-                <th className="table-cell-small w-14 text-center" title="Filled when a cybernetic implant raises this skill">Cyber</th>
-                <th className="table-cell-small w-24 text-center">Next rank</th>
+                <th className="table-cell-small w-28 text-center whitespace-nowrap">Next rank</th>
                 <th className="table-cell-small w-40 text-left">Dice pool</th>
             </tr></thead>
             <tbody>{skills.map(skill => <SkillRow key={skill.key} skill={skill} character={character} definitions={definitions}
-                isCareer={careerKeys.has(skill.key)} onChange={onChange} />)}</tbody>
+                isCareer={careerKeys.has(skill.key)} onChange={onChange} highlight={highlight} />)}</tbody>
         </table>
     </div>;
 }
 
-function SkillRow({ skill, character, definitions, isCareer, onChange }: {
+function SkillRow({ skill, character, definitions, isCareer, onChange, highlight }: {
     skill: Skill; character: Character; definitions: SkillDefinitions; isCareer: boolean; onChange: (key: string, delta: 1 | -1) => void;
+    highlight: CharacteristicKey | null;
 }) {
     const increase = planSkillPurchaseChange(character, { key: skill.key, delta: 1 }, definitions);
     const decrease = planSkillPurchaseChange(character, { key: skill.key, delta: -1 }, definitions);
     const pool = getSkillDicePool(character, skill);
     const saved = character.skills.find(item => item.key === skill.key);
     const charKey = saved?.charKeyOverride ?? skill.charKey;
-    return <tr className="skill-row">
-        <th scope="row" className="table-cell-small text-left font-medium">
+    const highlighted = !!highlight && getCharacteristicKey(charKey) === highlight;
+    return <tr className={highlighted ? 'skill-row skill-row-highlight' : 'skill-row'}>
+        <th scope="row" className="table-cell-small text-left font-medium whitespace-nowrap">
             <span className="inline-flex items-center gap-1.5">
                 {skill.name} <span className="text-xs font-normal hint">({CHARACTERISTIC_SHORT[charKey] ?? charKey})</span>
                 <InfoToggle topic={skill.name} wide>
@@ -150,17 +185,16 @@ function SkillRow({ skill, character, definitions, isCareer, onChange }: {
         <td className="table-cell-small text-center">{isCareer && <Check aria-label="Career skill" className="w-4 h-4 inline text-success" />}</td>
         <td className="table-cell-small">
             <div className="flex items-center justify-center gap-1.5">
-                <Button size="icon" variant="ghost" className="w-6 h-6" aria-label={'Undo ' + skill.name + ' purchase'}
+                <Button size="icon" variant="step" className="w-6 h-6" aria-label={'Undo ' + skill.name + ' purchase'}
                     title={decrease.ok ? 'Refund ' + -decrease.xpChange + ' XP' : decrease.message}
-                    disabled={!decrease.ok} onClick={() => onChange(skill.key, -1)}><Minus className="w-4 h-4" /></Button>
-                <RankPips skill={saved} />
+                    disabled={!decrease.ok} onClick={() => onChange(skill.key, -1)}><Minus className="w-3.5 h-3.5" /></Button>
+                <RankPips name={skill.name} skill={saved} />
                 <span className="sr-only" aria-label={skill.name + ' total ranks'}>{getSkillTotalRanks(saved)}</span>
-                <Button size="icon" variant="ghost" className="w-6 h-6" aria-label={'Increase ' + skill.name}
+                <Button size="icon" variant="step" className="w-6 h-6" aria-label={'Increase ' + skill.name}
                     title={increase.ok ? 'Costs ' + increase.xpChange + ' XP' : increase.message}
-                    disabled={!increase.ok} onClick={() => onChange(skill.key, 1)}><Plus className="w-4 h-4" /></Button>
+                    disabled={!increase.ok} onClick={() => onChange(skill.key, 1)}><Plus className="w-3.5 h-3.5" /></Button>
             </div>
         </td>
-        <td className="table-cell-small text-center"><CyberBox name={skill.name} ranks={saved?.rank.cyberRanks ?? 0} /></td>
         <td className="table-cell-small text-xs text-center">
             {increase.ok
                 ? <span>{increase.xpChange} XP</span>
@@ -180,14 +214,22 @@ function SkillRow({ skill, character, definitions, isCareer, onChange }: {
 }
 
 /** One box per trained rank, as on the printed character sheet, coloured by where the rank came from. */
-function RankPips({ skill }: { skill: CharacterSkill | undefined }) {
+/** Trained ranks fill the five boxes; a rank from cybernetics shows as an extra orange box only when there is one. */
+function RankPips({ name, skill }: { name: string; skill: CharacterSkill | undefined }) {
     const trained = getSkillTrainingRank(skill);
     const free = (skill?.rank.speciesRanks ?? 0) + (skill?.rank.careerRanks ?? 0) + (skill?.rank.specializationRanks ?? 0);
     const bought = skill?.rank.purchasedRanks ?? 0;
     const pips = Array.from({ length: Math.max(5, trained) }, (_, index) =>
         index >= trained ? 'rank-pip' : index < free ? 'rank-pip rank-pip-free' : 'rank-pip rank-pip-bought');
+    const cyber = skill?.rank.cyberRanks ?? 0;
     const parts = [free && `${free} free`, bought && `${bought} bought`].filter(Boolean).join(', ');
-    return <span className="flex gap-0.5" title={`Trained rank ${trained}${parts ? `: ${parts}` : ''}`}>
-        {pips.map((className, index) => <span key={index} className={className} />)}
+    return <span className="flex items-center gap-0.5">
+        <span className="flex gap-0.5" title={`Trained rank ${trained}${parts ? `: ${parts}` : ''}`}>
+            {pips.map((className, index) => <span key={index} className={className} />)}
+        </span>
+        {cyber > 0 && <span role="img" aria-label={`${name}: +${cyber} from cybernetics`} title={`+${cyber} from cybernetics`}
+            className="flex gap-0.5 ml-1">
+            {Array.from({ length: cyber }, (_, index) => <span key={index} className="rank-pip rank-pip-cyber" />)}
+        </span>}
     </span>;
 }

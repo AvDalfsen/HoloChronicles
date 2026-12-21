@@ -10,7 +10,7 @@ describe('sidebar starting-specialization navigation', () => {
     it.each([{ specializations: [] }, { specializations: [''] }, { specializations: ['', 'EXTRA'] }])('requires a real starting choice when saved slots are $specializations', ({ specializations }) => {
         useCharacterStore.getState().updateCharacter({ career: 'CAREER', specializations });
         render(<MemoryRouter><Sidebar /></MemoryRouter>);
-        for (const name of ['Characteristics', 'Skills', 'Talents']) {
+        for (const name of ['Skills and characteristics', 'Talents']) {
             expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
             expect(screen.getByText(name)).toHaveAttribute('aria-disabled', 'true');
         }
@@ -18,6 +18,6 @@ describe('sidebar starting-specialization navigation', () => {
     it('enables advancement screens after the starting choice', () => {
         useCharacterStore.getState().updateCharacter({ career: 'CAREER', specializations: ['SPEC', 'EXTRA'] });
         render(<MemoryRouter><Sidebar /></MemoryRouter>);
-        for (const name of ['Characteristics', 'Skills', 'Talents']) expect(screen.getByRole('link', { name })).toBeInTheDocument();
+        for (const name of ['Skills and characteristics', 'Talents']) expect(screen.getByRole('link', { name })).toBeInTheDocument();
     });
 });

@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import Characteristics from '@/pages/character/characteristics';
+import Skills from '@/pages/character/skills';
 import Sidebar from '@/components/character/sideBar';
 import { useCharacterStore } from '@/stores/characterStore';
-import { useCachedData, SPECIES_API_KEY } from '@/pages/utils/fetcher';
+import { useCachedData, CHARACTERISTICS_API, SPECIES_API_KEY } from '@/pages/utils/fetcher';
 import type { Characteristic } from '@/types/characteristic';
 import type { Species } from '@/types/species';
 import { humanSpecies } from '../../fixtures/character';
@@ -19,26 +19,29 @@ function mockDefinitions(
     characteristics: Characteristic[] = [{ key: 'BR', name: 'Brawn', abbrev: 'Br' }],
 ) {
     vi.mocked(useCachedData).mockImplementation(<T,>(url: string) => ({
-        data: (url === SPECIES_API_KEY ? species : characteristics) as T,
+        data: (url === SPECIES_API_KEY ? species : url === CHARACTERISTICS_API ? characteristics : []) as T,
         loading: false,
         error: null,
     }));
 }
 
 function renderEditor() {
-    render(<MemoryRouter><Characteristics /><Sidebar /></MemoryRouter>);
+    render(<MemoryRouter><Skills /><Sidebar /></MemoryRouter>);
 }
+
+const strip = () => screen.getByRole('region', { name: 'Characteristics' });
 
 beforeEach(() => {
     localStorage.clear();
     useCharacterStore.getState().resetCharacter();
+    useCharacterStore.getState().updateCharacter({ species: humanSpecies.key });
     mockDefinitions();
 });
 
-describe('characteristic screen and sidebar', () => {
+describe('characteristics strip and sidebar', () => {
     it('shows the quoted charge, updates ranks and sidebar, and undoes the purchase', () => {
         renderEditor();
-        expect(screen.getByText('Next increase: 30 XP')).toBeInTheDocument();
+        expect(within(strip()).getAllByText('Next: 30 XP')).toHaveLength(6);
         fireEvent.click(screen.getByRole('button', { name: 'Increase Brawn' }));
         expect(screen.getByLabelText('Brawn total')).toHaveTextContent('3');
         expect(screen.getByRole('complementary')).toHaveTextContent(/spent\s*30; rem\s*80/);
@@ -58,7 +61,8 @@ describe('characteristic screen and sidebar', () => {
         } });
         renderEditor();
         expect(screen.getByRole('button', { name: 'Increase Brawn' })).toBeDisabled();
-        expect(screen.getByText('This increase costs 30 XP; 20 XP is available.')).toBeInTheDocument();
+        const brawn = within(strip()).getByRole('group', { name: 'Brawn' });
+        expect(within(brawn).getByText('Not enough XP')).toHaveAttribute('title', 'This increase costs 30 XP; 20 XP is available.');
         expect(screen.getByRole('complementary')).toHaveTextContent(/spent\s*90; rem\s*20/);
     });
 
@@ -79,18 +83,18 @@ describe('characteristic screen and sidebar', () => {
         expect(useCharacterStore.getState().character.experience.usedExperience).toBe(0);
     });
 
-    it('shows a missing-species error without changing the character', () => {
+    it('shows a missing-species notice and keeps the purchase buttons disabled', () => {
         mockDefinitions([]);
         const before = useCharacterStore.getState().character;
         renderEditor();
         expect(screen.getByRole('alert')).toHaveTextContent('selected species definitions are missing');
+        expect(screen.getByRole('button', { name: 'Increase Brawn' })).toBeDisabled();
         expect(useCharacterStore.getState().character).toBe(before);
-        expect(screen.queryByRole('button', { name: 'Increase Brawn' })).not.toBeInTheDocument();
     });
 
-    it('reports unknown characteristic keys instead of accessing a name-derived property', () => {
-        mockDefinitions([humanSpecies], [{ key: 'UNKNOWN', name: 'Unknown' }]);
+    it('asks for a species when none is chosen', () => {
+        useCharacterStore.getState().updateCharacter({ species: '' });
         renderEditor();
-        expect(screen.getByRole('alert')).toHaveTextContent('Unknown characteristic: UNKNOWN');
+        expect(screen.getByRole('alert')).toHaveTextContent('Choose a species to buy characteristics.');
     });
 });

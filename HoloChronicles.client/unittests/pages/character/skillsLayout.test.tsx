@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import Skills from '@/pages/character/skills';
-import Characteristics from '@/pages/character/characteristics';
 import { useCharacterStore } from '@/stores/characterStore';
 import { useCachedData, CAREERS_API_KEY, CHARACTERISTICS_API, SKILLS_API_KEY, SPECIES_API_KEY } from '@/pages/utils/fetcher';
 import type { Skill } from '@/types/skill';
@@ -62,28 +61,40 @@ describe('cybernetics', () => {
         const character = useCharacterStore.getState().character;
         useCharacterStore.getState().updateCharacter({ experience: { ...character.experience, usedExperience: 5 },
             characteristics: { ...character.characteristics, brawn: { ...character.characteristics.brawn, cybernetics: 1 } } });
-        const { unmount } = render(<Skills />);
-        expect(screen.getByRole('img', { name: 'Athletics: +1 from cybernetics' })).toHaveClass('cyber-box-on');
-        expect(screen.getByRole('img', { name: 'Brawl: no cybernetic bonus' })).not.toHaveClass('cyber-box-on');
+        render(<Skills />);
+        const cyberPips = screen.getByRole('img', { name: 'Athletics: +1 from cybernetics' });
+        expect(cyberPips.querySelectorAll('.rank-pip-cyber')).toHaveLength(1);
+        expect(screen.queryByRole('img', { name: /^Brawl: / })).not.toBeInTheDocument();
+        expect(screen.getByRole('img', { name: 'Brawn: +1 from cybernetics' })).toHaveClass('char-cyber-badge');
+        expect(screen.getByLabelText('Brawn total')).toHaveClass('char-medallion-cyber');
+        expect(screen.queryByRole('img', { name: /^Agility: \+/ })).not.toBeInTheDocument();
         const row = screen.getByRole('button', { name: 'Increase Athletics' }).closest('tr')!;
         expect(row.querySelectorAll('.rank-pip-bought')).toHaveLength(1);
         expect(within(row).getByLabelText('Athletics total ranks')).toHaveTextContent('2');
-        unmount();
-        render(<Characteristics />);
-        expect(screen.getByRole('img', { name: 'Brawn: +1 from cybernetics' })).toHaveClass('cyber-box-on');
     });
 });
 
-describe('characteristics page layout', () => {
-    it('lists the skills each characteristic drives and the values it raises', () => {
-        render(<Characteristics />);
-        const brawn = screen.getByRole('region', { name: 'Brawn' });
-        expect(brawn).toHaveTextContent('Skills: Athletics, Brawl');
-        expect(brawn).toHaveTextContent('Also raises wound threshold and soak.');
-        expect(screen.getByRole('region', { name: 'Willpower' })).toHaveTextContent('Also raises strain threshold.');
-        const derived = screen.getByLabelText('Derived values');
-        expect(derived).toHaveTextContent('Wound threshold12');
+describe('characteristics on the skills page', () => {
+    it('buys a characteristic, shows it in the dice pools and highlights its skills', () => {
+        render(<Skills />);
+        const strip = screen.getByRole('region', { name: 'Characteristics' });
+        const brawn = within(strip).getByRole('group', { name: 'Brawn' });
+        expect(within(brawn).getByText('Next: 30 XP')).toBeInTheDocument();
         fireEvent.click(within(brawn).getByRole('button', { name: 'Increase Brawn' }));
-        expect(derived).toHaveTextContent('Wound threshold13');
+        expect(within(brawn).getByLabelText('Brawn total')).toHaveTextContent('3');
+        expect(screen.getByRole('img', { name: 'Brawl dice pool: 0 proficiency, 3 ability' })).toBeInTheDocument();
+        fireEvent.mouseEnter(brawn);
+        const brawlRow = screen.getByRole('button', { name: 'Increase Brawl' }).closest('tr')!;
+        const loreRow = screen.getByRole('button', { name: 'Increase Lore' }).closest('tr')!;
+        expect(brawlRow).toHaveClass('skill-row-highlight');
+        expect(loreRow).not.toHaveClass('skill-row-highlight');
+        fireEvent.mouseLeave(brawn);
+        expect(brawlRow).not.toHaveClass('skill-row-highlight');
+    });
+
+    it('tells what else Brawn and Willpower raise', () => {
+        render(<Skills />);
+        fireEvent.mouseEnter(screen.getByRole('button', { name: 'About Brawn' }));
+        expect(screen.getByRole('tooltip')).toHaveTextContent('Also raises wound threshold and soak.');
     });
 });

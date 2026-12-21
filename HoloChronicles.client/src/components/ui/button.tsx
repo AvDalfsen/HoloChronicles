@@ -15,6 +15,7 @@ const buttonVariants = cva("btn", {
       ghost: "btn-ghost",
       link: "btn-link",
       onPrimary: "btn-on-primary",
+      step: "btn-step",
     },
     size: {
       default: "btn-md",

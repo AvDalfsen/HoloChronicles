@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Skills from '@/pages/character/skills';
 import Sidebar from '@/components/character/sideBar';
@@ -24,7 +24,7 @@ function mockDefinitions(options: { missingSkills?: boolean; careerError?: boole
 
 /** The "Next rank" cell of a skill's row. */
 function nextRank(name: string) {
-    return screen.getByRole('button', { name: 'Increase ' + name }).closest('tr')!.cells[4];
+    return screen.getByRole('button', { name: 'Increase ' + name }).closest('tr')!.cells[3];
 }
 
 function renderEditor() {
@@ -101,7 +101,7 @@ describe('skill screen and sidebar', () => {
         } });
         renderEditor();
         expect(screen.getByRole('button', { name: 'Increase Athletics' })).toBeDisabled();
-        expect(screen.getByText('Not enough XP')).toHaveAttribute('title', 'This increase costs 10 XP; 5 XP is available.');
+        expect(within(nextRank('Athletics')).getByText('Not enough XP')).toHaveAttribute('title', 'This increase costs 10 XP; 5 XP is available.');
         expect(screen.getByRole('complementary')).toHaveTextContent(/spent\s*105; rem\s*5/);
     });
 

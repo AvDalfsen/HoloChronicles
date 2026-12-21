@@ -37,7 +37,7 @@ Repeated pieces have a class name in `@layer components`, so restyling one of th
 - App shell: `app-shell`, `app-body`, `main-content`, `topbar`, `topbar-brand`, `topbar-nav`, `nav-link`, `sidebar`,
   `sidebar-link`, `sidebar-link-disabled`, `sidebar-summary`
 - Pages: `landing` (centred start pages), `page`, `page-split` (list left, details right), `page-title`, `subheading`, `card-title`, `section-title`
-- Containers: `card`, `panel`, `panel-bar`, `callout`, `code-block`, `characteristic-card`
+- Containers: `card`, `panel`, `panel-bar`, `callout`, `code-block`
 - Dialogs: `modal-backdrop`, `dialog`, `dialog-title`, `dialog-actions` (and `modal` for the large filter pop-out)
 - Tables and lists: `data-table`, `table-header`, `table-group-row`, `table-cell`, `table-cell-small`, `table-row`,
   `table-row-selected`, `list-row`
@@ -46,14 +46,14 @@ Repeated pieces have a class name in `@layer components`, so restyling one of th
   leftwards); use `InfoToggle` or `Section`'s `help` in `components/character/detailCard.tsx`, or `HoverTip` for any other
   button with hover text
 - Buttons: always the `<Button>` component, e.g. `<Button variant="outline" size="sm">`. Its variants (`default`,
-  `outline`, `secondary`, `destructive`, `ghost`, `link`, `onPrimary`) and sizes (`default`, `sm`, `lg`, `icon`,
+  `outline`, `secondary`, `destructive`, `ghost`, `link`, `onPrimary`, `step` for the round −/+ that buy ranks) and sizes (`default`, `sm`, `lg`, `icon`,
   `inline`) map to `btn-primary`, `btn-outline`, … and `btn-md`, `btn-sm`, … in `index.css`. Bare icon buttons in table
   rows use `icon-button`.
 - Filter chips: `chip` plus `chip-off`, `chip-include`, `chip-include-secondary`, `chip-exclude`, `chip-remove-overlay`
 - Species card: `stat-tile`, `stat-label`, `choice-card`, `choice-card-selected`, `change-gain`, `change-loss`
 - Range slider: `range-track`, `range-fill`
 - Talent tree: `talent-sheet`, `talent-grid`, `talent-box` (with `unavailable`, `unaffordable`, `purchased`), `talent-toggle`, …
-- Skills page: `skill-row`, `rank-pip` (with `rank-pip-free`, `rank-pip-bought`), `cyber-box` (with `cyber-box-on`, also on the characteristics page); long
+- Skills page: `skill-columns` (as wide as the widest skill table, two equal columns from the `3xl` breakpoint up) with `skill-notes`, `skill-row` (with `skill-row-highlight` for the skills of the hovered characteristic), `char-strip` with `char-tile`, `char-medallion` and `char-banner` for the characteristics strip (with `char-medallion-cyber` and `char-cyber-badge` when cybernetics raise it), `rank-pip` (with `rank-pip-free`, `rank-pip-bought`, and `rank-pip-cyber` for an extra box only when cybernetics add a rank); long
   hover text such as a skill's description uses `info-popover-wide`; the box opens upwards (`info-popover-above`)
   or leftwards when it would not fit
 - Talent tree preview (read-only, in the specialization card): `talent-preview`, `talent-preview-owned`,

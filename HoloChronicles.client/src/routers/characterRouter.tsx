@@ -5,7 +5,6 @@ import Overview from '@/pages/character/overview';
 import CharacterDetails from '@/pages/character/character-details';
 import DutyObligation from '@/pages/character/duty-obligation';
 import Species from '@/pages/character/species';
-import Characteristics from '@/pages/character/characteristics';
 import Skills from '@/pages/character/skills';
 import Careers from '@/pages/character/careers';
 import Specializations from '@/pages/character/specializations';
@@ -21,7 +20,6 @@ export default function CharacterRouter() {
                     <Route path="character-details" element={<CharacterDetails />} />
                     <Route path="duty-obligation" element={<DutyObligation />} />
                     <Route path="species" element={<Species />} />
-                    <Route path="characteristics" element={<Characteristics />} />
                     <Route path="skills" element={<Skills />} />
                     <Route path="careers" element={<Careers />} />
                     <Route path="specializations" element={<Specializations />} />
