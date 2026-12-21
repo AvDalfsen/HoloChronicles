@@ -5,7 +5,7 @@ import { getExperienceSummary } from './experience';
 import { getTalentRefund } from './talents';
 import { getOwnedSpecializationKeys, getPaidSpecializationKeys, getSpecializationPurchaseCost, getSpecializationSaleRefund, getSpecializationSurcharge, getStartingSpecializationKey } from './specializationSelections';
 
-export type PaidSpecializationDefinitions = Pick<SkillDefinitions, 'careers' | 'specializations'>;
+export type PaidSpecializationDefinitions = Pick<SkillDefinitions, 'careers' | 'specializations'> & Partial<Pick<SkillDefinitions, 'species' | 'skills'>>;
 export interface PaidSpecializationChange {
     type: 'purchase' | 'sell';
     key: string;

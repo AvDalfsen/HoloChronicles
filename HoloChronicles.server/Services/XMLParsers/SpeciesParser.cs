@@ -88,7 +88,8 @@ namespace HoloChronicles.Server.Services.XMLParsers
                 defenseMelee: el.GetInt("DefenseMelee"),
                 soakValue: el.GetInt("SoakValue"),
                 experience: el.GetInt("Experience"),
-                forceRating: el.GetInt("ForceRating")
+                forceRating: el.GetInt("ForceRating"),
+                encumbranceBonus: el.GetInt("EncumbranceBonus")
             );
         }
 
@@ -101,7 +102,7 @@ namespace HoloChronicles.Server.Services.XMLParsers
                          rankStart: sm.GetInt("RankStart"),
                          rankLimit: sm.GetInt("RankLimit"),
                          rankAdd: sm.GetInt("RankAdd"),
-                         isCareer: sm.GetBool("IsCareer"),
+                         isCareer: sm.GetBool("isCareer") ?? sm.GetBool("IsCareer"),
                          skillType: sm.Get("SkillType")
                      ))
                      .ToList();
@@ -111,11 +112,12 @@ namespace HoloChronicles.Server.Services.XMLParsers
         {
             return el.Element("TalentModifiers")?
                      .Elements("TalentModifier")
-                     .Select(tm => new TalentModifier
-                     {
-                         Key = tm.Get("Key"),
-                         RankAdd = tm.GetInt("RankAdd")
-                     })
+                     .Select(tm => new TalentModifier(
+                         key: tm.Get("Key"),
+                         rankStart: tm.GetInt("RankStart"),
+                         rankAdd: tm.GetInt("RankAdd"),
+                         rankLimit: tm.GetInt("RankLimit")
+                     ))
                      .ToList();
         }
 
@@ -160,7 +162,12 @@ namespace HoloChronicles.Server.Services.XMLParsers
                          Name = ss.Get("Name"),
                          Description = ss.ParseDescription(),
                          StartingChars = ParseStartingChars(ss.Element("StartingChars")),
-                         StartingAttrs = ParseStartingAttrs(ss.Element("StartingAttrs"))
+                         StartingAttrs = ParseStartingAttrs(ss.Element("StartingAttrs")),
+                         SkillModifiers = ParseSkillModifiers(ss),
+                         TalentModifiers = ParseTalentModifiers(ss),
+                         OptionChoices = ParseOptionChoices(ss),
+                         WeaponModifiers = ParseWeaponModifiers(ss),
+                         CyberneticsAdjust = ss.GetInt("CyberneticsAdjust")
                      })
                      .ToList();
         }
@@ -228,11 +235,11 @@ namespace HoloChronicles.Server.Services.XMLParsers
         {
             if (el == null) return null;
             return new SpeciesRequirement(
-                career: el.Get("Career"),
-                specialization: el.Get("Specialization"),
-                fromSkillType: el.Get("FromSkillType"),
-                skillType: el.Get("SkillType"),
-                nonCareer: el.Get("NonCareer")
+                career: el.GetBool("Career"),
+                specialization: el.GetBool("Specialization"),
+                nonCareer: el.GetBool("NonCareer"),
+                fromSkillType: el.GetBool("FromSkillType"),
+                skillType: el.Get("SkillType")
             );
         }
     }

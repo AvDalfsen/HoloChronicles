@@ -96,9 +96,9 @@ describe('Species updates', () => {
     beforeEach(() => {
         const newSpecies = 'ALEENA';
 
-        store.updateCharacter({
-            species: newSpecies,
-        });
+        const result = store.changeSpecies({ type: 'species', key: newSpecies },
+            { species: data ?? [], skills: [], careers: [], specializations: [] });
+        if (!result.ok) throw new Error(result.message);
 
         currentSpecies = data?.find((speciesItem) => speciesItem.key === newSpecies);
     });

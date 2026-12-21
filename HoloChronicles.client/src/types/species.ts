@@ -29,7 +29,9 @@ export interface SkillModifier {
 
 export interface TalentModifier {
     key?: string;
+    rankStart?: number;
     rankAdd?: number;
+    rankLimit?: number;
 }
 
 export interface DieModifier {
@@ -42,12 +44,17 @@ export interface DieModifier {
     addSetbackCount?: number;
 }
 
+/** Which skills a free species rank may go to (OggDude's Requirement on StartingSkillTraining). */
 export interface SpeciesRequirement {
-    career?: string;
-    specialization?: string;
-    fromSkillType?: string;
+    /** Adds to the free career skill picks. */
+    career?: boolean;
+    /** Adds to the free starting-specialization skill picks. */
+    specialization?: boolean;
+    /** Free ranks in skills that aren't career skills (Humans). */
+    nonCareer?: boolean;
+    /** Free ranks in skills of skillType (stAll means any skill). */
+    fromSkillType?: boolean;
     skillType?: string;
-    nonCareer?: string;
 }
 
 export interface SkillTraining {
@@ -88,8 +95,9 @@ export interface SubSpecies {
     key?: string;
     name?: string;
     description?: string;
-    startingChars?: StartingChars;
-    startingAttrs?: StartingAttrs;
+    /** Only the values a sub-species changes are present. */
+    startingChars?: Partial<StartingChars>;
+    startingAttrs?: Partial<StartingAttrs>;
     skillModifiers?: SkillModifier[];
     optionChoices?: OptionChoice[];
     cyberneticsAdjust?: number;
@@ -117,4 +125,4 @@ export interface Species {
 export interface Quality {
     key?: string;
     count?: number;
-}
+}

@@ -221,7 +221,7 @@ describe('ranked talent badges', () => {
     }
 
     function expectBadges(count: number, numeral: string) {
-        const title = `${count} ${count === 1 ? 'rank' : 'ranks'} purchased across all specializations`;
+        const title = `${count} ${count === 1 ? 'rank' : 'ranks'} from your species and specializations`;
         for (const card of screen.getAllByRole('button', { name: /^A \(/ })) {
             expect(within(card).getByTitle(title)).toHaveTextContent(numeral);
             expect(card).toHaveAttribute('aria-description', title);

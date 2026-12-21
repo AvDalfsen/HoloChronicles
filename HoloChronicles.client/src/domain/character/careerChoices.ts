@@ -4,6 +4,7 @@ import { getExperienceSummary } from './experience';
 import { getSkillPurchaseValue, planSkillPurchaseReset, type SkillDefinitions } from './skills';
 import { resolveCareerSkillKeys } from './careerSkills';
 import { getTalentRefund } from './talents';
+import { getCharacterSpecies, getSpeciesChoices, getSpeciesSkillTraining } from './species';
 import { getOwnedSpecializationKeys, getStartingSpecializationKey, replaceStartingSpecialization } from './specializationSelections';
 
 export type FreeSkillSource = 'career' | 'starting-specialization';
@@ -34,7 +35,11 @@ export function getFreeSkillAllowance(character: Character, source: FreeSkillSou
     const definition = source === 'career'
         ? definitions.careers.find(item => item.key === sourceKey)
         : definitions.specializations.find(item => item.key === sourceKey);
-    const allowance = source === 'career' ? (definition as Career | undefined)?.freeRanks ?? 4 : 2;
+    // Species options can add picks, such as a Droid's six career and three specialization skills.
+    const training = getSpeciesSkillTraining(definitions.species && getCharacterSpecies(character, definitions.species), getSpeciesChoices(character));
+    const allowance = source === 'career'
+        ? ((definition as Career | undefined)?.freeRanks ?? 4) + training.career
+        : 2 + training.specialization;
     const field = freeRankField(source);
     const allocated = character.skills.reduce((sum, skill) => sum + (skill.rank[field] ?? 0), 0);
     return { sourceKey, allowance: definition ? allowance : 0, allocated, remaining: definition ? allowance - allocated : 0 };

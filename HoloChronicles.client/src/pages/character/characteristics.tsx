@@ -7,6 +7,7 @@ import type { Species } from '@/types/species';
 import { useCharacterStore } from '@/stores/characterStore';
 import { planCharacteristicPurchaseChange } from '@/domain/character/characteristics';
 import { deriveCharacteristicStats, getCharacteristicKey } from '@/domain/character/derivedStats';
+import { getCharacterSpecies } from '@/domain/character/species';
 import {
     useCachedData,
     CHARACTERISTICS_API, CHARACTERISTICS_CACHE_KEY,
@@ -24,7 +25,7 @@ export default function Characteristics() {
     if (definitions.error || speciesData.error) {
         return <p role="alert" className="text-destructive">{definitions.error || speciesData.error}</p>;
     }
-    const species = speciesData.data?.find(item => item.key === character.species);
+    const species = speciesData.data && getCharacterSpecies(character, speciesData.data);
     if (!definitions.data || !species) {
         return <p role="alert">The characteristic or selected species definitions are missing. No edits have been applied.</p>;
     }

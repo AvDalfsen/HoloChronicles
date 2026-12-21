@@ -72,12 +72,16 @@ namespace HoloChronicles.Server.Dataclasses
     public class TalentModifier
     {
         public string? Key { get; set; }
+        public int? RankStart { get; set; }
         public int? RankAdd { get; set; }
+        public int? RankLimit { get; set; }
 
-        public TalentModifier(string? key = null, int? rankAdd = null)
+        public TalentModifier(string? key = null, int? rankStart = null, int? rankAdd = null, int? rankLimit = null)
         {
             Key = key;
+            RankStart = rankStart;
             RankAdd = rankAdd;
+            RankLimit = rankLimit;
         }
     }
 
@@ -145,20 +149,20 @@ namespace HoloChronicles.Server.Dataclasses
 
     public class SpeciesRequirement
     {
-        public string? Career { get; set; }
-        public string? Specialization { get; set; }
-        public string? FromSkillType { get; set; }
+        public bool? Career { get; set; }
+        public bool? Specialization { get; set; }
+        public bool? NonCareer { get; set; }
+        public bool? FromSkillType { get; set; }
         public string? SkillType { get; set; }
-        public string? NonCareer { get; set; }
 
-        public SpeciesRequirement(string? career = null, string? specialization = null, string? fromSkillType = null, 
-                           string? skillType = null, string? nonCareer = null)
+        public SpeciesRequirement(bool? career = null, bool? specialization = null, bool? nonCareer = null,
+                           bool? fromSkillType = null, string? skillType = null)
         {
             Career = career;
             Specialization = specialization;
+            NonCareer = nonCareer;
             FromSkillType = fromSkillType;
             SkillType = skillType;
-            NonCareer = nonCareer;
         }
     }
 
@@ -282,4 +286,4 @@ namespace HoloChronicles.Server.Dataclasses
             Count = count;
         }
     }
-}
+}

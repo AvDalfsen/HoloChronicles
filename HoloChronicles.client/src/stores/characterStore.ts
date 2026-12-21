@@ -8,6 +8,7 @@ import { planCharacteristicPurchaseChange, type CharacteristicPurchaseResult } f
 import { getExperienceSummary, grantExperience, type GrantExperienceResult } from '@/domain/character/experience';
 import { planSkillPurchaseChange, type SkillPurchaseResult, type SkillDefinitions } from '@/domain/character/skills';
 import { planCharacterChoice, type CharacterChoice, type CharacterChoiceResult } from '@/domain/character/careerChoices';
+import { planSpeciesChange, type SpeciesChange, type SpeciesChangeResult, type SpeciesDefinitions } from '@/domain/character/speciesChoices';
 import { planPaidSpecializationChange, type PaidSpecializationChange, type PaidSpecializationDefinitions, type PaidSpecializationResult } from '@/domain/character/paidSpecializations';
 
 export interface CharacterState {
@@ -19,6 +20,7 @@ export interface CharacterState {
     setStartingSpecialization: (key: string | null, definitions: SkillDefinitions, expectedCharacter?: Character) => CharacterChoiceResult;
     changePaidSpecialization: (change: PaidSpecializationChange, definitions: PaidSpecializationDefinitions, expectedCharacter?: Character) => PaidSpecializationResult;
     setFreeSkillChoice: (choice: Omit<Extract<CharacterChoice, { type: 'free-skill' }>, 'type'>, definitions: SkillDefinitions, expectedCharacter?: Character) => CharacterChoiceResult;
+    changeSpecies: (change: SpeciesChange, definitions: SpeciesDefinitions, expectedCharacter?: Character) => SpeciesChangeResult;
     grantExperience: (amount: number) => GrantExperienceResult;
     resetCharacter: (name?: string) => void;
     saveToFile: () => void;
@@ -71,6 +73,15 @@ export const useCharacterStore = create<CharacterState>()(
                     return result;
                 },
                 setFreeSkillChoice: (choice, definitions, expectedCharacter) => commitChoice({ type: 'free-skill', ...choice }, definitions, expectedCharacter),
+                changeSpecies: (change, definitions, expectedCharacter) => {
+                    const before = get().character;
+                    if (expectedCharacter && before !== expectedCharacter) {
+                        return { ok: false, code: 'stale-plan', message: 'Your character changed while this confirmation was open. Review the change again.' };
+                    }
+                    const result = planSpeciesChange(before, change, definitions);
+                    if (result.ok && result.character !== before) set({ character: result.character });
+                    return result;
+                },
                 grantExperience: (amount) => {
                     const result = grantExperience(get().character, amount);
                     if (result.ok) set({ character: result.character });
@@ -109,9 +120,6 @@ export const useCharacterStore = create<CharacterState>()(
 );
 
 function checkUpdates(state: CharacterState, changes: Partial<Character>, updatedCharacter: Character, originalCharacter: Character): Character {
-    if ('species' in changes && changes.species) {
-        updatedCharacter = applyDerivedStats(state, changes, 'species', updatedCharacter, originalCharacter);
-    }
     if ('characteristics' in changes && changes.characteristics) {
         updatedCharacter = applyDerivedStats(state, changes, 'characteristics', updatedCharacter, originalCharacter);
     }

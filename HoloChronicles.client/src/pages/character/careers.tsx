@@ -10,8 +10,9 @@ import { useCharacterChoiceAction } from '@/features/character/useCharacterChoic
 import { getFreeSkillAllowance, planCharacterChoice } from '@/domain/character/careerChoices';
 import {
     useCachedData, CAREERS_API_KEY, CAREERS_CACHE_KEY, SKILLS_API_KEY, SKILLS_CACHE_KEY,
-    SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY,
+    SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY, SPECIES_API_KEY, SPECIES_CACHE_KEY,
 } from '@/pages/utils/fetcher';
+import type { Species } from '@/types/species';
 
 export default function Careers() {
     const character = useCharacterStore(state => state.character);
@@ -19,10 +20,11 @@ export default function Careers() {
     const careers = useCachedData<Career[]>(CAREERS_API_KEY, CAREERS_CACHE_KEY);
     const skills = useCachedData<Skill[]>(SKILLS_API_KEY, SKILLS_CACHE_KEY);
     const specializations = useCachedData<Specialization[]>(SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY);
-    const definitions = { careers: careers.data ?? [], skills: skills.data ?? [], specializations: specializations.data ?? [] };
+    const species = useCachedData<Species[]>(SPECIES_API_KEY, SPECIES_CACHE_KEY);
+    const definitions = { careers: careers.data ?? [], skills: skills.data ?? [], specializations: specializations.data ?? [], species: species.data ?? [] };
     const action = useCharacterChoiceAction(definitions);
 
-    if (careers.loading || skills.loading || specializations.loading) return <p>Loading…</p>;
+    if (careers.loading || skills.loading || specializations.loading || species.loading) return <p>Loading…</p>;
     if (careers.error || skills.error || specializations.error) return <p role="alert">{careers.error || skills.error || specializations.error}</p>;
     if (!careers.data || !skills.data || !specializations.data) return <p role="alert">Data missing.</p>;
 
@@ -41,7 +43,7 @@ export default function Careers() {
                         {[...careers.data].sort((a, b) => (a.sources?.[0] ?? '').localeCompare(b.sources?.[0] ?? '')).map(career => (
                             <tr key={career.key} onClick={() => setSelectedKey(career.key)} className={`hover:bg-gray-50 cursor-pointer ${selected?.key === career.key ? 'bg-blue-50' : ''}`}>
                                 <td className="border-t px-4 py-2 font-medium">{career.name}</td>
-                                <td className="border-t px-4 py-2">{career.freeRanks ?? 4}</td>
+                                <td className="border-t px-4 py-2">{career.key === character.career ? allowance.allowance : career.freeRanks ?? 4}</td>
                                 <td className="border-t px-4 py-2">{career.attributes?.forceRating ?? career.forceRating ?? '-'}</td>
                                 <td className="border-t px-4 py-2">{career.sources?.[0] ?? '-'}</td>
                                 <td className="border-t px-4 py-2">

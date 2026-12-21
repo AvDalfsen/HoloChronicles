@@ -6,8 +6,9 @@ import type { Career } from '@/types/career';
 import type { Skill } from '@/types/skill';
 import {
     useCachedData, CAREERS_API_KEY, CAREERS_CACHE_KEY, SKILLS_API_KEY, SKILLS_CACHE_KEY,
-    SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY,
+    SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY, SPECIES_API_KEY, SPECIES_CACHE_KEY,
 } from '@/pages/utils/fetcher';
+import type { Species } from '@/types/species';
 import { MinusSquare, PlusSquare } from 'lucide-react';
 import { FormattedDescription } from '@/lib/descriptionFormatter';
 import { getFreeSkillAllowance, planCharacterChoice } from '@/domain/character/careerChoices';
@@ -32,10 +33,11 @@ export default function Specializations() {
     const specs = useCachedData<Specialization[]>(SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY);
     const careers = useCachedData<Career[]>(CAREERS_API_KEY, CAREERS_CACHE_KEY);
     const skills = useCachedData<Skill[]>(SKILLS_API_KEY, SKILLS_CACHE_KEY);
-    const definitions = { careers: careers.data ?? [], skills: skills.data ?? [], specializations: specs.data ?? [] };
+    const species = useCachedData<Species[]>(SPECIES_API_KEY, SPECIES_CACHE_KEY);
+    const definitions = { careers: careers.data ?? [], skills: skills.data ?? [], specializations: specs.data ?? [], species: species.data ?? [] };
     const action = useCharacterChoiceAction(definitions);
 
-    if (specs.loading || careers.loading || skills.loading) return <p>Loading…</p>;
+    if (specs.loading || careers.loading || skills.loading || species.loading) return <p>Loading…</p>;
     if (specs.error || careers.error || skills.error) return <p role="alert">{specs.error || careers.error || skills.error}</p>;
     if (!specs.data || !careers.data || !skills.data) return <p role="alert">Data missing.</p>;
 

@@ -1,6 +1,8 @@
 ﻿export interface Character {
     name: string;
     species: string;
+    /** Choices made for the species (OggDude's CharSpecies). Missing means the defaults. */
+    speciesChoices?: SpeciesChoices;
     experience: {
         experienceRanks: {
             /** Starting XP besides the species XP, from Obligation or Duty (OggDude's StartingRanks). */
@@ -54,6 +56,17 @@ export interface CharacteristicValue {
     bought: number;
     gear: number;
     cybernetics: number;
+}
+
+export interface SpeciesChoices {
+    /** OggDude's SubSpeciesKey. */
+    subSpeciesKey?: string;
+    /** OggDude's SelectedOptions: the option picked for each option choice. A choice without an entry uses its first option. */
+    options: { choiceKey: string; optionKey: string }[];
+    /** OggDude's NonCareerSkills: free ranks in non-career skills, such as a Human's two. */
+    nonCareerSkills: string[];
+    /** OggDude's OptionSkills: free ranks picked from a skill type. */
+    optionSkills: string[];
 }
 
 export type CharacteristicKey = keyof Character['characteristics'];

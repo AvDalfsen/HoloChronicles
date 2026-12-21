@@ -38,9 +38,11 @@ interface Line {
 interface TalentSheetProps {
     specialization: Specialization;
     talents: Talent[];
+    /** Free ranks of ranked talents from the species, counted with the purchased ones. */
+    speciesRanks?: ReadonlyMap<string, number>;
 }
 
-export default function TalentSheet({ specialization, talents }: TalentSheetProps) {
+export default function TalentSheet({ specialization, talents, speciesRanks }: TalentSheetProps) {
     const specKey = specialization.key;
     const rows = specialization.talentRows;
     const cols = useMemo(
@@ -52,7 +54,11 @@ export default function TalentSheet({ specialization, talents }: TalentSheetProp
     const [lines, setLines] = useState<Line[]>([]);
     const [saleError, setSaleError] = useState<{ specializationKey: string; message: string } | null>(null);
     const { character, updateCharacter } = useCharacterStore();
-    const purchaseCounts = useMemo(() => getTalentPurchaseCounts(character.talents), [character.talents]);
+    const purchaseCounts = useMemo(() => {
+        const counts = new Map(getTalentPurchaseCounts(character.talents));
+        speciesRanks?.forEach((ranks, key) => counts.set(key, (counts.get(key) ?? 0) + ranks));
+        return counts;
+    }, [character.talents, speciesRanks]);
 
     // Check if a talent at [row, col] has been purchased
     const hasPurchased = useCallback(
@@ -331,7 +337,7 @@ export default function TalentSheet({ specialization, talents }: TalentSheetProp
                         const unaffordable = !purchased && quote.ok && !quote.canAfford;
                         const disabled = !available || !quote.ok || unaffordable;
                         const ranks = talent.ranked ? purchaseCounts.get(talent.key) ?? 0 : 0;
-                        const rankSummary = ranks > 0 ? `${ranks} ${ranks === 1 ? 'rank' : 'ranks'} purchased across all specializations` : undefined;
+                        const rankSummary = ranks > 0 ? `${ranks} ${ranks === 1 ? 'rank' : 'ranks'} from your species and specializations` : undefined;
                         const statusDescription = quote.ok ? (unaffordable ? 'Not enough XP' : undefined) : quote.message;
                         const accessibleDescription = [rankSummary, statusDescription].filter(Boolean).join('. ') || undefined;
 

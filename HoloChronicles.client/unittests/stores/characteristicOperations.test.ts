@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { useCharacterStore } from '@/stores/characterStore';
 import { createDefaultCharacter, defaultCharacter } from '@/types/defaultCharacter';
 import { getExperienceSummary } from '@/domain/character/experience';
-import { SPECIES_CACHE_KEY } from '@/pages/utils/fetcher';
 import { humanSpecies } from '../fixtures/character';
 
 beforeEach(() => {
@@ -75,14 +74,15 @@ describe('characteristic operations in the character store', () => {
         expect(useCharacterStore.getState().character.xp).toBe(100);
     });
 
-    it('updates species thresholds through the legacy adapter even when characteristics do not change', () => {
+    it('updates species thresholds when the species changes', () => {
         const otherSpecies = {
             ...humanSpecies,
             key: 'OTHER',
             startingAttrs: { experience: 110, woundThreshold: 15, strainThreshold: 17, soakValue: 3 },
         };
-        localStorage.setItem(SPECIES_CACHE_KEY, JSON.stringify([humanSpecies, otherSpecies]));
-        useCharacterStore.getState().updateCharacter({ species: 'OTHER' });
+        const result = useCharacterStore.getState().changeSpecies({ type: 'species', key: 'OTHER' },
+            { species: [humanSpecies, otherSpecies], skills: [], careers: [], specializations: [] });
+        expect(result.ok).toBe(true);
         const updated = useCharacterStore.getState().character;
         expect(updated.wounds.threshold).toBe(17);
         expect(updated.strain.threshold).toBe(19);

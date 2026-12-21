@@ -2,6 +2,7 @@ import type { Character, CharacterSkill } from '@/types/character';
 import type { Skill } from '@/types/skill';
 import type { Career } from '@/types/career';
 import type { Specialization } from '@/types/specialization';
+import type { Species } from '@/types/species';
 import { getCharacteristicKey, recalculateTotalCharacteristic } from './derivedStats';
 import { getExperienceSummary } from './experience';
 import { capEffectiveRank } from './rankLimits';
@@ -11,6 +12,8 @@ export interface SkillDefinitions {
     skills: readonly Skill[];
     careers: readonly Career[];
     specializations: readonly Specialization[];
+    /** Optional: species add career skills and free skill picks. */
+    species?: readonly Species[];
 }
 
 /** Buy one paid rank (+1), or undo the highest purchased rank (-1). */

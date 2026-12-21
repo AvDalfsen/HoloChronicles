@@ -12,7 +12,9 @@ import {
     SKILLS_API_KEY, SKILLS_CACHE_KEY,
     CAREERS_API_KEY, CAREERS_CACHE_KEY,
     SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY,
+    SPECIES_API_KEY, SPECIES_CACHE_KEY,
 } from '@/pages/utils/fetcher';
+import type { Species } from '@/types/species';
 
 export default function Skills() {
     const character = useCharacterStore(state => state.character);
@@ -21,8 +23,9 @@ export default function Skills() {
     const skills = useCachedData<Skill[]>(SKILLS_API_KEY, SKILLS_CACHE_KEY);
     const careers = useCachedData<Career[]>(CAREERS_API_KEY, CAREERS_CACHE_KEY);
     const specializations = useCachedData<Specialization[]>(SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY);
+    const species = useCachedData<Species[]>(SPECIES_API_KEY, SPECIES_CACHE_KEY);
 
-    if (skills.loading || careers.loading || specializations.loading) return <p>Loading…</p>;
+    if (skills.loading || careers.loading || specializations.loading || species.loading) return <p>Loading…</p>;
     if (skills.error || !skills.data) {
         return <p role="alert" className="text-destructive">{skills.error || 'Skill definitions are missing. No edits have been applied.'}</p>;
     }
@@ -31,6 +34,7 @@ export default function Skills() {
         skills: skills.data,
         careers: careers.data ?? [],
         specializations: specializations.data ?? [],
+        species: species.data ?? [],
     };
     const changePurchase = (key: string, delta: 1 | -1) => {
         const result = adjustSkillPurchase(key, delta, definitions);
@@ -41,7 +45,7 @@ export default function Skills() {
         <div>
             <h1 className="text-3xl font-bold">Skills</h1>
             <p className="text-muted-foreground">Buy trained ranks with XP. Undo refunds the highest purchased rank.</p>
-            <p className="text-sm text-muted-foreground">During character creation, skills can't be trained above rank 2 unless your species allows it. After creation, the limit is rank 5.</p>
+            <p className="text-sm text-muted-foreground">During character creation, no skill can be trained above rank 2, unless a species ability allows more (Corellian Humans can train Piloting to rank 3, for instance). After creation, the limit is rank 5.</p>
             {(careers.error || specializations.error) && (
                 <p role="alert" className="text-destructive">{careers.error || specializations.error}</p>
             )}
