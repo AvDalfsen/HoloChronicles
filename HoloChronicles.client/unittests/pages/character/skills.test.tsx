@@ -22,6 +22,11 @@ function mockDefinitions(options: { missingSkills?: boolean; careerError?: boole
     }));
 }
 
+/** The "Next rank" cell of a skill's row. */
+function nextRank(name: string) {
+    return screen.getByRole('button', { name: 'Increase ' + name }).closest('tr')!.cells[4];
+}
+
 function renderEditor() {
     render(<MemoryRouter><Skills /><Sidebar /></MemoryRouter>);
 }
@@ -51,7 +56,7 @@ describe('skill screen and sidebar', () => {
         renderEditor();
         expect(screen.getByLabelText('Athletics total ranks')).toHaveTextContent('6');
         expect(screen.getByRole('img', { name: 'Athletics dice pool: 6 proficiency, 1 ability' })).toBeInTheDocument();
-        expect(screen.getByText('Next increase: 25 XP')).toBeInTheDocument();
+        expect(nextRank('Athletics')).toHaveTextContent('25 XP');
 
         fireEvent.click(screen.getByRole('button', { name: 'Increase Athletics' }));
         expect(useCharacterStore.getState().character.skills[0].rank.purchasedRanks).toBe(2);
@@ -67,7 +72,7 @@ describe('skill screen and sidebar', () => {
 
     it('shows quotes, updates ranks/dice/XP, and undoes the recorded purchase', () => {
         renderEditor();
-        expect(screen.getByText('Next increase: 10 XP')).toBeInTheDocument();
+        expect(nextRank('Athletics')).toHaveTextContent('10 XP');
         expect(screen.getByRole('button', { name: 'Undo Athletics purchase' })).toBeDisabled();
         fireEvent.click(screen.getByRole('button', { name: 'Increase Athletics' }));
         expect(screen.getByLabelText('Athletics total ranks')).toHaveTextContent('1');
@@ -83,7 +88,7 @@ describe('skill screen and sidebar', () => {
         renderEditor();
         fireEvent.click(screen.getByRole('button', { name: 'Increase Athletics' }));
         act(() => useCharacterStore.getState().updateCharacter({ career: 'CAREER' }));
-        expect(screen.getByText('Next increase: 10 XP')).toBeInTheDocument();
+        expect(nextRank('Athletics')).toHaveTextContent('10 XP');
         expect(screen.getByRole('button', { name: 'Undo Athletics purchase' })).toHaveAttribute('title', 'Refund 10 XP');
         fireEvent.click(screen.getByRole('button', { name: 'Undo Athletics purchase' }));
         expect(useCharacterStore.getState().character.experience.usedExperience).toBe(0);
@@ -96,7 +101,7 @@ describe('skill screen and sidebar', () => {
         } });
         renderEditor();
         expect(screen.getByRole('button', { name: 'Increase Athletics' })).toBeDisabled();
-        expect(screen.getByText('This increase costs 10 XP; 5 XP is available.')).toBeInTheDocument();
+        expect(screen.getByText('Not enough XP')).toHaveAttribute('title', 'This increase costs 10 XP; 5 XP is available.');
         expect(screen.getByRole('complementary')).toHaveTextContent(/spent\s*105; rem\s*5/);
     });
 

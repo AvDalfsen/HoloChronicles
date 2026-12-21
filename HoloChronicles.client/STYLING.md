@@ -53,6 +53,9 @@ Repeated pieces have a class name in `@layer components`, so restyling one of th
 - Species card: `stat-tile`, `stat-label`, `choice-card`, `choice-card-selected`, `change-gain`, `change-loss`
 - Range slider: `range-track`, `range-fill`
 - Talent tree: `talent-sheet`, `talent-grid`, `talent-box` (with `unavailable`, `unaffordable`, `purchased`), `talent-toggle`, …
+- Skills page: `skill-row`, `rank-pip` (with `rank-pip-free`, `rank-pip-bought`), `cyber-box` (with `cyber-box-on`, also on the characteristics page); long
+  hover text such as a skill's description uses `info-popover-wide`; the box opens upwards (`info-popover-above`)
+  or leftwards when it would not fit
 - Talent tree preview (read-only, in the specialization card): `talent-preview`, `talent-preview-owned`,
   `talent-preview-name`, `talent-preview-cost`, `talent-link-across`, `talent-link-down`
 

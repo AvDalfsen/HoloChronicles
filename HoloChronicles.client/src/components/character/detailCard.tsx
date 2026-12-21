@@ -1,24 +1,69 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Info } from 'lucide-react';
+
+/** Room left between the box and the window's edge. */
+const EDGE = 12;
+
+interface Placement {
+    above: boolean;
+    /** Open towards the left, when the box would run past the window's right edge. */
+    leftwards: boolean;
+    maxHeight?: number;
+}
+
+/**
+ * Opens the box below its button when its text fits there, otherwise on the side with more room, and never taller than
+ * that room, so opening it never makes the page scroll. Only text too long for either side scrolls inside the box.
+ */
+function placeBeside(button: HTMLElement, box: HTMLElement): Placement {
+    const rect = button.getBoundingClientRect();
+    const below = window.innerHeight - rect.bottom - EDGE;
+    const above = rect.top - EDGE;
+    const height = box.scrollHeight;
+    const goAbove = height > below && above > below;
+    return {
+        above: goAbove,
+        leftwards: rect.left + box.offsetWidth + EDGE > window.innerWidth,
+        maxHeight: Math.max(120, goAbove ? above : below),
+    };
+}
 
 /**
  * A button that shows extra text in a floating box. Hovering or focusing the button shows the box at once, a click keeps
  * it open for touch screens, and Escape closes it. The box covers nothing important and moves nothing.
  */
-export function HoverTip({ label, buttonClassName, button, align = 'start', children }: {
-    label: string; buttonClassName: string; button: ReactNode; align?: 'start' | 'end'; children: ReactNode;
+export function HoverTip({ label, buttonClassName, button, align = 'start', wide = false, children }: {
+    label: string; buttonClassName: string; button: ReactNode; align?: 'start' | 'end';
+    /** For long text such as a skill's description: a wider box. */
+    wide?: boolean;
+    children: ReactNode;
 }) {
     const [hovered, setHovered] = useState(false);
     const [pinned, setPinned] = useState(false);
+    const [placement, setPlacement] = useState<Placement>({ above: false, leftwards: false });
+    const buttonRef = useRef<HTMLButtonElement>(null);
+    const boxRef = useRef<HTMLSpanElement>(null);
     const id = useId();
     const open = hovered || pinned;
+    // Measured before the browser paints, so the box never shows in the wrong place first.
+    useLayoutEffect(() => {
+        if (!open) {
+            setPlacement({ above: false, leftwards: false });
+            return;
+        }
+        if (buttonRef.current && boxRef.current) setPlacement(placeBeside(buttonRef.current, boxRef.current));
+    }, [open]);
+    const classes = ['info-popover', (align === 'end' || placement.leftwards) && 'info-popover-end', wide && 'info-popover-wide',
+        placement.above && 'info-popover-above'];
     return <span className="relative inline-flex" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
-        <button type="button" className={buttonClassName} aria-label={label} aria-expanded={pinned}
+        <button ref={buttonRef} type="button" className={buttonClassName} aria-label={label} aria-expanded={pinned}
             aria-describedby={open ? id : undefined} onFocus={() => setHovered(true)} onBlur={() => setHovered(false)}
             onClick={() => setPinned(!pinned)} onKeyDown={event => { if (event.key === 'Escape') { setPinned(false); setHovered(false); } }}>
             {button}
         </button>
-        {open && <span id={id} role="tooltip" className={align === 'end' ? 'info-popover info-popover-end' : 'info-popover'}>{children}</span>}
+        {open && <span ref={boxRef} id={id} role="tooltip" className={classes.filter(Boolean).join(' ')} style={{ maxHeight: placement.maxHeight }}>
+            {children}
+        </span>}
     </span>;
 }
 
@@ -26,8 +71,8 @@ export function HoverTip({ label, buttonClassName, button, align = 'start', chil
  * Background a new player may want and an experienced one can skip, behind a small info button. Constraints a player
  * must know stay visible in the page instead.
  */
-export function InfoToggle({ topic, align, children }: { topic: string; align?: 'start' | 'end'; children: ReactNode }) {
-    return <HoverTip label={`About ${topic}`} buttonClassName="info-toggle" align={align} button={<Info className="w-3.5 h-3.5" aria-hidden />}>
+export function InfoToggle({ topic, align, wide, children }: { topic: string; align?: 'start' | 'end'; wide?: boolean; children: ReactNode }) {
+    return <HoverTip label={`About ${topic}`} buttonClassName="info-toggle" align={align} wide={wide} button={<Info className="w-3.5 h-3.5" aria-hidden />}>
         {children}
     </HoverTip>;
 }

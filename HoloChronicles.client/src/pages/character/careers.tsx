@@ -4,6 +4,7 @@ import type { Character } from '@/types/character';
 import type { Skill } from '@/types/skill';
 import type { Specialization } from '@/types/specialization';
 import type { Species } from '@/types/species';
+import { CHARACTERISTIC_SHORT } from './skillGroups';
 import { useCharacterStore } from '@/stores/characterStore';
 import { PlusSquare } from 'lucide-react';
 import { FormattedDescription } from '@/lib/descriptionFormatter';
@@ -22,8 +23,6 @@ import {
     useCachedData, CAREERS_API_KEY, CAREERS_CACHE_KEY, SKILLS_API_KEY, SKILLS_CACHE_KEY,
     SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY, SPECIES_API_KEY, SPECIES_CACHE_KEY,
 } from '@/pages/utils/fetcher';
-
-const CHARACTERISTIC_SHORT: Record<string, string> = { BR: 'Br', AG: 'Ag', INT: 'Int', CUN: 'Cun', WIL: 'Wil', PR: 'Pr' };
 
 const freeRanksOf = (career: Career) => career.freeRanks ?? 4;
 const forceRatingOf = (career: Career) => career.attributes?.forceRating ?? career.forceRating ?? 0;

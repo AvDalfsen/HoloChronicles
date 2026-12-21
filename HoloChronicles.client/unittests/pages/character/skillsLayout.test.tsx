@@ -1,0 +1,89 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import Skills from '@/pages/character/skills';
+import Characteristics from '@/pages/character/characteristics';
+import { useCharacterStore } from '@/stores/characterStore';
+import { useCachedData, CAREERS_API_KEY, CHARACTERISTICS_API, SKILLS_API_KEY, SPECIES_API_KEY } from '@/pages/utils/fetcher';
+import type { Skill } from '@/types/skill';
+import { humanSpecies, skillDefinitions } from '../../fixtures/character';
+
+vi.mock('@/pages/utils/fetcher', async importOriginal => ({
+    ...await importOriginal<typeof import('@/pages/utils/fetcher')>(), useCachedData: vi.fn(),
+}));
+
+const skill = (key: string, name: string, charKey: string, typeValue: string): Skill =>
+    ({ key, name, charKey, typeValue, description: `${name} covers things.`, source: [] } as Skill);
+const skills = [
+    skill('ATHL', 'Athletics', 'BR', 'stGeneral'),
+    skill('CHARM', 'Charm', 'PR', 'stGeneral'),
+    skill('BRAWL', 'Brawl', 'BR', 'stCombat'),
+    skill('LORE', 'Lore', 'INT', 'stKnowledge'),
+];
+
+beforeEach(() => {
+    localStorage.clear();
+    useCharacterStore.getState().resetCharacter();
+    useCharacterStore.getState().updateCharacter({ career: 'CAREER' });
+    vi.mocked(useCachedData).mockImplementation(<T,>(url: string) => ({
+        data: ({
+            [SKILLS_API_KEY]: skills,
+            [CAREERS_API_KEY]: skillDefinitions.careers,
+            [SPECIES_API_KEY]: [humanSpecies],
+            [CHARACTERISTICS_API]: [{ key: 'BR', name: 'Brawn', description: 'Brawn is strength.' }, { key: 'WIL', name: 'Willpower' }],
+        } as Record<string, unknown>)[url] ?? [] as T,
+        loading: false, error: null,
+    }));
+});
+
+describe('skills page layout', () => {
+    it('groups skills as General, Social, Combat and Knowledge, and marks career skills', () => {
+        render(<Skills />);
+        expect(within(screen.getByRole('table', { name: 'Social skills' })).getByText('Charm')).toBeInTheDocument();
+        expect(within(screen.getByRole('table', { name: 'General skills' })).queryByText('Charm')).not.toBeInTheDocument();
+        expect(within(screen.getByRole('table', { name: 'Combat skills' })).getByText('Brawl')).toBeInTheDocument();
+        expect(within(screen.getByRole('table', { name: 'Knowledge skills' })).getByText('Lore')).toBeInTheDocument();
+        const athletics = screen.getByRole('button', { name: 'Increase Athletics' }).closest('tr')!;
+        expect(within(athletics).getByLabelText('Career skill')).toBeInTheDocument();
+    });
+
+    it('can show only career skills, and shows a skill\'s description on hover', () => {
+        render(<Skills />);
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Only career skills' }));
+        expect(screen.queryByRole('table', { name: 'Social skills' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Increase Athletics' })).toBeInTheDocument();
+        fireEvent.mouseEnter(screen.getByRole('button', { name: 'About Athletics' }).parentElement!);
+        expect(screen.getByRole('tooltip')).toHaveTextContent('Athletics covers things.');
+    });
+});
+
+describe('cybernetics', () => {
+    it('marks a cybernetic bonus in its own box instead of a rank box', () => {
+        useCharacterStore.getState().updateCharacter({ skills: [{ key: 'ATHL', rank: { purchasedRanks: 1, cyberRanks: 1 } }] });
+        const character = useCharacterStore.getState().character;
+        useCharacterStore.getState().updateCharacter({ experience: { ...character.experience, usedExperience: 5 },
+            characteristics: { ...character.characteristics, brawn: { ...character.characteristics.brawn, cybernetics: 1 } } });
+        const { unmount } = render(<Skills />);
+        expect(screen.getByRole('img', { name: 'Athletics: +1 from cybernetics' })).toHaveClass('cyber-box-on');
+        expect(screen.getByRole('img', { name: 'Brawl: no cybernetic bonus' })).not.toHaveClass('cyber-box-on');
+        const row = screen.getByRole('button', { name: 'Increase Athletics' }).closest('tr')!;
+        expect(row.querySelectorAll('.rank-pip-bought')).toHaveLength(1);
+        expect(within(row).getByLabelText('Athletics total ranks')).toHaveTextContent('2');
+        unmount();
+        render(<Characteristics />);
+        expect(screen.getByRole('img', { name: 'Brawn: +1 from cybernetics' })).toHaveClass('cyber-box-on');
+    });
+});
+
+describe('characteristics page layout', () => {
+    it('lists the skills each characteristic drives and the values it raises', () => {
+        render(<Characteristics />);
+        const brawn = screen.getByRole('region', { name: 'Brawn' });
+        expect(brawn).toHaveTextContent('Skills: Athletics, Brawl');
+        expect(brawn).toHaveTextContent('Also raises wound threshold and soak.');
+        expect(screen.getByRole('region', { name: 'Willpower' })).toHaveTextContent('Also raises strain threshold.');
+        const derived = screen.getByLabelText('Derived values');
+        expect(derived).toHaveTextContent('Wound threshold12');
+        fireEvent.click(within(brawn).getByRole('button', { name: 'Increase Brawn' }));
+        expect(derived).toHaveTextContent('Wound threshold13');
+    });
+});

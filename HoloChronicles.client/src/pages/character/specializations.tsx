@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { CHARACTERISTIC_SHORT } from './skillGroups';
 import { useCharacterStore } from '@/stores/characterStore';
 import type { Character } from '@/types/character';
 import type { Specialization } from '@/types/specialization';
@@ -28,8 +29,6 @@ import { Button } from '@/components/ui/button';
 import { FilterDialog, FilterSummary, usePersistentFilters } from '@/components/ui/filterPanel';
 import { matchesFilters } from '@/lib/filters';
 import { specializationFilterDefault, specializationFilterGroups, talentKeys } from './specializationFilters';
-
-const CHARACTERISTIC_SHORT: Record<string, string> = { BR: 'Br', AG: 'Ag', INT: 'Int', CUN: 'Cun', WIL: 'Wil', PR: 'Pr' };
 
 const forceRatingOf = (spec: Specialization) => spec.attributes?.forceRating ?? 0;
 const isOwnedGroup = (group: { label: string }) => group.label === 'Starting Specialization' || group.label === 'Purchased Specializations';
