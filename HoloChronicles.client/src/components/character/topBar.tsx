@@ -3,6 +3,7 @@ import { Sun, Moon, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { login, signup } from '@/api/authentication';
+import { Button } from '@/components/ui/button';
 
 const TopBar = () => {
     const { theme, toggleTheme } = useTheme();
@@ -47,63 +48,52 @@ const TopBar = () => {
 
     return (
         <>
-            <header className="fixed top-0 left-0 w-full h-14 bg-primary text-primary-foreground flex items-center justify-between px-4 z-50 shadow">
+            <header className="topbar">
                 <div className="flex items-center gap-6">
-                    <Link to="/" className="text-lg font-semibold tracking-wide hover:underline">
+                    <Link to="/" className="topbar-brand">
                         HoloChronicles
                     </Link>
-                    <nav className="flex gap-4 text-sm">
-                        <Link to="/character" className="hover:underline">Character</Link>
-                        <Link to="/gm" className="hover:underline">GM</Link>
-                        <Link to="/data" className="hover:underline">Data</Link>
-                        <Link to="/editor" className="hover:underline">Editor</Link>
-                        <Link to="/character/testCharacter" className="hover:underline">Character Json</Link>
+                    <nav className="topbar-nav">
+                        <Link to="/character" className="nav-link">Character</Link>
+                        <Link to="/gm" className="nav-link">GM</Link>
+                        <Link to="/data" className="nav-link">Data</Link>
+                        <Link to="/editor" className="nav-link">Editor</Link>
+                        <Link to="/character/testCharacter" className="nav-link">Character Json</Link>
                     </nav>
                 </div>
                 <div className="flex items-center gap-2">
                     {isLoggedIn ? (
                         <div className="flex items-center gap-2">
                             <span className="text-sm">Logged in as: {username}</span>
-                            <button
+                            <Button variant="destructive" size="sm"
                                 onClick={() => {
                                     setUsername('');
                                     setPassword('');
                                     setIsLoggedIn(false);
                                     //TODO ensure that user is moved to character landing upon logout
                                 }}
-                                className="px-3 py-1 rounded bg-destructive text-destructive-foreground text-sm hover:bg-destructive/80 transition"
                             >
                                 Logout
-                            </button>
+                            </Button>
                         </div>
                     ) : (
-                        <button
-                            onClick={() => { setModalOpen(true); setIsSignup(false); }}
-                            className="px-3 py-1 rounded bg-secondary text-secondary-foreground text-sm hover:bg-secondary/80 transition"
-                        >
+                        <Button variant="secondary" size="sm" onClick={() => { setModalOpen(true); setIsSignup(false); }}>
                             Login
-                        </button>
+                        </Button>
                     )}
-                    <button
-                        onClick={toggleTheme}
-                        className="p-2 rounded-md hover:bg-primary/80 transition"
-                        aria-label="Toggle dark mode"
-                    >
+                    <Button variant="onPrimary" size="icon" onClick={toggleTheme} aria-label="Toggle dark mode">
                         {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-                    </button>
+                    </Button>
                 </div>
             </header>
 
             {modalOpen && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-background text-foreground p-6 rounded-lg shadow-lg w-80 relative">
-                        <button
-                            onClick={() => setModalOpen(false)}
-                            className="absolute top-2 right-2 p-1 rounded hover:bg-secondary/20"
-                        >
+                <div className="modal-backdrop">
+                    <div className="dialog w-80 relative">
+                        <Button variant="ghost" size="icon" className="absolute top-2 right-2" aria-label="Close" onClick={() => setModalOpen(false)}>
                             <X size={16} />
-                        </button>
-                        <h2 className="text-xl font-semibold mb-4">
+                        </Button>
+                        <h2 className="dialog-title">
                             {isSignup ? 'Sign Up' : 'Login'}
                         </h2>
                         <div className="flex flex-col gap-3">
@@ -112,14 +102,14 @@ const TopBar = () => {
                                 placeholder="Username"
                                 value={username}
                                 onChange={(e) => setUsername(e.target.value)}
-                                className="px-3 py-2 rounded border border-border bg-background text-foreground text-sm"
+                                className="input"
                             />
                             <input
                                 type="password"
                                 placeholder="Password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                className="px-3 py-2 rounded border border-border bg-background text-foreground text-sm"
+                                className="input"
                             />
                             {isSignup && (
                                 <input
@@ -127,17 +117,13 @@ const TopBar = () => {
                                     placeholder="Email (optional)"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
-                                    className="px-3 py-2 rounded border border-border bg-background text-foreground text-sm"
+                                    className="input"
                                 />
                             )}
-                            <button
-                                onClick={handleSubmit}
-                                disabled={loading}
-                                className="mt-2 px-4 py-2 rounded bg-primary text-primary-foreground text-sm hover:bg-primary/80 transition flex items-center justify-center gap-2"
-                            >
+                            <Button className="mt-2" onClick={handleSubmit} disabled={loading}>
                                 {loading ? (
                                     <>
-                                        <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
+                                        <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
                                             <circle
                                                 className="opacity-25"
                                                 cx="12"
@@ -157,10 +143,10 @@ const TopBar = () => {
                                 ) : (
                                     isSignup ? 'Register' : 'Login'
                                 )}
-                            </button>
+                            </Button>
 
                             {errorMessage && (
-                                <div className="text-sm text-destructive mt-2">
+                                <div className="text-sm error-text mt-2">
                                     {errorMessage}
                                 </div>
                             )}
@@ -169,22 +155,12 @@ const TopBar = () => {
                             {isSignup ? (
                                 <>
                                     Already have an account?{' '}
-                                    <button
-                                        onClick={() => setIsSignup(false)}
-                                        className="text-accent hover:underline"
-                                    >
-                                        Login
-                                    </button>
+                                    <Button variant="link" size="inline" className="text-sm" onClick={() => setIsSignup(false)}>Login</Button>
                                 </>
                             ) : (
                                 <>
                                     Don't have an account yet?{' '}
-                                    <button
-                                        onClick={() => setIsSignup(true)}
-                                        className="text-accent hover:underline"
-                                    >
-                                        Sign Up
-                                    </button>
+                                    <Button variant="link" size="inline" className="text-sm" onClick={() => setIsSignup(true)}>Sign Up</Button>
                                 </>
                             )}
                         </div>

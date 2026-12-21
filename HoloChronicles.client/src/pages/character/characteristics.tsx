@@ -23,7 +23,7 @@ export default function Characteristics() {
 
     if (definitions.loading || speciesData.loading) return <p>Loading…</p>;
     if (definitions.error || speciesData.error) {
-        return <p role="alert" className="text-destructive">{definitions.error || speciesData.error}</p>;
+        return <p role="alert" className="error-text">{definitions.error || speciesData.error}</p>;
     }
     const species = speciesData.data && getCharacterSpecies(character, speciesData.data);
     if (!definitions.data || !species) {
@@ -37,11 +37,11 @@ export default function Characteristics() {
     };
 
     return (
-        <div className="p-6 space-y-4">
-            <h1 className="text-3xl font-bold">Characteristics</h1>
-            <p className="text-muted-foreground">Spend starting XP to increase characteristics. Undo refunds the highest purchased rank.</p>
-            <p className="text-sm text-muted-foreground mb-6">Characteristics can only be bought with XP during character creation. After that, they only change through talents such as Dedication.</p>
-            {actionError && <p role="alert" className="text-destructive">{actionError}</p>}
+        <div className="page">
+            <h1 className="page-title">Characteristics</h1>
+            <p className="hint">Spend starting XP to increase characteristics. Undo refunds the highest purchased rank.</p>
+            <p className="text-sm hint mb-6">Characteristics can only be bought with XP during character creation. After that, they only change through talents such as Dedication.</p>
+            {actionError && <p role="alert" className="error-text">{actionError}</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {definitions.data.map(definition => {
                     const key = getCharacteristicKey(definition.key);
@@ -52,9 +52,9 @@ export default function Characteristics() {
                     const decrease = planCharacteristicPurchaseChange(character, { key, delta: -1 }, species);
 
                     return (
-                        <div key={definition.key} className="bg-card text-card-foreground shadow-md rounded-2xl p-4 flex flex-col items-center text-center border">
-                            <h2 className="text-xl font-semibold mb-2">{definition.name}</h2>
-                            {definition.abbrev && <p className="text-muted-foreground text-sm mb-2">({definition.abbrev})</p>}
+                        <div key={definition.key} className="characteristic-card">
+                            <h2 className="subheading mb-2">{definition.name}</h2>
+                            {definition.abbrev && <p className="hint text-sm mb-2">({definition.abbrev})</p>}
                             <div className="flex items-center space-x-4 mt-4">
                                 <Button
                                     size="icon"
@@ -78,7 +78,7 @@ export default function Characteristics() {
                                     <Plus />
                                 </Button>
                             </div>
-                            <p className="text-sm text-muted-foreground mt-2">
+                            <p className="text-sm hint mt-2">
                                 {increase.ok ? 'Next increase: ' + increase.xpChange + ' XP' : increase.message}
                             </p>
                         </div>

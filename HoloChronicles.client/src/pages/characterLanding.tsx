@@ -6,6 +6,7 @@ import {
     useCachedData,
     SPECIES_API_KEY, SPECIES_CACHE_KEY,
 } from '@/pages/utils/fetcher'
+import { Button } from '@/components/ui/button';
 
 export default function CharacterLanding() {
     const navigate = useNavigate();
@@ -24,14 +25,14 @@ export default function CharacterLanding() {
 
     if (errorSpecies) {
         return (
-            <p className="text-red-500">
+            <p className="error-text">
                 {errorSpecies}
             </p>
         );
     }
 
     if (!species) {
-        return <p className="text-red-500">Data missing.</p>;
+        return <p className="error-text">Data missing.</p>;
     }
 
     const handleNewCharacter = () => {
@@ -72,45 +73,37 @@ export default function CharacterLanding() {
     };
 
     return (
-        <main className="flex flex-col items-center justify-center min-h-screen gap-4 p-8">
-            <h2 className="text-2xl font-bold">Character Builder</h2>
+        <main className="landing">
+            <h2 className="page-title">Character Builder</h2>
 
-            <button className="btn" onClick={handleNewCharacter}>
+            <Button onClick={handleNewCharacter}>
                 Create New Character
-            </button>
+            </Button>
 
-            <button
-                className={`btn ${!hasStoredCharacter ? 'opacity-50 cursor-not-allowed' : ''}`}
-                onClick={handleContinue}
-                disabled={!hasStoredCharacter}
-            >
+            <Button onClick={handleContinue} disabled={!hasStoredCharacter}>
                 Continue Current Character
-            </button>
+            </Button>
 
-            <button
-                className="btn opacity-50 cursor-not-allowed"
-                onClick={handleLoadFromDB}
-                disabled={!dummyHasDBCharacters}
-            >
+            <Button onClick={handleLoadFromDB} disabled={!dummyHasDBCharacters}>
                 Load From Database
-            </button>
+            </Button>
 
             {showConfirm && (
                 <div
-                    className="fixed inset-0 flex items-center justify-center bg-transparent z-50"
+                    className="modal-backdrop"
                     onClick={handleCancelOverwrite} // Clicking anywhere outside the box triggers cancel
                 >
                     <div
-                        className="bg-background p-6 rounded shadow-md text-center max-w-sm w-full"
+                        className="dialog text-center max-w-sm"
                         onClick={(e) => e.stopPropagation()} // Prevent clicks inside the box from closing it
                     >
-                        <h3 className="text-lg font-semibold mb-4">Overwrite Existing Character?</h3>
-                        <p className="mb-6 text-sm text-muted-foreground">
+                        <h3 className="dialog-title">Overwrite Existing Character?</h3>
+                        <p className="text-sm hint">
                             You already have a character saved in local storage. Do you wish to overwrite it?
                         </p>
-                        <div className="flex justify-center gap-4">
-                            <button className="btn" onClick={handleConfirmOverwrite}>Yes, overwrite</button>
-                            <button className="btn btn-outline" onClick={handleCancelOverwrite}>Cancel</button>
+                        <div className="dialog-actions justify-center">
+                            <Button onClick={handleConfirmOverwrite}>Yes, overwrite</Button>
+                            <Button variant="outline" onClick={handleCancelOverwrite}>Cancel</Button>
                         </div>
                     </div>
                 </div>

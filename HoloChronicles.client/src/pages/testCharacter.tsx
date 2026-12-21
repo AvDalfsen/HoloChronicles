@@ -18,9 +18,9 @@ export default function CharacterJsonPage() {
     }, []);
 
     return (
-        <div className="p-4">
-            <h1 className="text-xl font-bold mb-4">Stored Character JSON</h1>
-            <pre className="bg-gray-100 p-4 rounded overflow-x-auto text-sm">
+        <div className="page">
+            <h1 className="page-title">Stored Character JSON</h1>
+            <pre className="code-block">
                 {characterJson}
             </pre>
         </div>

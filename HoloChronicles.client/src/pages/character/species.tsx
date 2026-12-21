@@ -22,6 +22,7 @@ import {
     SPECIES_API_KEY, SPECIES_CACHE_KEY, SKILLS_API_KEY, SKILLS_CACHE_KEY, TALENTS_API_KEY, TALENTS_CACHE_KEY,
     CAREERS_API_KEY, CAREERS_CACHE_KEY, SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY,
 } from '@/pages/utils/fetcher';
+import { Button } from '@/components/ui/button';
 
 export const CHAR_ORDER: [keyof StartingChars, string][] = [
     ['brawn', 'Br'],
@@ -79,9 +80,9 @@ export default function SpeciesPage() {
     const sources = [speciesData, skillsData, talentsData, careersData, specializationsData];
     if (sources.some(source => source.loading)) return <p>Loading…</p>;
     const loadError = sources.find(source => source.error)?.error;
-    if (loadError) return <p role="alert" className="text-red-500">{loadError}</p>;
+    if (loadError) return <p role="alert" className="error-text">{loadError}</p>;
     const species = speciesData.data;
-    if (!species || !skillsData.data || !careersData.data || !specializationsData.data) return <p role="alert" className="text-red-500">Data missing.</p>;
+    if (!species || !skillsData.data || !careersData.data || !specializationsData.data) return <p role="alert" className="error-text">Data missing.</p>;
 
     const definitions: SpeciesDefinitions = {
         species, skills: skillsData.data, careers: careersData.data, specializations: specializationsData.data,
@@ -160,25 +161,25 @@ export default function SpeciesPage() {
 
     //TODO: Sort out global text and padding sizes instead of setting pixels
     return (
-        <div className="z-20 p-5 w-full flex justify-center space-x-6">
+        <div className="page-split justify-center">
             {/* Species Table */}
-            <div className="bg-white border rounded-lg shadow-md h-[calc(100vh-130px)] max-w-2xl flex flex-col">
-                <div className="flex items-center gap-2 p-2 border-b">
-                    <button type="button" className="border rounded px-3 py-1 text-sm font-medium hover:bg-gray-100" onClick={() => setFiltersOpen(true)}>Filter</button>
+            <div className="panel h-[calc(100vh-130px)] max-w-2xl flex flex-col">
+                <div className="panel-bar">
+                    <Button variant="outline" size="sm" onClick={() => setFiltersOpen(true)}>Filter</Button>
                     <label className="flex-1">
                         <span className="sr-only">Find a species</span>
                         <input type="search" value={filter} onChange={event => setFilter(event.target.value)}
                             placeholder="Find a species or sub-species" className="w-full border rounded px-2 py-1 text-sm" />
                     </label>
-                    <span className="text-xs text-gray-500 tabular-nums" aria-label={`${sortedSpecies.length} of ${species.length} species shown`}>
+                    <span className="text-xs hint tabular-nums" aria-label={`${sortedSpecies.length} of ${species.length} species shown`}>
                         {sortedSpecies.length}/{species.length}
                     </span>
-                    <button type="button" className="border rounded px-3 py-1 text-sm hover:bg-gray-100" title="Back to your default filters"
-                        onClick={filters.resetToDefault}>Reset to default</button>
+                    <Button variant="outline" size="sm" title="Back to your default filters"
+                        onClick={filters.resetToDefault}>Reset to default</Button>
                 </div>
                 <FilterSummary groups={filterGroups} state={filterState} onChange={filters.setState} />
                 <div className="overflow-auto flex-1 min-h-0">
-                <table className="w-full table-fixed text-sm text-left border-collapse" aria-label="Species">
+                <table className="data-table" aria-label="Species">
                     <thead className="table-header">
                         <tr>
                             <th className="table-cell w-[20%] min-w-[150px]">
@@ -200,34 +201,34 @@ export default function SpeciesPage() {
                         {sortedSpecies.map((s) => (
                             <tr
                                 key={s.key}
-                                className={`hover:bg-gray-50 transition-colors cursor-pointer ${selectedSpecies?.key === s.key ? 'bg-blue-50' : ''}`}
+                                className={`table-row ${selectedSpecies?.key === s.key ? 'table-row-selected' : ''}`}
                                 onClick={() => setSelectedKey(s.key)}
                             >
-                                <td className="border-t px-4 py-2 w-[20%] font-medium">
+                                <td className="table-cell w-[20%] font-medium">
                                     {s.name ?? 'Unnamed'}
-                                    {s.key === character.species && <span className="ml-2 text-xs font-normal text-blue-700">(yours)</span>}
-                                    {(s.subSpeciesList?.length ?? 0) > 0 && <span className="block text-xs font-normal text-gray-500">{s.subSpeciesList!.length} sub-species</span>}
+                                    {s.key === character.species && <span className="ml-2 text-xs font-normal text-primary">(yours)</span>}
+                                    {(s.subSpeciesList?.length ?? 0) > 0 && <span className="block text-xs font-normal hint">{s.subSpeciesList!.length} sub-species</span>}
                                 </td>
-                                <td className="border-t px-4 py-2 w-[20px]">{s.startingAttrs?.experience ?? '-'}</td>
+                                <td className="table-cell w-[20px]">{s.startingAttrs?.experience ?? '-'}</td>
                                 {CHAR_ORDER.map(([key]) => (
                                     <td key={key} className="border-t px-2 py-2 w-[15px]">
                                         {s.startingChars?.[key] ?? '—'}
                                     </td>
                                 ))}
-                                <td className="border-t px-2 py-2 text-xs text-gray-600" title={s.sources?.join('; ')}>
+                                <td className="border-t px-2 py-2 text-xs hint" title={s.sources?.join('; ')}>
                                     {[...new Set((s.sources ?? []).map(source => bookAbbreviation(sourceBook(source))))].join(', ')}
                                 </td>
                                 <td className="border-t px-2 py-2 w-[30px]">
                                     {selectedSpecies?.key === s.key && s.key !== character.species && (
-                                        <button title={selectLabel(s)} aria-label={selectLabel(s)}
+                                        <button className="icon-button" title={selectLabel(s)} aria-label={selectLabel(s)}
                                             onClick={event => { event.stopPropagation(); request({ type: 'species', key: s.key, subSpeciesKey: shownSubKey(s) }); }}>
-                                            <PlusSquare className="w-5 h-5 text-blue-600" />
+                                            <PlusSquare className="w-5 h-5" />
                                         </button>
                                     )}
                                 </td>
                             </tr>
                         ))}
-                        {sortedSpecies.length === 0 && <tr><td colSpan={10} className="px-4 py-3 text-gray-500">No species match your search and filters.</td></tr>}
+                        {sortedSpecies.length === 0 && <tr><td colSpan={10} className="px-4 py-3 hint">No species match your search and filters.</td></tr>}
                     </tbody>
                 </table>
                 </div>
@@ -246,7 +247,7 @@ export default function SpeciesPage() {
                         currentChoices={getSpeciesChoices(character)}
                         currentName={speciesLabel(currentSpecies, shownSubKey(currentSpecies))}
                         skills={definitions.skills} names={names} />}
-                    {error && <p role="alert" className="text-destructive">{error}</p>}
+                    {error && <p role="alert" className="error-text">{error}</p>}
                     <SpeciesFeatures species={selectedSpecies} subSpeciesKey={shownSubKey(selectedSpecies)} character={character} isCurrent={isCurrent}
                         definitions={definitions} names={names} request={request} chooseSubSpecies={chooseSubSpecies} />
                     <Section title="Background">
@@ -257,7 +258,7 @@ export default function SpeciesPage() {
                     </Section>}
                 </div>
             ) : (
-                <div className="card flex-1 max-w-3xl h-fit text-gray-600">
+                <div className="card flex-1 max-w-3xl h-fit hint">
                     Pick a species in the table to see what it gets. Your species sets your starting characteristics, starting XP and
                     any free skill ranks and abilities.
                 </div>
@@ -268,10 +269,10 @@ export default function SpeciesPage() {
                 onSaveDefault={() => filters.saveDefault(filterState)} onForgetSavedDefault={filters.forgetSavedDefault}
                 onResetToDefault={filters.resetToDefault} />}
 
-            {pending && <div className="fixed inset-0 flex items-center justify-center bg-black/50 z-50" onClick={() => setPending(null)}>
-                <div role="dialog" aria-modal="true" aria-label="Confirm species change" className="bg-background p-6 rounded shadow-md max-w-lg w-full space-y-4"
+            {pending && <div className="modal-backdrop" onClick={() => setPending(null)}>
+                <div role="dialog" aria-modal="true" aria-label="Confirm species change" className="dialog"
                     onClick={event => event.stopPropagation()}>
-                    <h3 className="text-lg font-semibold">Change species?</h3>
+                    <h3 className="dialog-title">Change species?</h3>
                     <p>This change will:</p>
                     <ul className="list-disc pl-5 space-y-2">
                         {pending.plan.consequences.characteristicsRefunded.map(item => <li key={item.key}>
@@ -286,9 +287,9 @@ export default function SpeciesPage() {
                         {pending.plan.consequences.speciesSkillsRemoved.map(key => <li key={'species' + key}>Remove the free species rank in {names.skill(key)}.</li>)}
                     </ul>
                     <p>Total XP refund: {-pending.plan.xpChange}.</p>
-                    <div className="flex justify-end gap-4">
-                        <button className="btn btn-outline" onClick={() => setPending(null)}>Cancel</button>
-                        <button className="btn" onClick={() => commit(pending.change, pending.before)}>Apply change</button>
+                    <div className="dialog-actions">
+                        <Button variant="outline" onClick={() => setPending(null)}>Cancel</Button>
+                        <Button onClick={() => commit(pending.change, pending.before)}>Apply change</Button>
                     </div>
                 </div>
             </div>}
@@ -298,7 +299,7 @@ export default function SpeciesPage() {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
     return <section aria-label={title} className="space-y-2">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-500 border-b pb-1">{title}</h3>
+        <h3 className="section-title">{title}</h3>
         {children}
     </section>;
 }
@@ -335,11 +336,11 @@ function SpeciesHeader({ species, isCurrent }: { species: Species; isCurrent: bo
                 onLoad={event => setFrame({ key: species.key, colour: backgroundColour(event.currentTarget) })} />
         </div>}
         <div className="space-y-1">
-            <h2 className="text-lg font-semibold">{species.name}</h2>
+            <h2 className="card-title">{species.name}</h2>
             {isCurrent
-                ? <p className="text-sm text-blue-700 font-medium">Your species. The choices below apply to your character.</p>
-                : <p className="text-sm text-gray-600">
-                    You are looking at this species. Choose it with the <PlusSquare aria-hidden className="inline w-4 h-4 text-blue-600" /> button
+                ? <p className="text-sm text-primary font-medium">Your species. The choices below apply to your character.</p>
+                : <p className="text-sm hint">
+                    You are looking at this species. Choose it with the <PlusSquare aria-hidden className="inline w-4 h-4 icon-button" /> button
                     in its table row; you make its choices, if any, afterwards.
                 </p>}
         </div>
@@ -357,10 +358,10 @@ function StartingStrip({ species, choices }: { species: Species; choices: Specie
     const brawn = species.startingChars?.brawn ?? 0;
     const willpower = species.startingChars?.willpower ?? 0;
     const extras = startingExtras(species);
-    const tile = (label: string, value: ReactNode, note?: string) => <div key={label} className="border rounded py-1 px-1" title={note}>
-        <dt className="text-xs text-gray-500">{label}</dt>
+    const tile = (label: string, value: ReactNode, note?: string) => <div key={label} className="stat-tile" title={note}>
+        <dt className="stat-label">{label}</dt>
         <dd className="text-lg font-semibold leading-tight">{value}</dd>
-        {note && <dd className="text-[10px] text-gray-500">{note}</dd>}
+        {note && <dd className="text-[10px] hint">{note}</dd>}
     </div>;
     return <div className="space-y-1">
         <dl className="grid grid-cols-9 gap-1.5 text-center items-start" aria-label="Starting values">
@@ -369,7 +370,7 @@ function StartingStrip({ species, choices }: { species: Species; choices: Specie
             {tile('Wounds', (attrs?.woundThreshold ?? 0) + brawn, `${attrs?.woundThreshold ?? 0} + Br`)}
             {tile('Strain', (attrs?.strainThreshold ?? 0) + willpower, `${attrs?.strainThreshold ?? 0} + Wil`)}
         </dl>
-        {extras.length > 0 && <p className="text-sm text-gray-700">{extras.join(' · ')}</p>}
+        {extras.length > 0 && <p className="text-sm hint">{extras.join(' · ')}</p>}
     </div>;
 }
 
@@ -440,12 +441,12 @@ function Comparison({ looking, lookingChoices, current, currentChoices, currentN
     for (const key of afterTalents) if (!beforeTalents.has(key)) changes.push({ text: `gains ${names.talent(key)?.name ?? key}`, gain: true });
     for (const key of beforeTalents) if (!afterTalents.has(key)) changes.push({ text: `loses ${names.talent(key)?.name ?? key}`, gain: false });
 
-    return <section aria-label="Compared with species" className="border rounded p-2 bg-gray-50 space-y-1">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">Compared with {currentName}</h3>
+    return <section aria-label="Compared with species" className="callout space-y-1">
+        <h3 className="text-xs font-semibold uppercase tracking-wide hint">Compared with {currentName}</h3>
         {changes.length === 0
-            ? <p className="text-sm text-gray-600">Same starting values, skills and talents.</p>
+            ? <p className="text-sm hint">Same starting values, skills and talents.</p>
             : <ul className="flex flex-wrap gap-1 text-xs">{changes.map(change => <li key={change.text}
-                className={`rounded px-2 py-0.5 border ${change.gain ? 'bg-green-50 border-green-300 text-green-800' : 'bg-red-50 border-red-300 text-red-800'}`}>
+                className={change.gain ? 'change-gain' : 'change-loss'}>
                 {change.text}</li>)}</ul>}
     </section>;
 }
@@ -478,39 +479,39 @@ function SpeciesFeatures({ species, subSpeciesKey, character, isCurrent, definit
 
     return <div aria-label="Species features" role="region" className="space-y-4">
         {(species.subSpeciesList?.length ?? 0) > 0 && <Section title="Sub-species">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm hint">
                 {isCurrent ? 'Your character is one of these. Changing it updates the values on this page.'
                     : 'A character of this species is one of these. Pick one to see what it gets; the select button takes the one you pick.'}
             </p>
             <fieldset className="space-y-2">
                 <legend className="sr-only">Sub-species</legend>
                 {species.subSpeciesList!.map(sub => <label key={sub.key}
-                    className={`flex gap-3 border rounded p-3 cursor-pointer ${sub.key === subSpeciesKey ? 'border-blue-500 bg-blue-50' : ''}`}>
+                    className={`choice-card ${sub.key === subSpeciesKey ? 'choice-card-selected' : ''}`}>
                     <input type="radio" name={'sub-' + species.key} className="mt-1" checked={sub.key === subSpeciesKey}
                         aria-label={sub.name} onChange={() => sub.key && chooseSubSpecies(sub.key)} />
                     <span className="space-y-1">
                         <span className="block font-medium">{sub.name}</span>
                         <SubSpeciesSummary sub={sub} names={names} />
-                        {sub.description && <span className="block text-sm text-gray-700"><FormattedDescription description={sub.description} /></span>}
+                        {sub.description && <span className="block text-sm hint"><FormattedDescription description={sub.description} /></span>}
                     </span>
                 </label>)}
             </fieldset>
         </Section>}
 
         <Section title="Skills">
-            {!hasSkillFeatures && multiChoices.length === 0 && <p className="text-sm text-gray-600">No free skill ranks from the species.</p>}
+            {!hasSkillFeatures && multiChoices.length === 0 && <p className="text-sm hint">No free skill ranks from the species.</p>}
             {fixedGrants.ranks.size > 0 && <p className="text-sm"><strong>Free ranks:</strong> {[...fixedGrants.ranks]
                 .map(([key, ranks]) => `${names.skill(key)} ${ranks}`).join(', ')}</p>}
             {fixedGrants.careerKeys.size > 0 && <p className="text-sm"><strong>Career skills:</strong> {[...fixedGrants.careerKeys]
                 .map(names.skill).join(', ')} {fixedGrants.careerKeys.size === 1 ? 'counts as a career skill' : 'count as career skills'} for you.</p>}
             <SkillPicks species={complete} choices={choices} character={character} isCurrent={isCurrent} definitions={definitions} request={request} />
-            {hasSkillFeatures && <p className="text-xs text-gray-500">
+            {hasSkillFeatures && <p className="text-xs hint">
                 Free ranks from your species, career and specialization together can't take a skill above rank 2.
             </p>}
         </Section>
 
         {multiChoices.length > 0 && <Section title="Choices">
-            {!isCurrent && <p className="text-sm text-gray-600">You choose one of each after selecting the species.</p>}
+            {!isCurrent && <p className="text-sm hint">You choose one of each after selecting the species.</p>}
             {multiChoices.map(choice => <OptionChoiceView key={choice.key} choice={choice} choices={choices} isCurrent={isCurrent} request={request} />)}
         </Section>}
 

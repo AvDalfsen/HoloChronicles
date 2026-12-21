@@ -92,11 +92,11 @@ describe('species page', () => {
     it('shows the starting values up top and what switching species would change', () => {
         render(<SpeciesPage />);
         expect(useCharacterStore.getState().character.species).toBe('HUMAN');
-        expect(screen.queryByRole('region', { name: 'Compared with your species' })).toBeNull();
+        expect(screen.queryByRole('region', { name: 'Compared with species' })).toBeNull();
         fireEvent.click(screen.getByText('Bothan'));
         expect(screen.getByLabelText('Starting values')).toHaveTextContent('Strain1311 + Wil');
-        const comparison = screen.getByRole('region', { name: 'Compared with your species' });
-        expect(comparison).toHaveTextContent('Compared with your Human');
+        const comparison = screen.getByRole('region', { name: 'Compared with species' });
+        expect(comparison).toHaveTextContent('Compared with Human');
         expect(within(comparison).getAllByRole('listitem').map(item => item.textContent)).toEqual(
             ['-1 Brawn', '-10 XP', '+1 strain threshold base', 'gains Stealth 1', 'gains Convincing Demeanor']);
     });

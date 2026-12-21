@@ -17,19 +17,19 @@ export default function DutyObligation() {
 
     if (errorChars) {
         return (
-            <p className="text-red-500">
+            <p className="error-text">
                 {errorChars}
             </p>
         );
     }
 
     if (!characteristics) {
-        return <p className="text-red-500">Data missing.</p>;
+        return <p className="error-text">Data missing.</p>;
     }
 
     return (
-        <div className="p-6 space-y-4">
-            <h1 className="text-3xl font-bold">DutyObligation</h1>
+        <div className="page">
+            <h1 className="page-title">DutyObligation</h1>
         </div>
     );
 }

@@ -20,7 +20,8 @@
 
 .talent-box {
     position: relative;
-    background: #fff;
+    background: var(--card);
+    color: var(--card-foreground);
     box-shadow: 0 2px 8px rgba(0,0,0,0.1);
     padding: 8px;
     box-sizing: border-box;
@@ -30,21 +31,21 @@
 }
 
 .talent-box.unavailable {
-    background-color: rgb(226, 226, 226);
+    background-color: var(--muted);
 }
 
 .talent-box.unaffordable {
-    background-color: #fef2f2;
-    box-shadow: inset 0 0 0 1px rgba(220,38,38,0.22), 0 2px 8px rgba(220,38,38,0.12);
+    background-color: color-mix(in oklab, var(--destructive) 8%, var(--card));
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--destructive) 25%, transparent), 0 2px 8px color-mix(in oklab, var(--destructive) 12%, transparent);
 }
 
 .talent-box.unavailable.unaffordable {
-    background-color: rgb(226, 226, 226);
+    background-color: var(--muted);
 }
 
 .talent-box.purchased {
-    background-color: #dbeafe;
-    box-shadow: inset 0 0 0 2px #2563eb, 0 2px 8px rgba(0,0,0,0.1);
+    background-color: color-mix(in oklab, var(--primary) 15%, var(--card));
+    box-shadow: inset 0 0 0 2px var(--primary), 0 2px 8px rgba(0,0,0,0.1);
 }
 
 .talent-toggle {
@@ -60,7 +61,7 @@
 }
 
 .talent-toggle:enabled:hover {
-    background: rgba(0,0,0,0.04);
+    background: color-mix(in oklab, var(--foreground) 4%, transparent);
 }
 
 .talent-toggle:disabled {
@@ -68,7 +69,7 @@
 }
 
 .talent-toggle:focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
 }
 
@@ -101,12 +102,12 @@
     font-size: 0.75rem;
     font-weight: bold;
     line-height: 1.2;
-    color: #555;
+    color: var(--muted-foreground);
 }
 
 .talent-desc {
     font-size: 0.85rem;
-    color: #555;
+    color: var(--muted-foreground);
     line-height: 1.2;
 }
 
@@ -114,6 +115,6 @@
     position: relative;
     padding-right: 24px;
     font-size: 1rem;
-    color: #555;
+    color: var(--muted-foreground);
     line-height: 1.2;
 }

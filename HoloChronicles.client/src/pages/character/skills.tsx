@@ -27,7 +27,7 @@ export default function Skills() {
 
     if (skills.loading || careers.loading || specializations.loading || species.loading) return <p>Loading…</p>;
     if (skills.error || !skills.data) {
-        return <p role="alert" className="text-destructive">{skills.error || 'Skill definitions are missing. No edits have been applied.'}</p>;
+        return <p role="alert" className="error-text">{skills.error || 'Skill definitions are missing. No edits have been applied.'}</p>;
     }
 
     const definitions = {
@@ -42,17 +42,17 @@ export default function Skills() {
     };
 
     return (
-        <div>
-            <h1 className="text-3xl font-bold">Skills</h1>
-            <p className="text-muted-foreground">Buy trained ranks with XP. Undo refunds the highest purchased rank.</p>
-            <p className="text-sm text-muted-foreground">During character creation, no skill can be trained above rank 2, unless a species ability allows more (Corellian Humans can train Piloting to rank 3, for instance). After creation, the limit is rank 5.</p>
+        <div className="page">
+            <h1 className="page-title">Skills</h1>
+            <p className="hint">Buy trained ranks with XP. Undo refunds the highest purchased rank.</p>
+            <p className="text-sm hint">During character creation, no skill can be trained above rank 2, unless a species ability allows more (Corellian Humans can train Piloting to rank 3, for instance). After creation, the limit is rank 5.</p>
             {(careers.error || specializations.error) && (
-                <p role="alert" className="text-destructive">{careers.error || specializations.error}</p>
+                <p role="alert" className="error-text">{careers.error || specializations.error}</p>
             )}
-            {actionError && <p role="alert" className="text-destructive">{actionError}</p>}
-            <table className="table table-striped" aria-label="Skills">
-                <thead>
-                    <tr><th>Name</th><th>Training</th><th>Dice pool</th></tr>
+            {actionError && <p role="alert" className="error-text">{actionError}</p>}
+            <table className="data-table table-auto" aria-label="Skills">
+                <thead className="table-header">
+                    <tr><th className="table-cell">Name</th><th className="table-cell">Training</th><th className="table-cell">Dice pool</th></tr>
                 </thead>
                 <tbody>
                     {skills.data.map(skill => {
@@ -63,8 +63,8 @@ export default function Skills() {
 
                         return (
                             <tr key={skill.key}>
-                                <th scope="row">{skill.name}</th>
-                                <td>
+                                <th scope="row" className="table-cell font-medium">{skill.name}</th>
+                                <td className="table-cell">
                                     <div className="flex items-center space-x-4 mt-4">
                                         <Button
                                             size="icon"
@@ -84,14 +84,14 @@ export default function Skills() {
                                             variant="outline"
                                         ><Plus /></Button>
                                     </div>
-                                    <p className="text-sm text-muted-foreground mt-2">
+                                    <p className="text-sm hint mt-2">
                                         {increase.ok ? 'Next increase: ' + increase.xpChange + ' XP' : increase.message}
                                     </p>
                                     {!decrease.ok && decrease.code !== 'no-purchase' && (
-                                        <p className="text-sm text-muted-foreground mt-2">{decrease.message}</p>
+                                        <p className="text-sm hint mt-2">{decrease.message}</p>
                                     )}
                                 </td>
-                                <td>
+                                <td className="table-cell">
                                     {pool.ok ? (
                                         <span
                                             className="flex"

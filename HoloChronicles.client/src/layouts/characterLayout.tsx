@@ -4,11 +4,11 @@ import { Outlet } from 'react-router-dom';
 
 export default function CharacterLayout() {
     return (
-        <div className="flex flex-col min-h-screen bg-background text-foreground">
+        <div className="app-shell">
             <TopBar />
-            <div className="flex flex-1 mt-14"> {/* mt-14 = topbar height (3.5rem) */}
+            <div className="app-body">
                 <Sidebar />
-                <main className="flex-1 p-4 overflow-y-auto">
+                <main className="main-content">
                     <Outlet />
                 </main>
             </div>

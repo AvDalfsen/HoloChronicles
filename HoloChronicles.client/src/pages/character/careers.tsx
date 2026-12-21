@@ -34,24 +34,24 @@ export default function Careers() {
     const selection = selected ? planCharacterChoice(character, { type: 'career', key: selected.key }, definitions) : null;
 
     return (
-        <div className="z-20 p-5 w-full flex items-start space-x-6">
+        <div className="page-split">
             <CharacterChoiceFeedback action={action} />
-            <div className="sticky top-0 left-0 bg-white border rounded-lg shadow-md overflow-auto max-w-2xl">
-                <table className="w-full table-fixed text-sm text-left border-collapse" aria-label="Careers">
-                    <thead className="table-header"><tr><th>Name</th><th>Free skills</th><th>Force rating</th><th>Source</th><th /></tr></thead>
+            <div className="panel sticky top-0 left-0 overflow-auto max-w-2xl">
+                <table className="data-table" aria-label="Careers">
+                    <thead className="table-header"><tr><th className="table-cell">Name</th><th className="table-cell">Free skills</th><th className="table-cell">Force rating</th><th className="table-cell">Source</th><th className="table-cell" /></tr></thead>
                     <tbody>
                         {[...careers.data].sort((a, b) => (a.sources?.[0] ?? '').localeCompare(b.sources?.[0] ?? '')).map(career => (
-                            <tr key={career.key} onClick={() => setSelectedKey(career.key)} className={`hover:bg-gray-50 cursor-pointer ${selected?.key === career.key ? 'bg-blue-50' : ''}`}>
-                                <td className="border-t px-4 py-2 font-medium">{career.name}</td>
-                                <td className="border-t px-4 py-2">{career.key === character.career ? allowance.allowance : career.freeRanks ?? 4}</td>
-                                <td className="border-t px-4 py-2">{career.attributes?.forceRating ?? career.forceRating ?? '-'}</td>
-                                <td className="border-t px-4 py-2">{career.sources?.[0] ?? '-'}</td>
-                                <td className="border-t px-4 py-2">
+                            <tr key={career.key} onClick={() => setSelectedKey(career.key)} className={`table-row ${selected?.key === career.key ? 'table-row-selected' : ''}`}>
+                                <td className="table-cell font-medium">{career.name}</td>
+                                <td className="table-cell">{career.key === character.career ? allowance.allowance : career.freeRanks ?? 4}</td>
+                                <td className="table-cell">{career.attributes?.forceRating ?? career.forceRating ?? '-'}</td>
+                                <td className="table-cell">{career.sources?.[0] ?? '-'}</td>
+                                <td className="table-cell">
                                     {selected?.key === career.key && career.key !== character.career && (
-                                        <button title="Select this career" aria-label={'Select ' + career.name}
+                                        <button className="icon-button" title="Select this career" aria-label={'Select ' + career.name}
                                             disabled={!selection?.ok}
                                             onClick={event => { event.stopPropagation(); action.request({ type: 'career', key: career.key }); }}>
-                                            <PlusSquare className="w-5 h-5 text-blue-600" />
+                                            <PlusSquare className="w-5 h-5" />
                                         </button>
                                     )}
                                 </td>
@@ -59,22 +59,22 @@ export default function Careers() {
                         ))}
                     </tbody>
                 </table>
-                {selection && !selection.ok && <p role="alert" className="text-destructive p-3">{selection.message}</p>}
+                {selection && !selection.ok && <p role="alert" className="error-text p-3">{selection.message}</p>}
             </div>
             {selected && <>
                 <div className="card w-1/3 max-h-[calc(100vh-130px)] overflow-auto">
-                    <h2 className="text-lg font-semibold mb-4">{selected.name}</h2>
+                    <h2 className="card-title mb-4">{selected.name}</h2>
                     <FormattedDescription description={selected.description} />
                 </div>
                 <div className="card w-1/3 max-h-[calc(100vh-130px)] overflow-auto">
-                    <h2 className="text-lg font-semibold mb-4">Career skills</h2>
+                    <h2 className="card-title mb-4">Career skills</h2>
                     <ul>
                         {selected.careerSkills.map(key => {
                             const skill = definitions.skills.find(item => item.key === key);
                             const checked = (character.skills.find(item => item.key === key)?.rank.careerRanks ?? 0) === 1;
                             const choice = { type: 'free-skill' as const, source: 'career' as const, sourceKey: selected.key, skillKey: key, selected: !checked };
                             const plan = planCharacterChoice(character, choice, definitions);
-                            return <li key={key} className="flex items-center justify-between border-t px-4 py-2">
+                            return <li key={key} className="list-row">
                                 <span>{skill?.name ?? key}</span>
                                 {selected.key === character.career && <input type="checkbox"
                                     aria-label={'Free career rank in ' + (skill?.name ?? key)}

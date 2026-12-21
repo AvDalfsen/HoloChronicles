@@ -62,7 +62,7 @@ export default function Sidebar() {
 
     // Shamelessly AI-generated UI stuff
     return (
-        <aside className="w-52 bg-sidebar text-sidebar-foreground p-4 shadow-md h-full flex flex-col justify-between">
+        <aside className="sidebar">
             <ul className="space-y-4">
                 {links.map(link =>
                     link.enabled ? (
@@ -70,7 +70,7 @@ export default function Sidebar() {
                         <li key={link.to}>
                             <Link
                                 to={link.to}
-                                className="block hover:underline hover:text-sidebar-accent-foreground transition"
+                                className="sidebar-link"
                             >
                                 {link.label}
                             </Link>
@@ -80,7 +80,7 @@ export default function Sidebar() {
                         <li key={link.to}>
                             <span
                                 /* visual */
-                                className="block opacity-40 cursor-not-allowed relative group"
+                                className="sidebar-link-disabled"
                                 /* a11y – make it unfocusable & let screen-readers know */
                                 tabIndex={-1}
                                 aria-disabled="true"
@@ -94,8 +94,7 @@ export default function Sidebar() {
                 )}
             </ul>
             {character && (
-                <div className="mt-8 rounded border border-sidebar-accent/30 bg-sidebar/40 p-3 
-                        text-xs leading-relaxed space-y-1">
+                <div className="sidebar-summary">
                     <div className="font-semibold text-sm">{character.name}</div>
 
                     <div>

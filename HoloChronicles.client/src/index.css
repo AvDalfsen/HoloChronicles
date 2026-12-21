@@ -40,6 +40,12 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-overlay: var(--overlay);
+  --color-destructive-text: var(--destructive-text);
 }
 
 :root {
@@ -55,7 +61,7 @@
   --secondary: hsl(30 100% 50%);
   --secondary-foreground: hsl(0 0% 100%);
   --muted: hsl(210 30% 90%);
-  --muted-foreground: hsl(210 30% 20%);
+  --muted-foreground: hsl(210 15% 40%);
   --accent: hsl(320 100% 50%);
   --accent-foreground: hsl(0 0% 100%);
   --destructive: hsl(360 100% 50%);
@@ -76,6 +82,16 @@
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
   --destructive-foreground: hsl(0 0% 100%);
+  /* Gains, such as what a species adds compared with the character's current species. */
+  --success: hsl(142 70% 30%);
+  --success-foreground: hsl(0 0% 100%);
+  /* Second-rank highlights, such as filter chips that aren't books. */
+  --info: hsl(199 89% 45%);
+  --info-foreground: hsl(0 0% 100%);
+  /* Dims the page behind dialogs and hover overlays. */
+  --overlay: hsl(210 30% 5% / 0.55);
+  /* Error and loss text, readable on the page background. */
+  --destructive-text: hsl(0 75% 42%);
 }
 
 .dark {
@@ -90,7 +106,7 @@
   --secondary: hsl(30 100% 60%);
   --secondary-foreground: hsl(0 0% 10%);
   --muted: hsl(210 30% 20%);
-  --muted-foreground: hsl(210 30% 80%);
+  --muted-foreground: hsl(210 20% 70%);
   --accent: hsl(320 100% 60%);
   --accent-foreground: hsl(0 0% 100%);
   --destructive: hsl(360 100% 40%);
@@ -111,26 +127,241 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
   --destructive-foreground: hsl(0 0% 100%);
+  --success: hsl(142 60% 55%);
+  --success-foreground: hsl(210 30% 10%);
+  --info: hsl(199 89% 55%);
+  --info-foreground: hsl(210 30% 10%);
+  --overlay: hsl(210 30% 2% / 0.7);
+  --destructive-text: hsl(0 90% 72%);
 }
 
-.card {
-    @apply bg-white border rounded-lg shadow-md p-6;
-}
+/*
+ * Named building blocks. Pages use these class names instead of repeating utility lists, so the look of each piece
+ * can be changed here in one place. Colours come from the theme variables above, so dark mode follows automatically.
+ * Layout that belongs to one spot only (a width, a gap) stays as Tailwind utilities in the markup. See STYLING.md.
+ */
+@layer components {
+  /* App shell: top bar, side menu and the main area */
+  .app-shell { @apply flex flex-col min-h-screen bg-background text-foreground; }
+  .app-body { @apply flex flex-1 mt-14; } /* mt-14 = top bar height */
+  .main-content { @apply flex-1 p-4 overflow-y-auto; }
+  .topbar { @apply fixed top-0 left-0 w-full h-14 bg-primary text-primary-foreground flex items-center justify-between px-4 z-50 shadow; }
+  .topbar-brand { @apply text-lg font-semibold tracking-wide hover:underline; }
+  .topbar-nav { @apply flex gap-4 text-sm; }
+  .nav-link { @apply hover:underline; }
+  .sidebar { @apply w-52 bg-sidebar text-sidebar-foreground p-4 shadow-md h-full flex flex-col justify-between; }
+  .sidebar-link { @apply block hover:underline hover:text-sidebar-accent-foreground transition; }
+  .sidebar-link-disabled { @apply block opacity-40 cursor-not-allowed; }
+  .sidebar-summary { @apply mt-8 rounded border border-sidebar-accent/30 bg-sidebar/40 p-3 text-xs leading-relaxed space-y-1; }
 
-.table-header {
-    @apply sticky top-0 z-10 bg-gray-100 border-b text-xs uppercase tracking-wide;
-}
+  /* Pages */
+  .page { @apply p-6 space-y-4; }
+  .landing { @apply flex flex-col items-center justify-center min-h-screen gap-4 p-8; } /* centred start pages */
+  .page-split { @apply z-20 p-5 w-full flex items-start space-x-6; } /* a list on the left, details on the right */
+  .page-title { @apply text-3xl font-bold; }
+  .subheading { @apply text-xl font-semibold; }
+  .card-title { @apply text-lg font-semibold; }
+  .section-title { @apply text-sm font-semibold uppercase tracking-wide text-muted-foreground border-b pb-1; }
 
-.table-cell {
-    @apply border-t px-4 py-2 text-sm;
-}
+  /* Containers */
+  .card { @apply bg-card text-card-foreground border rounded-lg shadow-md p-6; }
+  .panel { @apply bg-card text-card-foreground border rounded-lg shadow-md; }
+  .panel-bar { @apply flex items-center gap-2 p-2 border-b; }
+  .callout { @apply border rounded p-2 bg-muted/50; }
+  .code-block { @apply bg-muted p-4 rounded overflow-x-auto text-sm; }
 
-.table-cell-small {
-    @apply border-t px-2 py-2 text-sm;
-}
+  /* Dialogs */
+  .modal-backdrop { @apply fixed inset-0 z-50 flex items-center justify-center bg-overlay; }
+  .modal { @apply bg-background text-foreground rounded-lg shadow-xl; }
+  .dialog { @apply bg-background text-foreground rounded-lg shadow-xl p-6 w-full max-w-lg space-y-4; }
+  .dialog-title { @apply text-lg font-semibold; }
+  .dialog-actions { @apply flex justify-end gap-4; }
 
-.select-button {
-    @apply fixed bottom-6 right-6 bg-blue-500 text-white py-2 px-4 rounded-full shadow-lg hover:bg-blue-600 transition-colors;
+  /* Tables and lists */
+  .data-table { @apply w-full table-fixed text-sm text-left border-collapse; }
+  .table-header { @apply sticky top-0 z-10 bg-muted border-b text-xs uppercase tracking-wide; }
+  .table-group-row { @apply bg-muted; }
+  .table-cell { @apply border-t px-4 py-2 text-sm; }
+  .table-cell-small { @apply border-t px-2 py-2 text-sm; }
+  .table-row { @apply cursor-pointer transition-colors hover:bg-muted/50; }
+  .table-row-selected { @apply bg-primary/10 hover:bg-primary/15; }
+  .list-row { @apply flex items-center justify-between border-t px-4 py-2; }
+
+  /* Text */
+  .hint { @apply text-muted-foreground; }
+  .error-text { @apply text-destructive-text; }
+  .link { @apply text-primary underline; }
+
+  /* Forms */
+  .input { @apply px-3 py-2 rounded border border-border bg-background text-foreground text-sm; }
+
+  /*
+   * Buttons. Use the <Button> component (components/ui/button.tsx) with a variant and size; it puts these classes
+   * together: btn + one variant + one size.
+   */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all shrink-0 outline-none;
+    @apply disabled:pointer-events-none disabled:opacity-50 focus-visible:ring-ring/50 focus-visible:ring-[3px];
+    @apply [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
+  }
+  .btn-primary { @apply bg-primary text-primary-foreground shadow-xs hover:bg-primary/90; }
+  .btn-destructive { @apply bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90; }
+  .btn-outline { @apply border bg-background shadow-xs hover:bg-muted; }
+  .btn-secondary { @apply bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80; }
+  .btn-ghost { @apply hover:bg-muted; }
+  .btn-link { @apply underline text-muted-foreground hover:text-foreground font-normal; }
+  .btn-on-primary { @apply hover:bg-primary-foreground/15; } /* buttons on the top bar */
+  .btn-md { @apply h-9 px-4 py-2; }
+  .btn-sm { @apply h-8 px-3 gap-1.5; }
+  .btn-lg { @apply h-10 px-6; }
+  .btn-icon { @apply size-9; }
+  .btn-inline { @apply h-auto p-0 text-xs rounded-none; } /* text-sized, for links inside a line */
+  .icon-button { @apply text-primary; } /* a bare icon, such as the select button in a table row */
+
+  /* Filter chips: off, required (books and other filters), ruled out */
+  .chip { @apply border rounded px-2 py-0.5 text-xs; }
+  .chip-off { @apply border-border bg-card text-card-foreground hover:bg-muted; }
+  .chip-include { @apply border-primary bg-primary text-primary-foreground; }
+  .chip-include-secondary { @apply border-info bg-info text-info-foreground; }
+  .chip-exclude { @apply border-destructive bg-destructive text-destructive-foreground line-through; }
+  .chip-remove-overlay { @apply absolute inset-0 flex items-center justify-center rounded bg-overlay text-white; }
+
+  /* Species card */
+  .stat-tile { @apply border rounded py-1 px-1; }
+  .stat-label { @apply text-xs text-muted-foreground; }
+  .choice-card { @apply flex gap-3 border rounded p-3 cursor-pointer; }
+  .choice-card-selected { @apply border-primary bg-primary/10; }
+  .change-gain { @apply rounded px-2 py-0.5 border bg-success/10 border-success/40 text-success; }
+  .change-loss { @apply rounded px-2 py-0.5 border bg-destructive/10 border-destructive/40 text-destructive-text; }
+
+  /* Characteristics */
+  .characteristic-card { @apply bg-card text-card-foreground shadow-md rounded-2xl p-4 flex flex-col items-center text-center border; }
+
+  /* Talent tree (pages/utils/talentSheet.tsx) */
+  .talent-sheet {
+      position: relative;
+  }
+
+  .talent-grid {
+      display: grid;
+      position: relative;
+      z-index: 1;
+  }
+
+  .connectors {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+  }
+
+  .talent-box {
+      position: relative;
+      background: var(--card);
+      color: var(--card-foreground);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      padding: 8px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      z-index: 2;
+  }
+
+  .talent-box.unavailable {
+      background-color: var(--muted);
+  }
+
+  .talent-box.unaffordable {
+      background-color: color-mix(in oklab, var(--destructive) 8%, var(--card));
+      box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--destructive) 25%, transparent), 0 2px 8px color-mix(in oklab, var(--destructive) 12%, transparent);
+  }
+
+  .talent-box.unavailable.unaffordable {
+      background-color: var(--muted);
+  }
+
+  .talent-box.purchased {
+      background-color: color-mix(in oklab, var(--primary) 15%, var(--card));
+      box-shadow: inset 0 0 0 2px var(--primary), 0 2px 8px rgba(0,0,0,0.1);
+  }
+
+  .talent-toggle {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      z-index: 1;
+  }
+
+  .talent-toggle:enabled:hover {
+      background: color-mix(in oklab, var(--foreground) 4%, transparent);
+  }
+
+  .talent-toggle:disabled {
+      cursor: not-allowed;
+  }
+
+  .talent-toggle:focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+  }
+
+  .talent-cost {
+      font-weight: bold;
+      font-size: 0.75rem;
+      margin-bottom: 4px;
+      align-self: flex-end;
+  }
+
+  .talent-name {
+      font-weight: bold;
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+  }
+
+  .talent-name.ranked {
+      /* Keep this space even at zero ranks so purchasing never reflows the title. */
+      padding-right: 3.5rem;
+  }
+
+  .talent-rank {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      max-width: 3rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.75rem;
+      font-weight: bold;
+      line-height: 1.2;
+      color: var(--muted-foreground);
+  }
+
+  .talent-desc {
+      font-size: 0.85rem;
+      color: var(--muted-foreground);
+      line-height: 1.2;
+  }
+
+  .talent-footer {
+      position: relative;
+      padding-right: 24px;
+      font-size: 1rem;
+      color: var(--muted-foreground);
+      line-height: 1.2;
+  }
+
+  /* Range slider */
+  .range-track { @apply absolute top-1/2 -translate-y-1/2 h-1 w-full rounded bg-muted; }
+  .range-fill { @apply absolute top-1/2 -translate-y-1/2 h-1 rounded bg-info; }
 }
 
 @layer base {

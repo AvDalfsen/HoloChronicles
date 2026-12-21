@@ -16,6 +16,7 @@ import { planPaidSpecializationChange, type PaidSpecializationDefinitions, type 
 import { getOwnedSpecializationKeys, getStartingSpecializationKey, getSpecializationGroups, getSpecializationPurchaseCost } from '@/domain/character/specializationSelections';
 import { useCharacterChoiceAction } from '@/features/character/useCharacterChoiceAction';
 import { CharacterChoiceFeedback } from '@/components/character/choiceConfirmation';
+import { Button } from '@/components/ui/button';
 
 interface PendingSale {
     spec: Specialization;
@@ -83,14 +84,14 @@ export default function Specializations() {
         else sellAdditional(spec.key, before);
     };
 
-    return <div className="z-20 p-5 w-full flex items-start space-x-6">
-        {actionError && <p role="alert" className="text-destructive">{actionError}</p>}
+    return <div className="page-split">
+        {actionError && <p role="alert" className="error-text">{actionError}</p>}
         <CharacterChoiceFeedback action={action} />
-        <div className="sticky top-0 bg-white border rounded-lg shadow-md overflow-auto max-w-2xl">
-            <table aria-label="Specializations" className="w-full table-fixed text-sm text-left border-collapse">
+        <div className="panel sticky top-0 overflow-auto max-w-2xl">
+            <table aria-label="Specializations" className="data-table">
                 <thead className="table-header"><tr><th className="table-cell">Name</th><th className="table-cell">Cost</th><th className="table-cell"> </th></tr></thead>
                 <tbody>{groups.map(({ label, specs: entries }) => entries.length > 0 && <React.Fragment key={label}>
-                    <tr className="bg-gray-100"><td colSpan={3} className="px-4 py-2 font-semibold">{label}</td></tr>
+                    <tr className="table-group-row"><td colSpan={3} className="px-4 py-2 font-semibold">{label}</td></tr>
                     {entries.map(spec => {
                         const purchased = owned.includes(spec.key);
                         const quote = selectedKey === spec.key && !purchased
@@ -98,10 +99,10 @@ export default function Specializations() {
                                 : planCharacterChoice(character, { type: 'starting-specialization', key: spec.key }, definitions))
                             : null;
                         const cost = getSpecializationPurchaseCost(character, spec, career);
-                        return <tr key={spec.key} onClick={() => setSelectedKey(spec.key)} className={`cursor-pointer hover:bg-gray-50 ${selectedKey === spec.key ? 'bg-blue-50' : ''}`}>
-                            <td className="border-t px-4 py-2 font-medium">{spec.name}</td>
-                            <td className="border-t px-4 py-2">{purchased ? '' : startingKey ? cost : 'Free'}</td>
-                            <td className="border-t px-4 py-2 text-right">{selectedKey === spec.key && <button
+                        return <tr key={spec.key} onClick={() => setSelectedKey(spec.key)} className={`table-row ${selectedKey === spec.key ? 'table-row-selected' : ''}`}>
+                            <td className="table-cell font-medium">{spec.name}</td>
+                            <td className="table-cell">{purchased ? '' : startingKey ? cost : 'Free'}</td>
+                            <td className="table-cell text-right">{selectedKey === spec.key && <button className="icon-button"
                                 title={quote && !quote.ok ? quote.message : purchased ? 'Unselect this specialization' : 'Select this specialization'}
                                 aria-label={`${purchased ? 'Remove' : 'Select'} ${spec.name}`}
                                 disabled={quote?.ok === false}
@@ -120,31 +121,33 @@ export default function Specializations() {
             </table>
         </div>
         {selected && <div className="card w-1/3 max-h-[calc(100vh-130px)] overflow-auto">
-            <h2 className="text-lg font-semibold mb-4">{selected.name}</h2>
+            <h2 className="card-title mb-4">{selected.name}</h2>
             <FormattedDescription description={selected.description} />
         </div>}
         {active && <div className="card w-1/3 max-h-[calc(100vh-130px)] overflow-auto">
-            <h2 className="text-lg font-semibold mb-4">Specialization skills</h2>
+            <h2 className="card-title mb-4">Specialization skills</h2>
             <ul>{active.careerSkills.map(key => {
                 const name = definitions.skills.find(skill => skill.key === key)?.name ?? key;
                 const checked = !!startingKey && character.skills.some(skill => skill.key === key && skill.rank.specializationRanks === 1);
                 const choice = { type: 'free-skill', source: 'starting-specialization', sourceKey: active.key, skillKey: key, selected: !checked } as const;
                 const quote = startingKey === active.key ? planCharacterChoice(character, choice, definitions) : null;
                 return { key, name, checked, choice, quote };
-            }).sort((a, b) => a.name.localeCompare(b.name)).map(({ key, name, checked, choice, quote }) => <li key={key} className="flex items-center justify-between border-t px-4 py-2">
+            }).sort((a, b) => a.name.localeCompare(b.name)).map(({ key, name, checked, choice, quote }) => <li key={key} className="list-row">
                 <span>{name}</span><input type="checkbox" aria-label={`Free starting-specialization rank in ${name}`}
                     checked={checked} disabled={!quote?.ok} title={quote && !quote.ok ? quote.message : undefined}
                     onChange={() => action.request(choice)} />
             </li>)}</ul>
             <p className="mt-2 font-medium">{startingKey ? `Remaining free specialization skills: ${allowance.remaining}` : 'Please choose your starting specialization.'}</p>
         </div>}
-        {pendingSale && <div className="fixed inset-0 flex items-center justify-center bg-black/50 z-50" role="dialog" aria-modal="true" aria-label="Sell specialization">
-            <div className="bg-background p-6 rounded shadow-md max-w-sm">
-                <h3>Sell {pendingSale.spec.name}?</h3>
+        {pendingSale && <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Sell specialization">
+            <div className="dialog max-w-sm">
+                <h3 className="dialog-title">Sell {pendingSale.spec.name}?</h3>
                 <p>This also removes {pendingSale.plan.removedTalents.length} talent {pendingSale.plan.removedTalents.length === 1 ? 'purchase' : 'purchases'} from the tree.</p>
                 <p>Refund {Math.abs(pendingSale.plan.xpChange)} XP, including {pendingSale.plan.talentRefund} XP for talents.</p>
-                <button className="btn" onClick={confirmSale}>Yes, sell it</button>
-                <button className="btn" onClick={() => setPendingSale(null)}>Cancel</button>
+                <div className="dialog-actions">
+                    <Button variant="outline" onClick={() => setPendingSale(null)}>Cancel</Button>
+                    <Button onClick={confirmSale}>Yes, sell it</Button>
+                </div>
             </div>
         </div>}
     </div>;

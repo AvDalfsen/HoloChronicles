@@ -9,7 +9,6 @@ import { Specialization } from '@/types/specialization';
 import { storedTalent } from '@/types/character';
 import { Talent } from '@/types/talent';
 import { useCharacterStore } from '@/stores/characterStore';
-import './talentSheet.css';
 import { FormattedDescription } from '@/lib/descriptionFormatter';
 import { getTalentPurchaseCounts, getTalentPurchaseQuote, getTalentRefund } from '@/domain/character/talents';
 
@@ -311,10 +310,10 @@ export default function TalentSheet({ specialization, talents, speciesRanks }: T
 
     //Render
     return (<>
-        {saleError?.specializationKey === specKey && <p role="alert" className="text-destructive">{saleError.message}</p>}
+        {saleError?.specializationKey === specKey && <p role="alert" className="error-text">{saleError.message}</p>}
         <div className="talent-sheet" ref={containerRef}>
             <div
-                className="grid"
+                className="talent-grid"
                 style={{
                     gridTemplateColumns: `repeat(${cols}, 300px)`,
                     gridAutoRows: 'minmax(100px, auto)',

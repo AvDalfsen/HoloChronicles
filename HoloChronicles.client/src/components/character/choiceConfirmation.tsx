@@ -1,4 +1,5 @@
 import type { CharacterChoiceAction } from '@/features/character/useCharacterChoiceAction';
+import { Button } from '@/components/ui/button';
 
 export function CharacterChoiceFeedback({ action }: { action: CharacterChoiceAction }) {
     const pending = action.pending;
@@ -11,13 +12,13 @@ export function CharacterChoiceFeedback({ action }: { action: CharacterChoiceAct
         : choice?.type === 'starting-specialization' ? 'Change starting specialization?' : 'Change free skill choice?';
 
     return <>
-        {action.error && <p role="alert" className="text-destructive">{action.error}</p>}
+        {action.error && <p role="alert" className="error-text">{action.error}</p>}
         {pending && effects && (
-            <div className="fixed inset-0 flex items-center justify-center bg-black/50 z-50" onClick={action.cancel}>
+            <div className="modal-backdrop" onClick={action.cancel}>
                 <div role="dialog" aria-modal="true" aria-label={title}
-                    className="bg-background p-6 rounded shadow-md max-w-lg w-full space-y-4"
+                    className="dialog"
                     onClick={event => event.stopPropagation()}>
-                    <h3 className="text-lg font-semibold">{title}</h3>
+                    <h3 className="dialog-title">{title}</h3>
                     <p>This change will:</p>
                     <ul className="list-disc pl-5 space-y-2">
                         {choice?.type === 'free-skill' && choice.selected && <li>Add the free rank in {skillName(choice.skillKey)}.</li>}
@@ -31,9 +32,9 @@ export function CharacterChoiceFeedback({ action }: { action: CharacterChoiceAct
                         {effects.talentsRefunded.length > 0 && <li>Remove {effects.talentsRefunded.length} talent {effects.talentsRefunded.length === 1 ? 'purchase' : 'purchases'} and refund {effects.talentsRefunded.reduce((sum, item) => sum + item.xp, 0)} XP.</li>}
                     </ul>
                     <p>Total XP refund: {-pending.plan.xpChange}.</p>
-                    <div className="flex justify-end gap-4">
-                        <button className="btn btn-outline" onClick={action.cancel}>Cancel</button>
-                        <button className="btn" onClick={action.confirm}>Apply change</button>
+                    <div className="dialog-actions">
+                        <Button variant="outline" onClick={action.cancel}>Cancel</Button>
+                        <Button onClick={action.confirm}>Apply change</Button>
                     </div>
                 </div>
             </div>

@@ -29,7 +29,7 @@ function ImportCharacterButton() {
     };
 
     return (
-        <label className="cursor-pointer text-blue-600 underline">
+        <label className="cursor-pointer link">
             Import Character
             <input type="file" accept="application/json" onChange={handleFileChange} className="hidden" />
         </label>

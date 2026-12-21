@@ -19,14 +19,14 @@ export default function Overview() {
     };
 
     return (
-        <div className="p-6 space-y-6">
-            <h1 className="text-3xl font-bold">Overview</h1>
+        <div className="page space-y-6">
+            <h1 className="page-title">Overview</h1>
             <section aria-label="Experience" className="space-y-2">
-                <h2 className="text-xl font-semibold">Experience</h2>
-                <p className="text-sm text-muted-foreground">
+                <h2 className="subheading">Experience</h2>
+                <p className="text-sm hint">
                     Starting XP {speciesRanks + startingRanks} (species {speciesRanks}, Obligation or Duty {startingRanks}); earned XP {purchasedRanks}; spent {xp.spent}; available {xp.available}.
                 </p>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm hint">
                     Starting XP comes from your species and from Obligation or Duty. XP added here counts as earned XP.
                 </p>
             </section>
@@ -34,11 +34,11 @@ export default function Overview() {
                 <label className="flex flex-col text-sm">
                     Add XP
                     <input type="number" inputMode="numeric" value={amount} onChange={event => setAmount(event.target.value)}
-                        className="border rounded px-2 py-1 w-28" />
+                        className="input w-28" />
                 </label>
                 <Button type="submit">Add</Button>
             </form>
-            {message && <p role="alert" className="text-destructive">{message}</p>}
+            {message && <p role="alert" className="error-text">{message}</p>}
         </div>
     );
 }
