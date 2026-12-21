@@ -35,9 +35,14 @@ export function getSpecializationPurchaseCost(character: Character, specializati
         + getSpecializationSurcharge(specialization, career);
 }
 
-export function getSpecializationSaleRefund(character: Character, specialization: Specialization, career?: Career): number {
+export function isNonCareerSpecialization(character: Character, key: string): boolean {
+    return character.nonCareerSpecializations?.includes(key) ?? false;
+}
+
+/** Refund the top tier plus the surcharge recorded when this specialization was bought. */
+export function getSpecializationSaleRefund(character: Character, specialization: Specialization): number {
     return getSpecializationTierCost(getPaidSpecializationKeys(character).length)
-        + getSpecializationSurcharge(specialization, career);
+        + (isNonCareerSpecialization(character, specialization.key) ? 10 : 0);
 }
 
 export function getSpecializationGroups(character: Character, specializations: readonly Specialization[], career?: Career) {

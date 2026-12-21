@@ -3,7 +3,7 @@ import type { SkillDefinitions } from './skills';
 import { resolveCareerSkillKeys } from './careerSkills';
 import { getExperienceSummary } from './experience';
 import { getTalentRefund } from './talents';
-import { getOwnedSpecializationKeys, getPaidSpecializationKeys, getSpecializationPurchaseCost, getSpecializationSaleRefund, getStartingSpecializationKey } from './specializationSelections';
+import { getOwnedSpecializationKeys, getPaidSpecializationKeys, getSpecializationPurchaseCost, getSpecializationSaleRefund, getSpecializationSurcharge, getStartingSpecializationKey } from './specializationSelections';
 
 export type PaidSpecializationDefinitions = Pick<SkillDefinitions, 'careers' | 'specializations'>;
 export interface PaidSpecializationChange {
@@ -42,7 +42,7 @@ export function planPaidSpecializationChange(
     const purchasing = type === 'purchase';
     const specializationXP = purchasing
         ? getSpecializationPurchaseCost(character, specialization, career)
-        : -getSpecializationSaleRefund(character, specialization, career);
+        : -getSpecializationSaleRefund(character, specialization);
     if (purchasing && xp.available < specializationXP) {
         return reject('insufficient-xp', 'Not enough XP to purchase this specialization.');
     }
@@ -63,21 +63,26 @@ export function planPaidSpecializationChange(
     }
     const keys = purchasing ? [...character.specializations, key] : character.specializations.filter(item => item !== key);
     const specializations = keys.some(Boolean) ? keys : [];
+    const nonCareer = (character.nonCareerSpecializations ?? []).filter(item => item !== key);
+    if (purchasing && getSpecializationSurcharge(specialization, career) > 0) nonCareer.push(key);
     const membership = resolveCareerSkillKeys({ ...character, specializations }, definitions);
     if (!membership.ok) return reject('missing-definition', membership.message);
 
+    const next: Character = {
+        ...character,
+        specializations,
+        skills: character.skills.map(skill => ({ ...skill, isCareer: membership.keys.has(skill.key) })),
+        talents: purchasing ? character.talents : character.talents.filter(block => block.specializationKey !== key),
+        experience: { ...character.experience, usedExperience: spent },
+        xp: xp.total - spent,
+    };
+    if (nonCareer.length) next.nonCareerSpecializations = nonCareer;
+    else delete next.nonCareerSpecializations;
     return {
         ok: true,
         xpChange,
         talentRefund,
         removedTalents,
-        character: {
-            ...character,
-            specializations,
-            skills: character.skills.map(skill => ({ ...skill, isCareer: membership.keys.has(skill.key) })),
-            talents: purchasing ? character.talents : character.talents.filter(block => block.specializationKey !== key),
-            experience: { ...character.experience, usedExperience: spent },
-            xp: xp.total - spent,
-        },
+        character: next,
     };
 }

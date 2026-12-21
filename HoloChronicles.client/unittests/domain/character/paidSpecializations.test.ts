@@ -46,29 +46,28 @@ describe('paid specialization transactions', () => {
         expect(sale).toMatchObject({ xpChange: -20, character: { specializations: [], experience: { usedExperience: 0 } } });
     });
 
-    it('adjusts existing surcharges in the career change, then refunds the new in-career price', () => {
+    it('records the out-of-career surcharge at purchase and keeps it through a career change', () => {
         const defs = testDefinitions();
         const bought = accepted(planPaidSpecializationChange(choiceCharacter(), { type: 'purchase', key: 'OUTSIDE' }, defs));
-        expect(bought.xpChange).toBe(30);
+        expect(bought).toMatchObject({ xpChange: 30, character: { nonCareerSpecializations: ['OUTSIDE'] } });
 
         const inCareer = accepted(planCharacterChoice(bought.character, { type: 'career', key: 'OTHER' }, defs));
         expect(inCareer).toMatchObject({
-            xpChange: -10, requiresConfirmation: true, character: { specializations: ['', 'OUTSIDE'], experience: { usedExperience: 20 } },
-            consequences: { specializationSurchargeChanges: [{ specializationKey: 'OUTSIDE', xpChange: -10 }] },
+            xpChange: 0, character: { specializations: ['', 'OUTSIDE'], nonCareerSpecializations: ['OUTSIDE'], experience: { usedExperience: 30 } },
         });
-        const back = accepted(planCharacterChoice(inCareer.character, { type: 'career', key: 'CAREER' }, defs));
-        expect(back).toMatchObject({ xpChange: 10, character: { experience: { usedExperience: 30 } } });
         const sale = accepted(planPaidSpecializationChange(inCareer.character, { type: 'sell', key: 'OUTSIDE' }, defs));
-        expect(sale).toMatchObject({ xpChange: -20, character: { experience: { usedExperience: 0 } } });
+        expect(sale).toMatchObject({ xpChange: -30, character: { experience: { usedExperience: 0 } } });
+        expect(sale.character.nonCareerSpecializations).toBeUndefined();
     });
 
-    it('rejects a career change whose new surcharge cannot be paid', () => {
+    it('refunds an in-career purchase without a surcharge even after the career changes', () => {
         const defs = testDefinitions();
         const character: Character = { ...choiceCharacter(), career: 'OTHER', specializations: ['', 'OUTSIDE'] };
-        character.experience.usedExperience = 105;
-        expect(planCharacterChoice(character, { type: 'career', key: 'CAREER' }, defs)).toMatchObject({ ok: false, code: 'insufficient-xp' });
-        expect(character.career).toBe('OTHER');
-        expect(character.experience.usedExperience).toBe(105);
+        character.experience.usedExperience = 20;
+        const changed = accepted(planCharacterChoice(character, { type: 'career', key: 'CAREER' }, defs));
+        expect(changed).toMatchObject({ xpChange: 0, character: { career: 'CAREER', experience: { usedExperience: 20 } } });
+        const sale = accepted(planPaidSpecializationChange(changed.character, { type: 'sell', key: 'OUTSIDE' }, defs));
+        expect(sale).toMatchObject({ xpChange: -20, character: { experience: { usedExperience: 0 } } });
     });
 
     it('removes only the sold tree’s talents and skill eligibility while preserving paid ranks and their non-career count', () => {

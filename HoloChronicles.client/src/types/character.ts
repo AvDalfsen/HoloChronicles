@@ -13,6 +13,9 @@
     xp: number;
     career: string;
     specializations: string[];
+    /** Paid specializations bought out of career, which cost 10 XP more (OggDude's isCareerSpec = false).
+     * The surcharge is fixed at purchase; a later career change does not reprice it. */
+    nonCareerSpecializations?: string[];
     characteristics: {
         brawn: CharacteristicValue;
         agility: CharacteristicValue;

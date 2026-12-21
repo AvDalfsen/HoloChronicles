@@ -29,11 +29,8 @@ export function CharacterChoiceFeedback({ action }: { action: CharacterChoiceAct
                             Undo {item.ranks} purchased {skillName(item.skillKey)} {item.ranks === 1 ? 'rank' : 'ranks'} and refund {item.xp} XP.
                         </li>)}
                         {effects.talentsRefunded.length > 0 && <li>Remove {effects.talentsRefunded.length} talent {effects.talentsRefunded.length === 1 ? 'purchase' : 'purchases'} and refund {effects.talentsRefunded.reduce((sum, item) => sum + item.xp, 0)} XP.</li>}
-                        {effects.specializationSurchargeChanges.map(({ specializationKey, xpChange }) => <li key={specializationKey}>
-                            {xpChange > 0 ? 'Charge' : 'Refund'} {Math.abs(xpChange)} XP for the change in {specName(specializationKey)}’s career price.
-                        </li>)}
                     </ul>
-                    <p>{pending.plan.xpChange > 0 ? 'Total XP cost' : 'Total XP refund'}: {Math.abs(pending.plan.xpChange)}.</p>
+                    <p>Total XP refund: {-pending.plan.xpChange}.</p>
                     <div className="flex justify-end gap-4">
                         <button className="btn btn-outline" onClick={action.cancel}>Cancel</button>
                         <button className="btn" onClick={action.confirm}>Apply change</button>

@@ -4,7 +4,7 @@ import { getExperienceSummary } from './experience';
 import { getSkillPurchaseValue, planSkillPurchaseReset, type SkillDefinitions } from './skills';
 import { resolveCareerSkillKeys } from './careerSkills';
 import { getTalentRefund } from './talents';
-import { getOwnedSpecializationKeys, getPaidSpecializationKeys, getSpecializationSurcharge, getStartingSpecializationKey, replaceStartingSpecialization } from './specializationSelections';
+import { getOwnedSpecializationKeys, getStartingSpecializationKey, replaceStartingSpecialization } from './specializationSelections';
 
 export type FreeSkillSource = 'career' | 'starting-specialization';
 export type CharacterChoice =
@@ -16,14 +16,13 @@ export interface ChoiceConsequences {
     freeRanksRemoved: { skillKey: string; source: FreeSkillSource }[];
     skillsRefunded: { skillKey: string; ranks: number; xp: number }[];
     specializationsRemoved: string[];
-    specializationSurchargeChanges: { specializationKey: string; xpChange: number }[];
     talentsRefunded: { specializationKey: string; talentKey: string; xp: number }[];
 }
 
 export type CharacterChoiceResult =
     | { ok: true; character: Character; xpChange: number; consequences: ChoiceConsequences; requiresConfirmation: boolean }
     | { ok: false; code: 'missing-definition' | 'invalid-definition' | 'invalid-character' | 'invalid-choice' | 'allowance-exhausted'
-        | 'insufficient-xp' | 'stale-plan'; message: string };
+        | 'stale-plan'; message: string };
 
 const reject = (code: Extract<CharacterChoiceResult, { ok: false }>['code'], message: string): CharacterChoiceResult =>
     ({ ok: false, code, message });
@@ -49,12 +48,11 @@ export function planCharacterChoice(character: Character, choice: CharacterChoic
     }
     const consequences: ChoiceConsequences = {
         freeRanksRemoved: [], skillsRefunded: [], specializationsRemoved: [],
-        specializationSurchargeChanges: [], talentsRefunded: [],
+        talentsRefunded: [],
     };
     const success = (next: Character, xpChange = 0): CharacterChoiceResult => ({
         ok: true, character: next, xpChange, consequences,
         requiresConfirmation: consequences.skillsRefunded.length > 0 || consequences.talentsRefunded.length > 0
-            || consequences.specializationSurchargeChanges.length > 0
             || (choice.type !== 'free-skill' && (consequences.freeRanksRemoved.length > 0 || consequences.specializationsRemoved.length > 0)),
     });
     const originalMembership = resolveCareerSkillKeys(character, definitions);
@@ -95,12 +93,7 @@ export function planCharacterChoice(character: Character, choice: CharacterChoic
         }
         next.career = career.key;
         next.forceRating = forceRating;
-        const paidKeys = new Set(getPaidSpecializationKeys(character));
-        for (const spec of definitions.specializations) {
-            if (!paidKeys.delete(spec.key)) continue;
-            const xpChange = getSpecializationSurcharge(spec, career) - getSpecializationSurcharge(spec, previous);
-            if (xpChange) consequences.specializationSurchargeChanges.push({ specializationKey: spec.key, xpChange });
-        }
+        // Paid specializations keep the surcharge recorded at purchase (OggDude's isCareerSpec).
         clearFreeRanks('career');
         if (oldStartingKey && !career.specializations.includes(oldStartingKey)) setStartingKey(null);
     } else if (choice.type === 'starting-specialization') {
@@ -180,11 +173,7 @@ export function planCharacterChoice(character: Character, choice: CharacterChoic
     const membership = resolveCareerSkillKeys(next, definitions);
     if (!membership.ok) return reject('missing-definition', membership.message);
     next.skills = next.skills.map(skill => ({ ...skill, isCareer: membership.keys.has(skill.key) }));
-    const surchargeChange = consequences.specializationSurchargeChanges.reduce((sum, change) => sum + change.xpChange, 0);
-    const xpChange = reset.xpChange - talentRefund + surchargeChange;
-    if (xpChange > 0 && getExperienceSummary(character).available < xpChange) {
-        return reject('insufficient-xp', 'Not enough XP to cover the change in specialization prices.');
-    }
+    const xpChange = reset.xpChange - talentRefund;
     const spent = character.experience.usedExperience + xpChange;
     if (!Number.isSafeInteger(spent) || spent < 0) return reject('invalid-character', 'The change would leave an invalid spent XP balance.');
     next = { ...next, experience: { ...character.experience, usedExperience: spent } };
