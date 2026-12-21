@@ -15,9 +15,9 @@ vi.mock('@/pages/utils/fetcher', async importOriginal => ({
 
 const human: Species = { ...humanSpecies, optionChoices: [{ key: 'HUMANAB', name: 'Skills', options: [{ key: 'HUMANABSK', name: 'Non-career skills',
     startingSkillTraining: [{ skillCount: 2, requirement: { nonCareer: true } }] }] }] };
-const aqualish: Species = { ...humanSpecies, key: 'AQUA', name: 'Aqualish', subSpeciesList: [
+const aqualish: Species = { ...humanSpecies, key: 'AQUA', name: 'Aqualish', sources: ['Far Horizons - p. 1'], subSpeciesList: [
     { key: 'SUB1', name: 'Aquala', skillModifiers: [{ key: 'ATHL', rankStart: 1 }] }, { key: 'SUB2', name: 'Ualaq', startingChars: { brawn: 3 } }] };
-const bothan: Species = { ...humanSpecies, key: 'BOTH', name: 'Bothan', startingChars: { ...humanSpecies.startingChars, brawn: 1 },
+const bothan: Species = { ...humanSpecies, key: 'BOTH', name: 'Bothan', sources: ['Book of Spies - p. 12'], startingChars: { ...humanSpecies.startingChars, brawn: 1 },
     startingAttrs: { experience: 100, woundThreshold: 10, strainThreshold: 11 },
     skillModifiers: [{ key: 'STEALTH', rankStart: 1 }], talentModifiers: [{ key: 'CONV', rankAdd: 1 }] };
 
@@ -112,5 +112,81 @@ describe('species page', () => {
         card.scrollTop = 300;
         fireEvent.click(screen.getByText('Bothan'));
         expect(screen.getByLabelText('Species details').scrollTop).toBe(0);
+    });
+
+    it('selects every book by default, and a click on a chip under the search bar removes it', () => {
+        render(<SpeciesPage />);
+        const table = () => screen.getByRole('table', { name: 'Species' });
+        const active = screen.getByRole('list', { name: 'Active filters' });
+        expect(within(active).getAllByRole('button').map(chip => chip.textContent)).toEqual(['FH', 'BoS', 'NS']);
+        expect(within(table()).getByText('Bothan')).toBeInTheDocument();
+        fireEvent.click(within(active).getByRole('button', { name: /^Remove Source: Book of Spies/ }));
+        expect(within(table()).queryByText('Bothan')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Reset to default' }));
+        expect(within(table()).getByText('Bothan')).toBeInTheDocument();
+    });
+
+    it('keeps only one product line of books with Only, and adds another back with All', () => {
+        render(<SpeciesPage />);
+        const table = () => screen.getByRole('table', { name: 'Species' });
+        fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+        const dialog = screen.getByRole('dialog', { name: 'Filters' });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Only Edge of the Empire' }));
+        expect(within(table()).getByText('Aqualish')).toBeInTheDocument();
+        expect(within(table()).queryByText('Bothan')).toBeNull();
+        expect(within(table()).queryByText('Human')).toBeNull();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Select all of Other' }));
+        expect(within(table()).getByText('Bothan')).toBeInTheDocument();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Clear Edge of the Empire' }));
+        expect(within(table()).queryByText('Aqualish')).toBeNull();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Clear Other' }));
+        expect(screen.getByLabelText('0 of 3 species shown')).toBeInTheDocument();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Clear all' }));
+        expect(screen.getByLabelText('3 of 3 species shown')).toBeInTheDocument();
+    });
+
+    it('filters in the pop-out, shows the chips under the search bar, and remembers them', () => {
+        const { unmount } = render(<SpeciesPage />);
+        const table = () => screen.getByRole('table', { name: 'Species' });
+        fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+        const dialog = screen.getByRole('dialog', { name: 'Filters' });
+        const features = within(dialog).getByRole('group', { name: 'Features' });
+        fireEvent.click(within(features).getByRole('button', { name: 'Features: Has sub-species' }));
+        expect(within(table()).queryByText('Bothan')).toBeNull();
+        expect(within(table()).getByText('Aqualish')).toBeInTheDocument();
+        expect(screen.getByLabelText('1 of 3 species shown')).toBeInTheDocument();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
+        expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull();
+        unmount();
+        render(<SpeciesPage />);
+        expect(within(table()).queryByText('Bothan')).toBeNull();
+        fireEvent.click(within(screen.getByRole('list', { name: 'Active filters' })).getByRole('button', { name: /^Remove Features: Has sub-species/ }));
+        expect(within(table()).getByText('Bothan')).toBeInTheDocument();
+    });
+
+    it('keeps a saved default for Reset to default', () => {
+        render(<SpeciesPage />);
+        fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+        const dialog = screen.getByRole('dialog', { name: 'Filters' });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Features: Has sub-species' }));
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Save as default' }));
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Clear all' }));
+        expect(within(screen.getByRole('table', { name: 'Species' })).getByText('Bothan')).toBeInTheDocument();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Reset to default' }));
+        expect(within(screen.getByRole('table', { name: 'Species' })).queryByText('Bothan')).toBeNull();
+    });
+
+    it('limits starting XP with the slider and shows the range as a removable chip', () => {
+        render(<SpeciesPage />);
+        const table = () => screen.getByRole('table', { name: 'Species' });
+        fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+        const dialog = screen.getByRole('dialog', { name: 'Filters' });
+        fireEvent.change(within(dialog).getByRole('slider', { name: 'Highest Starting XP' }), { target: { value: '100' } });
+        expect(within(table()).queryByText('Human')).toBeNull();
+        expect(within(table()).getByText('Bothan')).toBeInTheDocument();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
+        const chip = within(screen.getByRole('list', { name: 'Active filters' })).getByRole('button', { name: /^Remove Starting XP from 100 to 100/ });
+        fireEvent.click(chip);
+        expect(within(table()).getByText('Human')).toBeInTheDocument();
     });
 });

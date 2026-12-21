@@ -14,6 +14,9 @@ import {
     getSpeciesTalents, getSubSpeciesKey, NO_SPECIES_CHOICES, skillMatchesType,
 } from '@/domain/character/species';
 import { resolveCareerSkillKeys } from '@/domain/character/careerSkills';
+import { FilterDialog, FilterSummary, usePersistentFilters } from '@/components/ui/filterPanel';
+import { matchesFilters } from '@/lib/filters';
+import { bookAbbreviation, sourceBook, speciesFilterDefault, speciesFilterGroups } from './speciesFilters';
 import {
     useCachedData,
     SPECIES_API_KEY, SPECIES_CACHE_KEY, SKILLS_API_KEY, SKILLS_CACHE_KEY, TALENTS_API_KEY, TALENTS_CACHE_KEY,
@@ -56,6 +59,8 @@ export default function SpeciesPage() {
     const [sortKey, setSortKey] = useState<SortKey>('name');
     const [sortAsc, setSortAsc] = useState(true);
     const [filter, setFilter] = useState('');
+    const filters = usePersistentFilters('species');
+    const [filtersOpen, setFiltersOpen] = useState(false);
     const [selectedKey, setSelectedKey] = useState<string | null>(null);
     /** The sub-species a player is looking at for a species they haven't chosen; selecting the species takes it. */
     const [previewSub, setPreviewSub] = useState<Record<string, string>>({});
@@ -116,8 +121,10 @@ export default function SpeciesPage() {
     };
 
     const needle = filter.trim().toLowerCase();
-    const sortedSpecies = species.filter(item => !needle || item.name?.toLowerCase().includes(needle)
-        || item.subSpeciesList?.some(sub => sub.name?.toLowerCase().includes(needle))).sort((a, b) => {
+    const filterGroups = speciesFilterGroups(species, definitions.skills);
+    const filterState = filters.resolve(speciesFilterDefault(filterGroups));
+    const sortedSpecies = species.filter(item => (!needle || item.name?.toLowerCase().includes(needle)
+        || item.subSpeciesList?.some(sub => sub.name?.toLowerCase().includes(needle))) && matchesFilters(item, filterGroups, filterState)).sort((a, b) => {
         let aVal: string | number | undefined;
         let bVal: string | number | undefined;
 
@@ -154,12 +161,22 @@ export default function SpeciesPage() {
     return (
         <div className="z-20 p-5 w-full flex space-x-6">
             {/* Species Table */}
-            <div className="sticky top-0 left-0 bg-white border rounded-lg shadow-md h-[calc(100vh-130px)] overflow-auto max-w-2xl">
-                <label className="block p-2 border-b">
-                    <span className="sr-only">Find a species</span>
-                    <input type="search" value={filter} onChange={event => setFilter(event.target.value)}
-                        placeholder="Find a species or sub-species" className="w-full border rounded px-2 py-1 text-sm" />
-                </label>
+            <div className="bg-white border rounded-lg shadow-md h-[calc(100vh-130px)] max-w-2xl flex flex-col">
+                <div className="flex items-center gap-2 p-2 border-b">
+                    <button type="button" className="border rounded px-3 py-1 text-sm font-medium hover:bg-gray-100" onClick={() => setFiltersOpen(true)}>Filter</button>
+                    <label className="flex-1">
+                        <span className="sr-only">Find a species</span>
+                        <input type="search" value={filter} onChange={event => setFilter(event.target.value)}
+                            placeholder="Find a species or sub-species" className="w-full border rounded px-2 py-1 text-sm" />
+                    </label>
+                    <span className="text-xs text-gray-500 tabular-nums" aria-label={`${sortedSpecies.length} of ${species.length} species shown`}>
+                        {sortedSpecies.length}/{species.length}
+                    </span>
+                    <button type="button" className="border rounded px-3 py-1 text-sm hover:bg-gray-100" title="Back to your default filters"
+                        onClick={filters.resetToDefault}>Reset to default</button>
+                </div>
+                <FilterSummary groups={filterGroups} state={filterState} onChange={filters.setState} />
+                <div className="overflow-auto flex-1 min-h-0">
                 <table className="w-full table-fixed text-sm text-left border-collapse" aria-label="Species">
                     <thead className="table-header">
                         <tr>
@@ -174,6 +191,7 @@ export default function SpeciesPage() {
                                     <button title={CHAR_NAMES[key]} onClick={() => sortBy(key)}>{label} {sortKey === key && (sortAsc ? '▲' : '▼')}</button>
                                 </th>
                             ))}
+                            <th className="table-cell-small w-[52px]">Source</th>
                             <th className="table-cell-small w-[30px]"><span className="sr-only">Select</span></th>
                         </tr>
                     </thead>
@@ -195,6 +213,9 @@ export default function SpeciesPage() {
                                         {s.startingChars?.[key] ?? '—'}
                                     </td>
                                 ))}
+                                <td className="border-t px-2 py-2 text-xs text-gray-600" title={s.sources?.join('; ')}>
+                                    {[...new Set((s.sources ?? []).map(source => bookAbbreviation(sourceBook(source))))].join(', ')}
+                                </td>
                                 <td className="border-t px-2 py-2 w-[30px]">
                                     {selectedSpecies?.key === s.key && s.key !== character.species && (
                                         <button title={selectLabel(s)} aria-label={selectLabel(s)}
@@ -205,24 +226,30 @@ export default function SpeciesPage() {
                                 </td>
                             </tr>
                         ))}
-                        {sortedSpecies.length === 0 && <tr><td colSpan={9} className="px-4 py-3 text-gray-500">No species match “{filter}”.</td></tr>}
+                        {sortedSpecies.length === 0 && <tr><td colSpan={10} className="px-4 py-3 text-gray-500">No species match your search and filters.</td></tr>}
                     </tbody>
                 </table>
+                </div>
             </div>
 
             {/* Selected Species Info Card */}
             {selectedSpecies ? (
-                <div ref={cardRef} aria-label="Species details" className="card flex-1 min-w-[22rem] max-w-3xl h-[calc(100vh-130px)] overflow-auto space-y-4">
+                <div ref={cardRef} aria-label="Species details" className="card flex-1 min-w-[22rem] max-w-3xl 2xl:max-w-none h-[calc(100vh-130px)] overflow-auto space-y-4">
                     <SpeciesHeader species={selectedSpecies} isCurrent={isCurrent} />
                     {error && <p role="alert" className="text-destructive">{error}</p>}
-                    <SpeciesFeatures species={selectedSpecies} subSpeciesKey={shownSubKey(selectedSpecies)} character={character} isCurrent={isCurrent}
-                        definitions={definitions} names={names} request={request} chooseSubSpecies={chooseSubSpecies} />
-                    <Section title="Background">
-                        <FormattedDescription description={selectedSpecies.description} />
-                    </Section>
-                    {(selectedSpecies.sources?.length ?? 0) > 0 && <Section title="Sources">
-                        <ul className="text-sm">{selectedSpecies.sources!.map((source, index) => <li key={index}>{source}</li>)}</ul>
-                    </Section>}
+                    {/* On wide screens the rules and the background sit side by side instead of leaving the right of the page empty. */}
+                    <div className="space-y-4 2xl:space-y-0 2xl:grid 2xl:grid-cols-2 2xl:gap-6 2xl:items-start">
+                        <SpeciesFeatures species={selectedSpecies} subSpeciesKey={shownSubKey(selectedSpecies)} character={character} isCurrent={isCurrent}
+                            definitions={definitions} names={names} request={request} chooseSubSpecies={chooseSubSpecies} />
+                        <div className="space-y-4">
+                            <Section title="Background">
+                                <FormattedDescription description={selectedSpecies.description} />
+                            </Section>
+                            {(selectedSpecies.sources?.length ?? 0) > 0 && <Section title="Sources">
+                                <ul className="text-sm">{selectedSpecies.sources!.map((source, index) => <li key={index}>{source}</li>)}</ul>
+                            </Section>}
+                        </div>
+                    </div>
                 </div>
             ) : (
                 <div className="card flex-1 max-w-3xl h-fit text-gray-600">
@@ -230,6 +257,11 @@ export default function SpeciesPage() {
                     any free skill ranks and abilities.
                 </div>
             )}
+
+            {filtersOpen && <FilterDialog groups={filterGroups} state={filterState} onChange={filters.setState} onClose={() => setFiltersOpen(false)}
+                shown={sortedSpecies.length} total={species.length} hasSavedDefault={filters.hasSavedDefault}
+                onSaveDefault={() => filters.saveDefault(filterState)} onForgetSavedDefault={filters.forgetSavedDefault}
+                onResetToDefault={filters.resetToDefault} />}
 
             {pending && <div className="fixed inset-0 flex items-center justify-center bg-black/50 z-50" onClick={() => setPending(null)}>
                 <div role="dialog" aria-modal="true" aria-label="Confirm species change" className="bg-background p-6 rounded shadow-md max-w-lg w-full space-y-4"
