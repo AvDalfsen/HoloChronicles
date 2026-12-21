@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import TalentSheet from '@/pages/utils/talentSheet';
+import TalentSheet, { talentCardDescription } from '@/pages/utils/talentSheet';
 import type { Specialization } from '@/types/specialization';
 import type { Direction, Talent } from '@/types/talent';
 import { useCharacterStore } from '@/stores/characterStore';
@@ -223,8 +223,8 @@ describe('ranked talent badges', () => {
     function expectBadges(count: number, numeral: string) {
         const title = `${count} ${count === 1 ? 'rank' : 'ranks'} from your species and specializations`;
         for (const card of screen.getAllByRole('button', { name: /^A \(/ })) {
-            expect(within(card).getByTitle(title)).toHaveTextContent(numeral);
-            expect(card).toHaveAttribute('aria-description', title);
+            expect(within(card.closest('.talent-box') as HTMLElement).getByTitle(title)).toHaveTextContent(numeral);
+            expect(card).toHaveAttribute('aria-description', `Passive. ${title}`);
         }
     }
 
@@ -234,7 +234,8 @@ describe('ranked talent badges', () => {
         render(<TalentSheet specialization={repeatedTree} talents={rankedTalents} />);
         expectBadges(2, 'II');
         for (const card of screen.getAllByRole('button', { name: /^A \(/ })) expect(card).toHaveAttribute('aria-pressed', 'false');
-        expect(screen.getByRole('button', { name: 'B (5 XP, row 1, column 3)' })).toBeEmptyDOMElement();
+        const plain = screen.getByRole('button', { name: 'B (5 XP, row 1, column 3)' }).closest('.talent-box')!;
+        expect(plain.querySelector('.talent-rank')).toBeNull();
         expect(screen.getAllByText('Gain one benefit per rank.')).toHaveLength(2);
         expect(useCharacterStore.getState().character).toBe(before);
     });
@@ -257,9 +258,8 @@ describe('ranked talent badges', () => {
 
         // A different editor removes the remaining purchase from the other tree.
         act(() => useCharacterStore.getState().updateCharacter({ talents: [] }));
-        expect(first).toBeEmptyDOMElement();
-        expect(second).toBeEmptyDOMElement();
-        expect(first).not.toHaveAttribute('aria-description');
+        for (const card of [first, second]) expect(card.closest('.talent-box')!.querySelector('.talent-rank')).toBeNull();
+        expect(first).toHaveAttribute('aria-description', 'Passive');
     });
 
     it.each([[4, 'IV'], [9, 'IX'], [14, 'XIV']] as const)('renders %i purchased ranks as %s', (count, numeral) => {
@@ -286,7 +286,7 @@ describe('talent purchase affordability', () => {
         const card = screen.getByRole('button', { name: 'A (5 XP, row 1, column 1)' });
         expect(card).toBeDisabled();
         expect(card).not.toHaveAttribute('title');
-        expect(card).toHaveAttribute('aria-description', 'Not enough XP');
+        expect(card).toHaveAttribute('aria-description', 'Passive. Not enough XP');
         fireEvent.click(card);
         expect(useCharacterStore.getState().character).toBe(before);
     });
@@ -336,5 +336,34 @@ describe('talent purchase affordability', () => {
         expect(card).toBeEnabled();
         fireEvent.click(card);
         expect(useCharacterStore.getState().character).toMatchObject({ talents: [], xp: 0, experience: { usedExperience: 110 } });
+    });
+});
+
+describe('talent kinds', () => {
+    it('marks active and Force talents on the card and in its description', () => {
+        const kinds = talents.map(talent => talent.key === 'A' ? { ...talent, activationValue: 'taIncidentalOOT', forceTalent: true }
+            : talent.key === 'B' ? { ...talent, activationValue: 'taManeuver' } : { ...talent, activationValue: 'taPassive' });
+        render(<TalentSheet specialization={specialization} talents={kinds} />);
+        const a = screen.getByRole('button', { name: 'A (5 XP, row 1, column 1)' });
+        expect(a).toHaveAttribute('aria-description', 'Force talent, Active (Incidental, out of turn)');
+        const aBox = a.closest('.talent-box')!;
+        expect(aBox).toHaveClass('active');
+        expect(aBox.querySelector('.talent-force')).not.toBeNull();
+        expect(aBox.querySelector('.talent-activation')).toHaveTextContent('Force · Active (Incidental, out of turn)');
+        const bBox = screen.getByRole('button', { name: 'B (5 XP, row 1, column 2)' }).closest('.talent-box')!;
+        expect(bBox).toHaveClass('active');
+        expect(bBox.querySelector('.talent-force')).toBeNull();
+        const cBox = screen.getByRole('button', { name: 'C (5 XP, row 1, column 3)' }).closest('.talent-box')!;
+        expect(cBox).not.toHaveClass('active');
+        expect(cBox.querySelector('.talent-activation')).toHaveTextContent('Passive');
+    });
+});
+
+describe('talent card description', () => {
+    const base = talents[0];
+    it('drops the opening "Force talent." from Force talents only', () => {
+        expect(talentCardDescription({ ...base, forceTalent: true, description: 'Force talent. When making a check.' })).toBe('When making a check.');
+        expect(talentCardDescription({ ...base, forceTalent: true, description: 'The character adds a die.' })).toBe('The character adds a die.');
+        expect(talentCardDescription({ ...base, forceTalent: false, description: 'Force talent. Odd text.' })).toBe('Force talent. Odd text.');
     });
 });

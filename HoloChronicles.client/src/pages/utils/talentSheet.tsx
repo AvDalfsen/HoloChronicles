@@ -11,6 +11,31 @@ import { Talent } from '@/types/talent';
 import { useCharacterStore } from '@/stores/characterStore';
 import { FormattedDescription } from '@/lib/descriptionFormatter';
 import { getTalentPurchaseCounts, getTalentPurchaseQuote, getTalentRefund } from '@/domain/character/talents';
+import { Check, Sparkles } from 'lucide-react';
+
+/**
+ * How a talent is used, from OggDude's ActivationValue. Everything but a passive talent is active: the character
+ * triggers it as an action, a maneuver or an incidental.
+ */
+const ACTIVATIONS: Record<string, { label: string; active: boolean }> = {
+    taPassive: { label: 'Passive', active: false },
+    taAction: { label: 'Active (Action)', active: true },
+    taManeuver: { label: 'Active (Maneuver)', active: true },
+    taIncidental: { label: 'Active (Incidental)', active: true },
+    taIncidentalOOT: { label: 'Active (Incidental, out of turn)', active: true },
+};
+
+export function talentActivation(talent: Talent): { label: string; active: boolean } {
+    return ACTIVATIONS[talent.activationValue ?? 'taPassive'] ?? ACTIVATIONS.taPassive;
+}
+
+/**
+ * The description as the card shows it. Force talents open with "Force talent.", which the card's star badge and
+ * activation line already say, so the card leaves it out. The stored text, and anything exported from it, keeps it.
+ */
+export function talentCardDescription(talent: Talent): string {
+    return talent.forceTalent ? talent.description.replace(/^\s*Force talent\.\s*/i, '') : talent.description;
+}
 
 function formatRomanRank(rank: number): string {
     const numerals: [number, string][] = [
@@ -338,7 +363,9 @@ export default function TalentSheet({ specialization, talents, speciesRanks }: T
                         const ranks = talent.ranked ? purchaseCounts.get(talent.key) ?? 0 : 0;
                         const rankSummary = ranks > 0 ? `${ranks} ${ranks === 1 ? 'rank' : 'ranks'} from your species and specializations` : undefined;
                         const statusDescription = quote.ok ? (unaffordable ? 'Not enough XP' : undefined) : quote.message;
-                        const accessibleDescription = [rankSummary, statusDescription].filter(Boolean).join('. ') || undefined;
+                        const activation = talentActivation(talent);
+                        const kind = [talent.forceTalent && 'Force talent', activation.label].filter(Boolean).join(', ');
+                        const accessibleDescription = [kind, rankSummary, statusDescription].filter(Boolean).join('. ') || undefined;
 
                         let actionTitle: string | undefined;
                         if (!quote.ok) actionTitle = quote.message;
@@ -355,7 +382,7 @@ export default function TalentSheet({ specialization, talents, speciesRanks }: T
                                     ref={(el: HTMLDivElement | null) => {
                                         boxRefs.current[rowIdx][colIdx] = el;
                                     }}
-                                    className={`talent-box ${!available || !quote.ok ? 'unavailable' : ''} ${unaffordable ? 'unaffordable' : ''} ${purchased ? 'purchased' : ''}`}
+                                    className={`talent-box ${activation.active ? 'active' : ''} ${!available || !quote.ok ? 'unavailable' : ''} ${unaffordable ? 'unaffordable' : ''} ${purchased ? 'purchased' : ''}`}
                                 >
                                     {/* Cover the card with a native toggle; formatted paragraphs stay outside the button. */}
                                     <button
@@ -371,23 +398,22 @@ export default function TalentSheet({ specialization, talents, speciesRanks }: T
                                             if (purchased) sellTalent(rowIdx, colIdx);
                                             else buyTalent(rowIdx, colIdx);
                                         }}
-                                    >
-                                        {ranks > 0 && <span className="talent-rank" title={rankSummary} aria-hidden="true">
-                                            {formatRomanRank(ranks)}
-                                        </span>}
-                                    </button>
-                                    <div className={`talent-name ${talent.ranked ? 'ranked' : ''}`}>
-                                        {talent.name}
+                                    />
+                                    {talent.forceTalent && <span className="talent-force" aria-hidden="true">
+                                        <Sparkles className="w-4 h-4" />
+                                    </span>}
+                                    <div className="talent-head">
+                                        <span className="talent-check" aria-hidden="true">{purchased && <Check className="w-3 h-3" strokeWidth={4} />}</span>
+                                        <span className="talent-name">{talent.name}</span>
+                                        {ranks > 0 && <span className="talent-rank" title={rankSummary} aria-hidden="true">{formatRomanRank(ranks)}</span>}
+                                    </div>
+                                    <div className="talent-activation" aria-hidden="true">
+                                        {talent.forceTalent ? 'Force · ' : ''}{activation.label}
                                     </div>
                                     <div className="talent-desc">
-                                        <FormattedDescription
-                                            description={
-                                                talent.description
-                                            }
-                                        />
+                                        <FormattedDescription description={talentCardDescription(talent)} />
                                     </div>
-                                    <br />
-                                    <div className="talent-footer">
+                                    <div className="talent-cost-tab" aria-hidden="true">
                                         {quote.ok ? `Cost: ${quote.cost}` : priceLabel}
                                     </div>
                                 </div>
