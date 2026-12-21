@@ -266,12 +266,37 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     </section>;
 }
 
+/**
+ * The colour of an image's top-left pixel, so the frame around a picture can match its background. Transparent
+ * pictures, and browsers that won't read the pixels, get no colour and show the card's own background.
+ */
+function backgroundColour(image: HTMLImageElement): string | undefined {
+    try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1;
+        canvas.height = 1;
+        const context = canvas.getContext('2d');
+        if (!context) return undefined;
+        context.drawImage(image, 0, 0, 1, 1, 0, 0, 1, 1);
+        const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
+        return alpha < 128 ? undefined : `rgb(${red}, ${green}, ${blue})`;
+    } catch {
+        return undefined;
+    }
+}
+
 /** Name, picture and whether this is the character's species, or how to choose it. */
 function SpeciesHeader({ species, isCurrent }: { species: Species; isCurrent: boolean }) {
     const [failedKey, setFailedKey] = useState<string | null>(null);
+    const [frame, setFrame] = useState<{ key: string; colour?: string } | null>(null);
+    // OggDude's pictures are small (125 pixels tall), so they show at their own size, in a frame of their background colour.
     return <header className="flex gap-4 items-start">
-        {failedKey !== species.key && <img src={`${SPECIES_API_KEY}/${encodeURIComponent(species.key)}/image`} alt={species.name}
-            className="w-32 h-32 object-contain rounded border bg-gray-50 shrink-0" onError={() => setFailedKey(species.key)} />}
+        {failedKey !== species.key && <div className="rounded p-2 shrink-0"
+            style={{ backgroundColor: frame?.key === species.key ? frame.colour : undefined }}>
+            <img key={species.key} src={`${SPECIES_API_KEY}/${encodeURIComponent(species.key)}/image`} alt={species.name}
+                className="block max-w-none" onError={() => setFailedKey(species.key)}
+                onLoad={event => setFrame({ key: species.key, colour: backgroundColour(event.currentTarget) })} />
+        </div>}
         <div className="space-y-1">
             <h2 className="text-lg font-semibold">{species.name}</h2>
             {isCurrent
