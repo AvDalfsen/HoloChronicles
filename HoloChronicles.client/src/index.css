@@ -194,6 +194,7 @@
   /* Optional background behind an info button (see InfoToggle and Section in detailCard.tsx) */
   .info-toggle { @apply inline-flex items-center justify-center rounded-full text-muted-foreground hover:text-primary normal-case tracking-normal font-normal; }
   .info-popover { @apply absolute left-0 top-full mt-1 z-30 w-80 bg-popover text-popover-foreground border rounded shadow-md p-2 text-xs leading-snug normal-case tracking-normal font-normal space-y-1 [&>*]:block; }
+  .info-popover-end { @apply left-auto right-0; }
 
   /* Forms */
   .input { @apply px-3 py-2 rounded border border-border bg-background text-foreground text-sm; }
@@ -361,6 +362,14 @@
       color: var(--muted-foreground);
       line-height: 1.2;
   }
+
+  /* Talent tree preview (components/character/talentTreePreview.tsx): read-only, small enough to sit in a detail card */
+  .talent-preview { @apply rounded-md border bg-card px-1.5 py-1 text-xs leading-tight flex flex-col gap-0.5; }
+  .talent-preview-owned { @apply border-primary bg-primary/10; }
+  .talent-preview-name { @apply text-left font-medium hover:text-primary cursor-help; }
+  .talent-preview-cost { @apply self-center text-xs font-semibold text-muted-foreground text-right pr-1; }
+  .talent-link-across { @apply self-center h-0.5 bg-muted-foreground/40; }
+  .talent-link-down { @apply justify-self-center w-0.5 h-full bg-muted-foreground/40; }
 
   /* Range slider */
   .range-track { @apply absolute top-1/2 -translate-y-1/2 h-1 w-full rounded bg-muted; }

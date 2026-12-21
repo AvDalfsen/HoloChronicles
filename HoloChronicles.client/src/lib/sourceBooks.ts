@@ -67,3 +67,8 @@ export function bookAbbreviation(book: string): string {
     const words = book.replace(/\s+Core Rulebook$/i, '').split(/[\s-]+/).filter(Boolean);
     return words.map(word => MINOR_WORDS.has(word.toLowerCase()) ? word[0].toLowerCase() : word[0].toUpperCase()).join('');
 }
+
+/** The short names of the books a definition comes from, such as "EotE CRB, DoH", for a compact Source column. */
+export function sourceAbbreviations(sources: readonly string[] | undefined): string {
+    return [...new Set((sources ?? []).map(source => bookAbbreviation(sourceBook(source))))].join(', ');
+}

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import Careers from '@/pages/character/careers';
 import Specializations from '@/pages/character/specializations';
 import { useCharacterStore } from '@/stores/characterStore';
@@ -32,7 +32,7 @@ function switchCareer() {
 }
 
 function sellStartingSpecialization() {
-    fireEvent.click(screen.getByText('Test specialization'));
+    fireEvent.click(within(screen.getByRole('table', { name: 'Specializations' })).getByText('Test specialization'));
     fireEvent.click(screen.getByTitle('Unselect this specialization'));
     const confirmation = screen.queryByRole('button', { name: 'Apply change' });
     if (confirmation) fireEvent.click(confirmation);

@@ -173,6 +173,10 @@ export function FilterDialog<T>({
     groups, state, onChange, onClose, shown, total, hasSavedDefault, onSaveDefault, onForgetSavedDefault, onResetToDefault,
 }: FilterDialogProps<T>) {
     const current = pruneState(state, groups);
+    // Finds chips by any part of their name, so "run" shows Free Running and Free Running (Improved).
+    const [find, setFind] = useState('');
+    const needle = find.trim().toLowerCase();
+    const visible = (option: { label: string }) => !needle || option.label.toLowerCase().includes(needle);
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
         window.addEventListener('keydown', onKey);
@@ -213,7 +217,10 @@ export function FilterDialog<T>({
 
     // Groups keep their order; consecutive groups of a section are drawn under one heading.
     const blocks: { section?: string; groups: FilterGroup<T>[] }[] = [];
-    for (const group of groups) {
+    const shownGroups = groups
+        .map(group => ({ ...group, options: group.options.filter(visible) }))
+        .filter(group => group.options.length > 0 || (!needle && group.range));
+    for (const group of shownGroups) {
         const last = blocks[blocks.length - 1];
         if (group.section && last?.section === group.section) last.groups.push(group);
         else blocks.push({ section: group.section, groups: [group] });
@@ -225,6 +232,11 @@ export function FilterDialog<T>({
             <div className="flex items-center gap-3 p-3 border-b">
                 <h3 className="dialog-title">Filters</h3>
                 <span className="text-xs hint" aria-live="polite">{shown} of {total} shown · {activeChipCount(current)} active</span>
+                <label className="flex-1 max-w-sm">
+                    <span className="sr-only">Find a filter</span>
+                    <input type="search" autoFocus value={find} onChange={event => setFind(event.target.value)}
+                        placeholder="Find a filter, such as a skill or talent" className="input w-full py-1 text-sm" />
+                </label>
                 <span className="flex-1" />
                 <Button variant="link" size="inline" title="Remove every filter; all books stay selected"
                     onClick={() => onChange(Object.fromEntries(groups.filter(group => group.selectAll).map(group => [group.key, includeAll(group)])))}>Clear all</Button>
@@ -235,6 +247,7 @@ export function FilterDialog<T>({
             </div>
             <div className="p-3 space-y-4 overflow-auto">
                 <p className="text-xs hint">{CHIP_HELP}</p>
+                {needle && shownGroups.length === 0 && <p className="hint">No filters match "{find.trim()}".</p>}
                 {blocks.map(block => block.section
                     ? <section key={block.section} aria-label={block.section} className="space-y-1">
                         <h4 className="font-medium">{block.section}</h4>

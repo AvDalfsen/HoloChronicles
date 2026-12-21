@@ -88,4 +88,18 @@ describe('careers page', () => {
         fireEvent.click(screen.getByText('Smuggler'));
         expect(screen.queryByRole('note')).toBeNull();
     });
+
+    it('filters careers by career skill but keeps the character\'s own', () => {
+        useCharacterStore.getState().updateCharacter({ career: 'MYSTIC' });
+        render(<Careers />);
+        fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+        fireEvent.click(within(screen.getByRole('dialog', { name: 'Filters' })).getByRole('button', { name: 'Career skills: Athletics' }));
+        const table = screen.getByRole('table', { name: 'Careers' });
+        expect(within(table).getByText('Smuggler')).toBeInTheDocument();
+        fireEvent.click(within(screen.getByRole('dialog', { name: 'Filters' })).getByRole('button', { name: 'Career skills: Athletics (required)' }));
+        fireEvent.click(within(screen.getByRole('dialog', { name: 'Filters' })).getByRole('button', { name: 'Career skills: Stealth' }));
+        // Smuggler has Athletics, so it is ruled out; Mystic is the character's own.
+        expect(within(table).queryByText('Smuggler')).not.toBeInTheDocument();
+        expect(within(table).getByText('Mystic')).toBeInTheDocument();
+    });
 });

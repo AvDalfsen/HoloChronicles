@@ -7,12 +7,16 @@ import type { Species } from '@/types/species';
 import { useCharacterStore } from '@/stores/characterStore';
 import { PlusSquare } from 'lucide-react';
 import { FormattedDescription } from '@/lib/descriptionFormatter';
-import { bookAbbreviation, bookLine, BOOK_LINES, sourceBook } from '@/lib/sourceBooks';
+import { bookLine, BOOK_LINES, sourceAbbreviations, sourceBook } from '@/lib/sourceBooks';
+import { Button } from '@/components/ui/button';
+import { FilterDialog, FilterSummary, usePersistentFilters } from '@/components/ui/filterPanel';
+import { matchesFilters } from '@/lib/filters';
+import { careerFilterGroups } from './careerFilters';
 import { CharacterChoiceFeedback } from '@/components/character/choiceConfirmation';
+import { ForceWarning } from '@/components/character/forceWarning';
 import { Comparison, InfoToggle, Section, signed, StatStrip, type Change } from '@/components/character/detailCard';
 import { useCharacterChoiceAction, type CharacterChoiceAction } from '@/features/character/useCharacterChoiceAction';
 import { getFreeSkillAllowance, planCharacterChoice } from '@/domain/character/careerChoices';
-import { completeSpecies, getCharacterSpecies, getSpeciesChoices, getSubSpeciesKey } from '@/domain/character/species';
 import { getStartingSpecializationKey } from '@/domain/character/specializationSelections';
 import {
     useCachedData, CAREERS_API_KEY, CAREERS_CACHE_KEY, SKILLS_API_KEY, SKILLS_CACHE_KEY,
@@ -24,8 +28,6 @@ const CHARACTERISTIC_SHORT: Record<string, string> = { BR: 'Br', AG: 'Ag', INT: 
 const freeRanksOf = (career: Career) => career.freeRanks ?? 4;
 const forceRatingOf = (career: Career) => career.attributes?.forceRating ?? career.forceRating ?? 0;
 const lineOf = (career: Career) => bookLine(sourceBook(career.sources?.[0] ?? ''));
-const abbreviations = (sources: readonly string[] | undefined) =>
-    [...new Set((sources ?? []).map(source => bookAbbreviation(sourceBook(source))))].join(', ');
 
 interface Definitions {
     careers: Career[];
@@ -37,6 +39,9 @@ interface Definitions {
 export default function Careers() {
     const character = useCharacterStore(state => state.character);
     const [selectedKey, setSelectedKey] = useState<string | null>(null);
+    const [search, setSearch] = useState('');
+    const filters = usePersistentFilters('careers');
+    const [filtersOpen, setFiltersOpen] = useState(false);
     const careers = useCachedData<Career[]>(CAREERS_API_KEY, CAREERS_CACHE_KEY);
     const skills = useCachedData<Skill[]>(SKILLS_API_KEY, SKILLS_CACHE_KEY);
     const specializations = useCachedData<Specialization[]>(SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY);
@@ -60,15 +65,34 @@ export default function Careers() {
     const isCurrent = !!selected && selected.key === character.career;
     const allowance = getFreeSkillAllowance(character, 'career', definitions);
     const selection = selected && !isCurrent ? planCharacterChoice(character, { type: 'career', key: selected.key }, definitions) : null;
+    const filterGroups = careerFilterGroups(careers.data, skills.data, specializations.data);
+    const filterState = filters.resolve({});
+    const needle = search.trim().toLowerCase();
+    // Your own career always stays in the list.
+    const shownCareers = careers.data.filter(career => career.key === character.career
+        || ((!needle || career.name.toLowerCase().includes(needle)) && matchesFilters(career, filterGroups, filterState)));
     const groups = BOOK_LINES.map(line => ({
         line,
-        careers: careers.data!.filter(career => lineOf(career) === line).sort((a, b) => a.name.localeCompare(b.name)),
+        careers: shownCareers.filter(career => lineOf(career) === line).sort((a, b) => a.name.localeCompare(b.name)),
     })).filter(group => group.careers.length > 0);
 
     return (
         <div className="page-split justify-center">
             <CharacterChoiceFeedback action={action} />
             <div className="panel h-[calc(100vh-130px)] max-w-xl flex flex-col">
+                <div className="panel-bar">
+                    <Button variant="outline" size="sm" onClick={() => setFiltersOpen(true)}>Filter</Button>
+                    <label className="flex-1">
+                        <span className="sr-only">Find a career</span>
+                        <input type="search" value={search} onChange={event => setSearch(event.target.value)}
+                            placeholder="Find a career" className="w-full border rounded px-2 py-1 text-sm" />
+                    </label>
+                    <span className="text-xs hint tabular-nums" aria-label={`${shownCareers.length} of ${careers.data.length} careers shown`}>
+                        {shownCareers.length}/{careers.data.length}
+                    </span>
+                    <Button variant="outline" size="sm" title="Back to your default filters" onClick={filters.resetToDefault}>Reset to default</Button>
+                </div>
+                <FilterSummary groups={filterGroups} state={filterState} onChange={filters.setState} />
                 <div className="overflow-auto flex-1 min-h-0">
                     <table className="data-table" aria-label="Careers">
                         <thead className="table-header"><tr>
@@ -88,7 +112,7 @@ export default function Careers() {
                                     </td>
                                     <td className="table-cell-small">{career.key === character.career ? allowance.allowance : freeRanksOf(career)}</td>
                                     <td className="table-cell-small">{forceRatingOf(career) || '—'}</td>
-                                    <td className="table-cell-small text-xs hint" title={career.sources?.join('; ')}>{abbreviations(career.sources)}</td>
+                                    <td className="table-cell-small text-xs hint" title={career.sources?.join('; ')}>{sourceAbbreviations(career.sources)}</td>
                                     <td className="table-cell-small">
                                         {selected?.key === career.key && career.key !== character.career && (
                                             <button className="icon-button" title={selection && !selection.ok ? selection.message : 'Select this career'}
@@ -102,9 +126,14 @@ export default function Careers() {
                             ))}
                         </tbody>)}
                     </table>
+                    {shownCareers.length === 0 && <p className="hint p-4">No careers match your search and filters.</p>}
                 </div>
                 {selection && !selection.ok && <p role="alert" className="error-text p-3">{selection.message}</p>}
             </div>
+            {filtersOpen && <FilterDialog groups={filterGroups} state={filterState} onChange={filters.setState} onClose={() => setFiltersOpen(false)}
+                shown={shownCareers.length} total={careers.data.length} hasSavedDefault={filters.hasSavedDefault}
+                onSaveDefault={() => filters.saveDefault(filterState)} onForgetSavedDefault={filters.forgetSavedDefault}
+                onResetToDefault={filters.resetToDefault} />}
             {selected ? (
                 <div ref={cardRef} aria-label="Career details" className="card flex-1 min-w-[22rem] max-w-3xl h-[calc(100vh-130px)] overflow-auto space-y-4">
                     <header className="space-y-1">
@@ -125,7 +154,7 @@ export default function Careers() {
                         { label: 'Force rating', value: forceRatingOf(selected) || '—' },
                         { label: 'Specializations', value: selected.specializations.length },
                     ]} />
-                    <ForceWarning career={selected} character={character} definitions={definitions} />
+                    <ForceWarning subject="career" forceRating={forceRatingOf(selected)} character={character} species={definitions.species} />
                     {!isCurrent && current && <Comparison label="Compared with career" currentName={current.name}
                         changes={careerChanges(selected, current, definitions.skills)} sameText="Same career skills, free ranks and Force rating." />}
                     <CareerSkills career={selected} character={character} isCurrent={isCurrent} definitions={definitions} action={action} />
@@ -158,18 +187,6 @@ function careerChanges(career: Career, current: Career, skills: readonly Skill[]
     for (const key of career.careerSkills) if (!current.careerSkills.includes(key)) changes.push({ text: `gains ${name(key)}`, gain: true });
     for (const key of current.careerSkills) if (!career.careerSkills.includes(key)) changes.push({ text: `loses ${name(key)}`, gain: false });
     return changes;
-}
-
-/** A Force career's rating does a character no good if their species can never become Force-sensitive. */
-function ForceWarning({ career, character, definitions }: { career: Career; character: Character; definitions: Definitions }) {
-    const species = getCharacterSpecies(character, definitions.species);
-    if (!species || !forceRatingOf(career)) return null;
-    const complete = completeSpecies(species, getSubSpeciesKey(species, getSpeciesChoices(character)));
-    if (!complete.noForceAbilities) return null;
-    return <p role="note" className="callout text-sm">
-        Your species ({complete.name}) cannot become Force-sensitive, so this career's Force rating and Force talents won't
-        work for you. Check with your GM before choosing it.
-    </p>;
 }
 
 function CareerSkills({ career, character, isCurrent, definitions, action }: {
@@ -230,7 +247,7 @@ function CareerSpecializations({ career, character, definitions }: { career: Car
             {specs.map(spec => <li key={spec.key} className="text-sm">
                 <span className="font-medium">{spec.name}</span>
                 {spec.key === startingKey && <span className="ml-2 text-xs text-primary">(your starting specialization)</span>}
-                {(spec.sources?.length ?? 0) > 0 && <span className="ml-2 text-xs hint" title={spec.sources!.join('; ')}>{abbreviations(spec.sources)}</span>}
+                {(spec.sources?.length ?? 0) > 0 && <span className="ml-2 text-xs hint" title={spec.sources!.join('; ')}>{sourceAbbreviations(spec.sources)}</span>}
                 <span className="block hint">{spec.careerSkills.map(skillName).join(', ')}</span>
             </li>)}
         </ul>

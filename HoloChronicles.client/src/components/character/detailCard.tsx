@@ -2,23 +2,34 @@ import { useId, useState, type ReactNode } from 'react';
 import { Info } from 'lucide-react';
 
 /**
- * Background a new player may want and an experienced one can skip, behind a small info button. Hovering or focusing
- * the button shows it in a floating box that covers nothing important and moves nothing; a click keeps it open, for
- * touch screens. Constraints a player must know stay visible in the page instead.
+ * A button that shows extra text in a floating box. Hovering or focusing the button shows the box at once, a click keeps
+ * it open for touch screens, and Escape closes it. The box covers nothing important and moves nothing.
  */
-export function InfoToggle({ topic, children }: { topic: string; children: ReactNode }) {
+export function HoverTip({ label, buttonClassName, button, align = 'start', children }: {
+    label: string; buttonClassName: string; button: ReactNode; align?: 'start' | 'end'; children: ReactNode;
+}) {
     const [hovered, setHovered] = useState(false);
     const [pinned, setPinned] = useState(false);
     const id = useId();
     const open = hovered || pinned;
     return <span className="relative inline-flex" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
-        <button type="button" className="info-toggle" aria-label={`About ${topic}`} aria-expanded={pinned}
+        <button type="button" className={buttonClassName} aria-label={label} aria-expanded={pinned}
             aria-describedby={open ? id : undefined} onFocus={() => setHovered(true)} onBlur={() => setHovered(false)}
             onClick={() => setPinned(!pinned)} onKeyDown={event => { if (event.key === 'Escape') { setPinned(false); setHovered(false); } }}>
-            <Info className="w-3.5 h-3.5" aria-hidden />
+            {button}
         </button>
-        {open && <span id={id} role="tooltip" className="info-popover">{children}</span>}
+        {open && <span id={id} role="tooltip" className={align === 'end' ? 'info-popover info-popover-end' : 'info-popover'}>{children}</span>}
     </span>;
+}
+
+/**
+ * Background a new player may want and an experienced one can skip, behind a small info button. Constraints a player
+ * must know stay visible in the page instead.
+ */
+export function InfoToggle({ topic, align, children }: { topic: string; align?: 'start' | 'end'; children: ReactNode }) {
+    return <HoverTip label={`About ${topic}`} buttonClassName="info-toggle" align={align} button={<Info className="w-3.5 h-3.5" aria-hidden />}>
+        {children}
+    </HoverTip>;
 }
 
 /**
