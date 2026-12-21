@@ -373,3 +373,8 @@ FodyWeavers.xsd
 
 # Local client documentation
 /HoloChronicles.client/.docs/
+
+/OggDudes-Custom-Dataset-SW/
+.claude-findings
+tmp
+scripts
