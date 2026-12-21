@@ -12,7 +12,8 @@ import {
 export type SpeciesSkillPool = 'non-career' | 'skill-type';
 
 export type SpeciesChange =
-    | { type: 'species'; key: string }
+    /** Choosing a species; subSpeciesKey picks its sub-species at once (the first one otherwise). */
+    | { type: 'species'; key: string; subSpeciesKey?: string }
     | { type: 'sub-species'; key: string }
     | { type: 'option'; choiceKey: string; optionKey: string }
     | { type: 'skill'; pool: SpeciesSkillPool; skillKey: string; selected: boolean };
@@ -104,7 +105,12 @@ export function planSpeciesChange(character: Character, change: SpeciesChange, d
     const current = getSpeciesChoices(character);
     let choices: SpeciesChoices;
     if (change.type === 'species') {
-        if (change.key === character.species && previous) return unchanged();
+        if (change.subSpeciesKey !== undefined && !definition.subSpeciesList?.some(sub => sub.key === change.subSpeciesKey)) {
+            return reject('invalid-choice', 'Choose a sub-species of this species.');
+        }
+        if (change.key === character.species && previous) {
+            return change.subSpeciesKey === undefined ? unchanged() : planSpeciesChange(character, { type: 'sub-species', key: change.subSpeciesKey }, definitions);
+        }
         choices = NO_SPECIES_CHOICES;
         consequences.speciesSkillsRemoved.push(...current.nonCareerSkills, ...current.optionSkills);
     } else if (change.type === 'sub-species') {
@@ -124,13 +130,15 @@ export function planSpeciesChange(character: Character, change: SpeciesChange, d
         if (!change.selected) consequences.speciesSkillsRemoved.push(change.skillKey);
     }
 
+    if (change.type === 'species' && definition.subSpeciesList?.length) {
+        choices = { ...choices, subSpeciesKey: change.subSpeciesKey ?? definition.subSpeciesList[0].key };
+    }
     const species = completeSpecies(definition, choices.subSpeciesKey);
     if (change.type === 'sub-species') {
         // Options of the old sub-species no longer apply.
         choices = { ...choices, options: choices.options.filter(item => species.optionChoices?.some(choice => choice.key === item.choiceKey)) };
     }
     if (change.type !== 'species' && change.type !== 'skill') choices = trimSkillPicks(choices, species, definitions, consequences.speciesSkillsRemoved);
-    if (change.type === 'species' && definition.subSpeciesList?.length) choices = { ...choices, subSpeciesKey: definition.subSpeciesList[0].key };
 
     // Characteristics: a bought rank's price depends on the species value beneath it.
     let refund = 0;

@@ -126,6 +126,15 @@ describe('changing species', () => {
         expect(second.wounds.threshold).toBe(15);
     });
 
+    it('takes a chosen sub-species along with the species, and rejects one of another species', () => {
+        const character = ok(planSpeciesChange(createDefaultCharacter(), { type: 'species', key: 'AQUA', subSpeciesKey: 'SUB2' }, definitions)).character;
+        expect(character.speciesChoices?.subSpeciesKey).toBe('SUB2');
+        expect(character.characteristics.brawn.species).toBe(3);
+        expect(skill(character, 'ATHL')?.rank.speciesRanks).toBeUndefined();
+        expect(planSpeciesChange(createDefaultCharacter(), { type: 'species', key: 'AQUA', subSpeciesKey: 'NOPE' }, definitions))
+            .toMatchObject({ ok: false, code: 'invalid-choice' });
+    });
+
     it('swaps free ranks and option XP when another option is chosen', () => {
         const first = choose(createDefaultCharacter(), 'TWI');
         expect(skill(first, 'STEALTH')?.rank.speciesRanks).toBe(1);

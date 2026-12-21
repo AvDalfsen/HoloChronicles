@@ -1,6 +1,6 @@
-﻿import { useEffect, useState } from 'react';
-import { Species, StartingChars } from '@/types/species';
-import type { Character } from '@/types/character';
+﻿import { useEffect, useState, type ReactNode } from 'react';
+import type { OptionChoice, Species, StartingChars, SubSpecies, WeaponModifier } from '@/types/species';
+import type { Character, SpeciesChoices } from '@/types/character';
 import type { Skill } from '@/types/skill';
 import type { Talent } from '@/types/talent';
 import type { Career } from '@/types/career';
@@ -10,8 +10,8 @@ import { FormattedDescription } from '@/lib/descriptionFormatter';
 import { PlusSquare } from 'lucide-react';
 import { planSpeciesChange, type SpeciesChange, type SpeciesChangeResult, type SpeciesDefinitions } from '@/domain/character/speciesChoices';
 import {
-    completeSpecies, getSelectedOptions, getSpeciesChoices, getSpeciesSkillGrants, getSpeciesSkillTraining,
-    getSpeciesTalents, getSubSpeciesKey, skillMatchesType,
+    completeSpecies, getSelectedOptions, getSpeciesChoices, getSpeciesExperience, getSpeciesSkillGrants, getSpeciesSkillTraining,
+    getSpeciesTalents, getSubSpeciesKey, NO_SPECIES_CHOICES, skillMatchesType,
 } from '@/domain/character/species';
 import { resolveCareerSkillKeys } from '@/domain/character/careerSkills';
 import {
@@ -29,12 +29,21 @@ export const CHAR_ORDER: [keyof StartingChars, string][] = [
     ['presence', 'Pr'],
 ];
 
+const CHAR_NAMES: Record<keyof StartingChars, string> = {
+    brawn: 'Brawn', agility: 'Agility', intellect: 'Intellect', cunning: 'Cunning', willpower: 'Willpower', presence: 'Presence',
+};
+
 type SortKey = 'name' | 'experience' | keyof StartingChars;
 
 interface PendingChange {
     change: SpeciesChange;
     before: Character;
     plan: Extract<SpeciesChangeResult, { ok: true }>;
+}
+
+interface Names {
+    skill: (key: string) => string;
+    talent: (key: string) => Talent | undefined;
 }
 
 export default function SpeciesPage() {
@@ -46,7 +55,10 @@ export default function SpeciesPage() {
 
     const [sortKey, setSortKey] = useState<SortKey>('name');
     const [sortAsc, setSortAsc] = useState(true);
+    const [filter, setFilter] = useState('');
     const [selectedKey, setSelectedKey] = useState<string | null>(null);
+    /** The sub-species a player is looking at for a species they haven't chosen; selecting the species takes it. */
+    const [previewSub, setPreviewSub] = useState<Record<string, string>>({});
     const [pending, setPending] = useState<PendingChange | null>(null);
     const [error, setError] = useState<string | null>(null);
     const character = useCharacterStore(state => state.character);
@@ -65,7 +77,10 @@ export default function SpeciesPage() {
         species, skills: skillsData.data, careers: careersData.data, specializations: specializationsData.data,
     };
     const selectedSpecies = species.find(item => item.key === selectedKey) ?? null;
-    const isCurrent = selectedSpecies?.key === character.species;
+    const isCurrent = !!selectedSpecies && selectedSpecies.key === character.species;
+    const shownSubKey = (item: Species) => item.key === character.species
+        ? getSubSpeciesKey(item, getSpeciesChoices(character))
+        : getSubSpeciesKey(item, { ...NO_SPECIES_CHOICES, subSpeciesKey: previewSub[item.key] });
 
     const request = (change: SpeciesChange) => {
         setError(null);
@@ -80,6 +95,11 @@ export default function SpeciesPage() {
         setPending(null);
         setError(result.ok ? null : result.message);
     };
+    const chooseSubSpecies = (key: string) => {
+        if (!selectedSpecies) return;
+        if (isCurrent) request({ type: 'sub-species', key });
+        else setPreviewSub(previous => ({ ...previous, [selectedSpecies.key]: key }));
+    };
 
     const sortBy = (key: SortKey) => {
         if (sortKey === key) {
@@ -90,7 +110,9 @@ export default function SpeciesPage() {
         }
     };
 
-    const sortedSpecies = [...species].sort((a, b) => {
+    const needle = filter.trim().toLowerCase();
+    const sortedSpecies = species.filter(item => !needle || item.name?.toLowerCase().includes(needle)
+        || item.subSpeciesList?.some(sub => sub.name?.toLowerCase().includes(needle))).sort((a, b) => {
         let aVal: string | number | undefined;
         let bVal: string | number | undefined;
 
@@ -114,15 +136,25 @@ export default function SpeciesPage() {
             : String(bVal).localeCompare(String(aVal));
     });
 
-    const skillName = (key: string) => definitions.skills.find(skill => skill.key === key)?.name ?? key;
-    const talentName = (key: string) => talentsData.data?.find(talent => talent.key === key)?.name ?? key;
+    const names: Names = {
+        skill: key => definitions.skills.find(skill => skill.key === key)?.name ?? key,
+        talent: key => talentsData.data?.find(talent => talent.key === key),
+    };
+    const selectLabel = (item: Species) => {
+        const sub = item.subSpeciesList?.find(entry => entry.key === shownSubKey(item));
+        return 'Select ' + item.name + (sub ? ` (${sub.name})` : '');
+    };
 
-    //TODO: Add a picture, a way to filter, and weapon and die modifiers.
     //TODO: Sort out global text and padding sizes instead of setting pixels
     return (
         <div className="z-20 p-5 w-full flex space-x-6">
             {/* Species Table */}
             <div className="sticky top-0 left-0 bg-white border rounded-lg shadow-md h-[calc(100vh-130px)] overflow-auto max-w-2xl">
+                <label className="block p-2 border-b">
+                    <span className="sr-only">Find a species</span>
+                    <input type="search" value={filter} onChange={event => setFilter(event.target.value)}
+                        placeholder="Find a species or sub-species" className="w-full border rounded px-2 py-1 text-sm" />
+                </label>
                 <table className="w-full table-fixed text-sm text-left border-collapse" aria-label="Species">
                     <thead className="table-header">
                         <tr>
@@ -134,7 +166,7 @@ export default function SpeciesPage() {
                             </th>
                             {CHAR_ORDER.map(([key, label]) => (
                                 <th key={key} className="table-cell-small w-[15px]">
-                                    <button onClick={() => sortBy(key)}>{label} {sortKey === key && (sortAsc ? '▲' : '▼')}</button>
+                                    <button title={CHAR_NAMES[key]} onClick={() => sortBy(key)}>{label} {sortKey === key && (sortAsc ? '▲' : '▼')}</button>
                                 </th>
                             ))}
                             <th className="table-cell-small w-[30px]"><span className="sr-only">Select</span></th>
@@ -147,7 +179,11 @@ export default function SpeciesPage() {
                                 className={`hover:bg-gray-50 transition-colors cursor-pointer ${selectedSpecies?.key === s.key ? 'bg-blue-50' : ''}`}
                                 onClick={() => setSelectedKey(s.key)}
                             >
-                                <td className="border-t px-4 py-2 w-[20%] font-medium">{s.name ?? 'Unnamed'}{s.key === character.species && ' (current)'}</td>
+                                <td className="border-t px-4 py-2 w-[20%] font-medium">
+                                    {s.name ?? 'Unnamed'}
+                                    {s.key === character.species && <span className="ml-2 text-xs font-normal text-blue-700">(yours)</span>}
+                                    {(s.subSpeciesList?.length ?? 0) > 0 && <span className="block text-xs font-normal text-gray-500">{s.subSpeciesList!.length} sub-species</span>}
+                                </td>
                                 <td className="border-t px-4 py-2 w-[20px]">{s.startingAttrs?.experience ?? '-'}</td>
                                 {CHAR_ORDER.map(([key]) => (
                                     <td key={key} className="border-t px-2 py-2 w-[15px]">
@@ -156,35 +192,37 @@ export default function SpeciesPage() {
                                 ))}
                                 <td className="border-t px-2 py-2 w-[30px]">
                                     {selectedSpecies?.key === s.key && s.key !== character.species && (
-                                        <button title="Select this species" aria-label={'Select ' + s.name}
-                                            onClick={event => { event.stopPropagation(); request({ type: 'species', key: s.key }); }}>
+                                        <button title={selectLabel(s)} aria-label={selectLabel(s)}
+                                            onClick={event => { event.stopPropagation(); request({ type: 'species', key: s.key, subSpeciesKey: shownSubKey(s) }); }}>
                                             <PlusSquare className="w-5 h-5 text-blue-600" />
                                         </button>
                                     )}
                                 </td>
                             </tr>
                         ))}
+                        {sortedSpecies.length === 0 && <tr><td colSpan={9} className="px-4 py-3 text-gray-500">No species match “{filter}”.</td></tr>}
                     </tbody>
                 </table>
             </div>
 
             {/* Selected Species Info Card */}
-            {selectedSpecies && (
-                <div className="card w-1/3 h-[calc(100vh-130px)] overflow-auto space-y-3">
-                    <h2 className="text-lg font-semibold">{selectedSpecies.name}</h2>
+            {selectedSpecies ? (
+                <div className="card flex-1 min-w-[22rem] max-w-3xl h-[calc(100vh-130px)] overflow-auto space-y-4">
+                    <SpeciesHeader species={selectedSpecies} isCurrent={isCurrent} />
                     {error && <p role="alert" className="text-destructive">{error}</p>}
-                    <SpeciesFeatures species={selectedSpecies} character={character} isCurrent={isCurrent}
-                        definitions={definitions} skillName={skillName} talentName={talentName} request={request} />
-                    <div>
-                        <strong>Description:</strong>
+                    <SpeciesFeatures species={selectedSpecies} subSpeciesKey={shownSubKey(selectedSpecies)} character={character} isCurrent={isCurrent}
+                        definitions={definitions} names={names} request={request} chooseSubSpecies={chooseSubSpecies} />
+                    <Section title="Background">
                         <FormattedDescription description={selectedSpecies.description} />
-                    </div>
-                    <p><strong>Sources:</strong></p>
-                    <ul>
-                        {selectedSpecies.sources?.map((source, index) => (
-                            <li key={index}>{source}</li>
-                        )) ?? <li>—</li>}
-                    </ul>
+                    </Section>
+                    {(selectedSpecies.sources?.length ?? 0) > 0 && <Section title="Sources">
+                        <ul className="text-sm">{selectedSpecies.sources!.map((source, index) => <li key={index}>{source}</li>)}</ul>
+                    </Section>}
+                </div>
+            ) : (
+                <div className="card flex-1 max-w-3xl h-fit text-gray-600">
+                    Pick a species in the table to see what it gets. Your species sets your starting characteristics, starting XP and
+                    any free skill ranks and abilities.
                 </div>
             )}
 
@@ -198,12 +236,12 @@ export default function SpeciesPage() {
                             Undo {item.ranks} bought {item.key} {item.ranks === 1 ? 'rank' : 'ranks'} and refund {item.xp} XP, because the species value changes.
                         </li>)}
                         {pending.plan.consequences.skillsRefunded.map(item => <li key={item.skillKey}>
-                            Undo {item.ranks} purchased {skillName(item.skillKey)} {item.ranks === 1 ? 'rank' : 'ranks'} and refund {item.xp} XP.
+                            Undo {item.ranks} purchased {names.skill(item.skillKey)} {item.ranks === 1 ? 'rank' : 'ranks'} and refund {item.xp} XP.
                         </li>)}
                         {pending.plan.consequences.freeRanksRemoved.map(item => <li key={item.source + item.skillKey}>
-                            Remove the free {item.source === 'career' ? 'career' : 'starting-specialization'} rank in {skillName(item.skillKey)}, which would go above rank 2.
+                            Remove the free {item.source === 'career' ? 'career' : 'starting-specialization'} rank in {names.skill(item.skillKey)}, which would go above rank 2.
                         </li>)}
-                        {pending.plan.consequences.speciesSkillsRemoved.map(key => <li key={'species' + key}>Remove the free species rank in {skillName(key)}.</li>)}
+                        {pending.plan.consequences.speciesSkillsRemoved.map(key => <li key={'species' + key}>Remove the free species rank in {names.skill(key)}.</li>)}
                     </ul>
                     <p>Total XP refund: {-pending.plan.xpChange}.</p>
                     <div className="flex justify-end gap-4">
@@ -216,77 +254,261 @@ export default function SpeciesPage() {
     );
 }
 
+function Section({ title, children }: { title: string; children: ReactNode }) {
+    return <section aria-label={title} className="space-y-2">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-500 border-b pb-1">{title}</h3>
+        {children}
+    </section>;
+}
+
+/** Name, picture and whether this is the character's species, or how to choose it. */
+function SpeciesHeader({ species, isCurrent }: { species: Species; isCurrent: boolean }) {
+    const [failedKey, setFailedKey] = useState<string | null>(null);
+    return <header className="flex gap-4 items-start">
+        {failedKey !== species.key && <img src={`${SPECIES_API_KEY}/${encodeURIComponent(species.key)}/image`} alt={species.name}
+            className="w-32 h-32 object-contain rounded border bg-gray-50 shrink-0" onError={() => setFailedKey(species.key)} />}
+        <div className="space-y-1">
+            <h2 className="text-lg font-semibold">{species.name}</h2>
+            {isCurrent
+                ? <p className="text-sm text-blue-700 font-medium">Your species. The choices below apply to your character.</p>
+                : <p className="text-sm text-gray-600">
+                    You are looking at this species. Choose it with the <PlusSquare aria-hidden className="inline w-4 h-4 text-blue-600" /> button
+                    in its table row; you make its choices afterwards.
+                </p>}
+        </div>
+    </header>;
+}
+
 interface FeatureProps {
     species: Species;
+    subSpeciesKey: string | undefined;
     character: Character;
     isCurrent: boolean;
     definitions: SpeciesDefinitions;
-    skillName: (key: string) => string;
-    talentName: (key: string) => string;
+    names: Names;
     request: (change: SpeciesChange) => void;
+    chooseSubSpecies: (key: string) => void;
 }
 
-/** What the species grants, and for the character's own species, the choices it offers. */
-function SpeciesFeatures({ species, character, isCurrent, definitions, skillName, talentName, request }: FeatureProps) {
-    const choices = isCurrent ? getSpeciesChoices(character) : { options: [], nonCareerSkills: [], optionSkills: [] };
-    const complete = completeSpecies(species, choices.subSpeciesKey);
-    const subKey = getSubSpeciesKey(species, choices);
-    const fixed = getSpeciesSkillGrants(complete, { ...choices, nonCareerSkills: [], optionSkills: [] }, definitions.skills).ranks;
+/**
+ * Everything the species gives, for any species a player looks at. Only the character's own species has working
+ * choices; for another species the choices are described, so the player knows what they will get to pick.
+ */
+function SpeciesFeatures({ species, subSpeciesKey, character, isCurrent, definitions, names, request, chooseSubSpecies }: FeatureProps) {
+    const choices: SpeciesChoices = isCurrent ? getSpeciesChoices(character) : { ...NO_SPECIES_CHOICES, subSpeciesKey };
+    const complete = completeSpecies(species, subSpeciesKey);
+    const fixedGrants = getSpeciesSkillGrants(complete, { ...choices, nonCareerSkills: [], optionSkills: [] }, definitions.skills);
     const talents = getSpeciesTalents(complete, choices);
     const training = getSpeciesSkillTraining(complete, choices);
+    const attrs = complete.startingAttrs;
+    const brawn = complete.startingChars?.brawn ?? 0;
+    const willpower = complete.startingChars?.willpower ?? 0;
+    const multiChoices = (complete.optionChoices ?? []).filter(choice => (choice.options?.length ?? 0) > 1);
+    const abilities = getSelectedOptions(complete, choices).filter(({ choice }) => (choice.options?.length ?? 0) <= 1);
+    const hasSkillFeatures = fixedGrants.ranks.size > 0 || fixedGrants.careerKeys.size > 0
+        || training.career + training.specialization + training.nonCareer > 0 || training.skillType.length > 0;
+
+    return <div aria-label="Species features" role="region" className="space-y-4">
+        <Section title="Starting values">
+            <dl className="grid grid-cols-6 gap-2 text-center" aria-label="Starting characteristics">
+                {CHAR_ORDER.map(([key]) => <div key={key} className="border rounded py-1">
+                    <dt className="text-xs text-gray-500">{CHAR_NAMES[key]}</dt>
+                    <dd className="text-lg font-semibold">{complete.startingChars?.[key] ?? '—'}</dd>
+                </div>)}
+            </dl>
+            <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
+                <dt className="font-medium">Starting XP</dt>
+                <dd>{getSpeciesExperience(complete, choices)}</dd>
+                <dt className="font-medium">Wound threshold</dt>
+                <dd>{attrs?.woundThreshold ?? 0} + Brawn ({(attrs?.woundThreshold ?? 0) + brawn} at Brawn {brawn})</dd>
+                <dt className="font-medium">Strain threshold</dt>
+                <dd>{attrs?.strainThreshold ?? 0} + Willpower ({(attrs?.strainThreshold ?? 0) + willpower} at Willpower {willpower})</dd>
+                {!!attrs?.soakValue && <><dt className="font-medium">Soak</dt><dd>+{attrs.soakValue}</dd></>}
+                {!!attrs?.defenseMelee && <><dt className="font-medium">Melee defense</dt><dd>{attrs.defenseMelee}</dd></>}
+                {!!attrs?.defenseRanged && <><dt className="font-medium">Ranged defense</dt><dd>{attrs.defenseRanged}</dd></>}
+                {!!attrs?.forceRating && <><dt className="font-medium">Force rating</dt><dd>{attrs.forceRating}</dd></>}
+                {!!attrs?.encumbranceBonus && <><dt className="font-medium">Encumbrance threshold</dt><dd>+{attrs.encumbranceBonus}</dd></>}
+                {!!complete.cyberneticsAdjust && <><dt className="font-medium">Cybernetics cap</dt><dd>{complete.cyberneticsAdjust > 0 ? '+' : ''}{complete.cyberneticsAdjust}</dd></>}
+            </dl>
+            {complete.noForceAbilities && <p className="text-sm">Cannot become Force-sensitive.</p>}
+        </Section>
+
+        {(species.subSpeciesList?.length ?? 0) > 0 && <Section title="Sub-species">
+            <p className="text-sm text-gray-600">
+                {isCurrent ? 'Your character is one of these. Changing it updates the values on this page.'
+                    : 'A character of this species is one of these. Pick one to see what it gets; the select button takes the one you pick.'}
+            </p>
+            <fieldset className="space-y-2">
+                <legend className="sr-only">Sub-species</legend>
+                {species.subSpeciesList!.map(sub => <label key={sub.key}
+                    className={`flex gap-3 border rounded p-3 cursor-pointer ${sub.key === subSpeciesKey ? 'border-blue-500 bg-blue-50' : ''}`}>
+                    <input type="radio" name={'sub-' + species.key} className="mt-1" checked={sub.key === subSpeciesKey}
+                        aria-label={sub.name} onChange={() => sub.key && chooseSubSpecies(sub.key)} />
+                    <span className="space-y-1">
+                        <span className="block font-medium">{sub.name}</span>
+                        <SubSpeciesSummary sub={sub} names={names} />
+                        {sub.description && <span className="block text-sm text-gray-700"><FormattedDescription description={sub.description} /></span>}
+                    </span>
+                </label>)}
+            </fieldset>
+        </Section>}
+
+        <Section title="Skills">
+            {!hasSkillFeatures && multiChoices.length === 0 && <p className="text-sm text-gray-600">No free skill ranks from the species.</p>}
+            {fixedGrants.ranks.size > 0 && <p className="text-sm"><strong>Free ranks:</strong> {[...fixedGrants.ranks]
+                .map(([key, ranks]) => `${names.skill(key)} ${ranks}`).join(', ')}</p>}
+            {fixedGrants.careerKeys.size > 0 && <p className="text-sm"><strong>Career skills:</strong> {[...fixedGrants.careerKeys]
+                .map(names.skill).join(', ')} {fixedGrants.careerKeys.size === 1 ? 'counts as a career skill' : 'count as career skills'} for you.</p>}
+            <SkillPicks species={complete} choices={choices} character={character} isCurrent={isCurrent} definitions={definitions} request={request} />
+            {hasSkillFeatures && <p className="text-xs text-gray-500">
+                Free ranks from your species, career and specialization together can't take a skill above rank 2.
+            </p>}
+        </Section>
+
+        {multiChoices.length > 0 && <Section title="Choices">
+            {!isCurrent && <p className="text-sm text-gray-600">You choose one of each after selecting the species.</p>}
+            {multiChoices.map(choice => <OptionChoiceView key={choice.key} choice={choice} choices={choices} isCurrent={isCurrent} request={request} />)}
+        </Section>}
+
+        {talents.length > 0 && <Section title="Talents">
+            {talents.map(({ key, ranks }) => {
+                const talent = names.talent(key);
+                return <details key={key} className="text-sm">
+                    <summary className="cursor-pointer font-medium">{talent?.name ?? key}{ranks > 1 ? ` (${ranks} ranks)` : ''}</summary>
+                    {talent?.description && <div className="pl-4 pt-1"><FormattedDescription description={talent.description} /></div>}
+                </details>;
+            })}
+        </Section>}
+
+        {(complete.weaponModifiers?.length ?? 0) > 0 && <Section title="Natural weapons">
+            <ul className="text-sm list-disc pl-5">{complete.weaponModifiers!.map((weapon, index) => <li key={index}>{describeWeapon(weapon, names)}</li>)}</ul>
+        </Section>}
+
+        {abilities.length > 0 && <Section title="Abilities">
+            {abilities.map(({ choice, option }) => <div key={choice.key} className="text-sm">
+                <strong>{option.name}</strong>
+                {option.description && <FormattedDescription description={option.description} />}
+            </div>)}
+        </Section>}
+    </div>;
+}
+
+/** What a sub-species changes, in one line. */
+function SubSpeciesSummary({ sub, names }: { sub: SubSpecies; names: Names }) {
+    const parts: string[] = [];
+    for (const [key] of CHAR_ORDER) {
+        const value = sub.startingChars?.[key];
+        if (value !== undefined && value !== null) parts.push(`${CHAR_NAMES[key]} ${value}`);
+    }
+    if (sub.startingAttrs?.woundThreshold) parts.push(`wound threshold ${sub.startingAttrs.woundThreshold} + Brawn`);
+    if (sub.startingAttrs?.strainThreshold) parts.push(`strain threshold ${sub.startingAttrs.strainThreshold} + Willpower`);
+    if (sub.startingAttrs?.experience) parts.push(`${sub.startingAttrs.experience} starting XP`);
+    for (const modifier of sub.skillModifiers ?? []) {
+        if (!modifier.key) continue;
+        const ranks = (modifier.rankStart ?? 0) + (modifier.rankAdd ?? 0);
+        if (ranks > 0) parts.push(`${names.skill(modifier.key)} ${ranks}`);
+        if (modifier.isCareer) parts.push(`${names.skill(modifier.key)} as a career skill`);
+    }
+    for (const modifier of sub.talentModifiers ?? []) if (modifier.key) parts.push(names.talent(modifier.key)?.name ?? modifier.key);
+    for (const choice of sub.optionChoices ?? []) {
+        const options = choice.options ?? [];
+        parts.push(options.length > 1 ? `choice of ${options.map(option => option.name).join(' or ')}` : options[0]?.name ?? choice.name ?? '');
+    }
+    if ((sub.weaponModifiers?.length ?? 0) > 0) parts.push('natural weapon');
+    const text = parts.filter(Boolean).join(' · ');
+    return text ? <span className="block text-sm">{text}</span> : null;
+}
+
+function OptionChoiceView({ choice, choices, isCurrent, request }: {
+    choice: OptionChoice; choices: SpeciesChoices; isCurrent: boolean; request: (change: SpeciesChange) => void;
+}) {
+    const options = choice.options ?? [];
+    const selected = choices.options.find(item => item.choiceKey === choice.key)?.optionKey ?? options[0]?.key;
+    return <fieldset className="space-y-2 text-sm">
+        <legend className="font-medium">{choice.name}: {isCurrent ? 'choose one' : `one of ${options.length}`}</legend>
+        {options.map(option => {
+            const extra = option.experience ? ` (${option.experience > 0 ? '+' : ''}${option.experience} starting XP)` : '';
+            const body = <span>
+                <span className="font-medium">{option.name}{extra}</span>
+                {option.description && <FormattedDescription description={option.description} />}
+            </span>;
+            return isCurrent
+                ? <label key={option.key} className="flex gap-2 items-start cursor-pointer">
+                    <input type="radio" name={choice.key} className="mt-1" checked={option.key === selected} aria-label={option.name}
+                        onChange={() => request({ type: 'option', choiceKey: choice.key!, optionKey: option.key! })} />
+                    {body}
+                </label>
+                : <div key={option.key} className="pl-4 border-l-2">{body}</div>;
+        })}
+    </fieldset>;
+}
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+/** Free skill picks: described for any species, and chosen here for the character's own. */
+function SkillPicks({ species, choices, character, isCurrent, definitions, request }: {
+    species: Species; choices: SpeciesChoices; character: Character; isCurrent: boolean; definitions: SpeciesDefinitions;
+    request: (change: SpeciesChange) => void;
+}) {
+    const training = getSpeciesSkillTraining(species, choices);
+    const typeTotal = training.skillType.reduce((sum, pool) => sum + pool.count, 0);
+    const typeNames = training.skillType.map(pool => pool.type === 'all' ? 'any skill' : `the ${pool.type} skills`).join(' or ');
     const careerKeys = isCurrent ? resolveCareerSkillKeys(character, definitions) : null;
 
     const pickList = (pool: 'non-career' | 'skill-type', picked: string[], allowed: number, eligible: Skill[]) => <fieldset className="space-y-1">
         <legend className="font-medium">{pool === 'non-career' ? 'Free ranks in non-career skills' : 'Free skill ranks'}: {picked.length} of {allowed} chosen</legend>
-        {eligible.map(skill => {
-            const checked = picked.includes(skill.key);
-            const plan = planSpeciesChange(character, { type: 'skill', pool, skillKey: skill.key, selected: !checked }, definitions);
-            return <label key={skill.key} className="flex items-center gap-2" title={plan.ok ? undefined : plan.message}>
-                <input type="checkbox" checked={checked} disabled={!plan.ok}
-                    onChange={() => request({ type: 'skill', pool, skillKey: skill.key, selected: !checked })} />
-                {skill.name}
-            </label>;
-        })}
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1">
+            {eligible.map(skill => {
+                const checked = picked.includes(skill.key);
+                const plan = planSpeciesChange(character, { type: 'skill', pool, skillKey: skill.key, selected: !checked }, definitions);
+                return <label key={skill.key} className="flex items-center gap-2" title={plan.ok ? undefined : plan.message}>
+                    <input type="checkbox" checked={checked} disabled={!plan.ok}
+                        onChange={() => request({ type: 'skill', pool, skillKey: skill.key, selected: !checked })} />
+                    {skill.name}
+                </label>;
+            })}
+        </div>
     </fieldset>;
 
-    return <section aria-label="Species features" className="space-y-3">
-        <p><strong>Starting experience:</strong> {complete.startingAttrs?.experience ?? '-'}</p>
-        <p><strong>Wound threshold:</strong> {complete.startingAttrs?.woundThreshold ?? '-'} + Brawn; <strong>strain threshold:</strong> {complete.startingAttrs?.strainThreshold ?? '-'} + Willpower</p>
-        <p>{CHAR_ORDER.map(([key, label]) => `${label} ${complete.startingChars?.[key] ?? '—'}`).join(' · ')}</p>
-        {(species.subSpeciesList?.length ?? 0) > 0 && (isCurrent
-            ? <label className="flex flex-col">
-                <span className="font-medium">Sub-species</span>
-                <select value={subKey} onChange={event => request({ type: 'sub-species', key: event.target.value })}>
-                    {species.subSpeciesList!.map(sub => <option key={sub.key} value={sub.key}>{sub.name}</option>)}
-                </select>
-            </label>
-            : <p><strong>Sub-species:</strong> {species.subSpeciesList!.map(sub => sub.name).join(', ')}. Select the species to choose one.</p>)}
-        {fixed.size > 0 && <div>
-            <strong>Free skill ranks:</strong>
-            <ul>{[...fixed].map(([key, ranks]) => <li key={key}>{skillName(key)} {ranks}</li>)}</ul>
-        </div>}
-        {talents.length > 0 && <div>
-            <strong>Talents:</strong>
-            <ul>{talents.map(talent => <li key={talent.key}>{talentName(talent.key)}{talent.ranks > 1 ? ` (${talent.ranks} ranks)` : ''}</li>)}</ul>
-        </div>}
-        {getSelectedOptions(complete, choices).map(({ choice, option }) => (choice.options?.length ?? 0) > 1
-            ? <fieldset key={choice.key}>
-                <legend className="font-medium">{choice.name}</legend>
-                {choice.options!.map(item => <label key={item.key} className="flex items-center gap-2">
-                    <input type="radio" name={choice.key} checked={item.key === option.key} disabled={!isCurrent}
-                        onChange={() => request({ type: 'option', choiceKey: choice.key!, optionKey: item.key! })} />
-                    {item.name}
-                </label>)}
-            </fieldset>
-            : <div key={choice.key}><strong>{option.name}</strong>{option.description && <FormattedDescription description={option.description} />}</div>)}
-        {isCurrent && training.career + training.specialization > 0 && <p>
-            The species adds {training.career} free career skill {training.career === 1 ? 'pick' : 'picks'} and {training.specialization} free
-            specialization skill {training.specialization === 1 ? 'pick' : 'picks'}. Choose them on the Careers and Specializations pages.
-        </p>}
-        {isCurrent && training.nonCareer > 0 && careerKeys?.ok && pickList('non-career', choices.nonCareerSkills, training.nonCareer,
-            definitions.skills.filter(skill => !careerKeys.keys.has(skill.key) || choices.nonCareerSkills.includes(skill.key)))}
-        {isCurrent && training.skillType.length > 0 && pickList('skill-type', choices.optionSkills,
-            training.skillType.reduce((sum, pool) => sum + pool.count, 0),
-            definitions.skills.filter(skill => training.skillType.some(pool => skillMatchesType(skill, pool.type))))}
-    </section>;
+    const extra = [
+        training.career > 0 && `${plural(training.career, 'more free career skill rank')} (choose on the Careers page)`,
+        training.specialization > 0 && `${plural(training.specialization, 'more free specialization skill rank')} (choose on the Specializations page)`,
+    ].filter(Boolean);
+
+    return <div className="space-y-3 text-sm">
+        {extra.length > 0 && <p><strong>Extra picks:</strong> {extra.join(' and ')}.</p>}
+        {training.nonCareer > 0 && (!isCurrent
+            ? <p><strong>Free picks:</strong> one rank each in {plural(training.nonCareer, 'skill')} that {training.nonCareer === 1 ? "isn't a career skill" : "aren't career skills"} for
+                your career and specializations. You choose after selecting the species.</p>
+            : !character.career
+                ? <p><strong>Free picks:</strong> one rank each in {plural(training.nonCareer, 'non-career skill')}. Choose a career first: which skills
+                    are non-career depends on it.</p>
+                : careerKeys?.ok && pickList('non-career', choices.nonCareerSkills, training.nonCareer,
+                    definitions.skills.filter(skill => !careerKeys.keys.has(skill.key) || choices.nonCareerSkills.includes(skill.key))))}
+        {typeTotal > 0 && (!isCurrent
+            ? <p><strong>Free picks:</strong> one rank each in {plural(typeTotal, 'skill')} from {typeNames}. You choose after selecting the species.</p>
+            : pickList('skill-type', choices.optionSkills, typeTotal,
+                definitions.skills.filter(skill => training.skillType.some(pool => skillMatchesType(skill, pool.type)))))}
+    </div>;
+}
+
+const QUALITY_NAMES: Record<string, string> = {
+    STUNDAMAGE: 'Stun Damage', SLOWFIRING: 'Slow-Firing',
+};
+
+function describeWeapon(weapon: WeaponModifier, names: Names): string {
+    const details: string[] = [];
+    if (weapon.damage) details.push(`damage ${weapon.damage}`);
+    if (weapon.damageAdd) details.push(`+${weapon.damageAdd} damage`);
+    if (weapon.crit) details.push(`Critical ${weapon.crit}`);
+    const range = (weapon.rangeValue ?? '').replace(/^wr/, '');
+    if (range && range !== 'NoRange') details.push(`${range} range`);
+    for (const quality of weapon.qualities ?? []) {
+        if (!quality.key) continue;
+        const name = QUALITY_NAMES[quality.key] ?? quality.key.charAt(0) + quality.key.slice(1).toLowerCase();
+        details.push(quality.count ? `${name} ${quality.count}` : name);
+    }
+    const list = details.join(', ');
+    if (weapon.unarmedName) return `${weapon.unarmedName} (${names.skill(weapon.skillKey || weapon.allSkillKey || '')}): ${list}`;
+    return `${names.skill(weapon.allSkillKey || weapon.skillKey || '')} attacks: ${list}`;
 }

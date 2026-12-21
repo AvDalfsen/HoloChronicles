@@ -73,14 +73,36 @@ describe('species page', () => {
         expect(screen.getByRole('group', { name: /1 of 2 chosen/ })).toBeInTheDocument();
     });
 
-    it('lists sub-species before selection and lets the current species switch between them', () => {
+    it('previews each sub-species before selection and selects the one previewed', () => {
         render(<SpeciesPage />);
         fireEvent.click(screen.getByText('Aqualish'));
-        expect(screen.getByRole('region', { name: 'Species features' })).toHaveTextContent('Sub-species: Aquala, Ualaq. Select the species to choose one.');
-        fireEvent.click(screen.getByRole('button', { name: 'Select Aqualish' }));
-        fireEvent.change(screen.getByLabelText('Sub-species'), { target: { value: 'SUB2' } });
+        const subSpecies = screen.getByRole('region', { name: 'Sub-species' });
+        expect(subSpecies).toHaveTextContent('AqualaAthletics 1');
+        expect(subSpecies).toHaveTextContent('UalaqBrawn 3');
+        fireEvent.click(within(subSpecies).getByLabelText('Ualaq'));
+        expect(useCharacterStore.getState().character.species).not.toBe('AQUA');
+        fireEvent.click(screen.getByRole('button', { name: 'Select Aqualish (Ualaq)' }));
         const character = useCharacterStore.getState().character;
         expect(character.speciesChoices?.subSpeciesKey).toBe('SUB2');
         expect(character.characteristics.brawn.species).toBe(3);
+        fireEvent.click(within(screen.getByRole('region', { name: 'Sub-species' })).getByLabelText('Aquala'));
+        expect(useCharacterStore.getState().character.speciesChoices?.subSpeciesKey).toBe('SUB1');
+    });
+
+    it('describes the free picks of a species the character does not have, without checkboxes', () => {
+        render(<SpeciesPage />);
+        fireEvent.click(screen.getByText('Bothan'));
+        fireEvent.click(screen.getByRole('button', { name: 'Select Bothan' }));
+        fireEvent.click(screen.getByText('Human'));
+        const skills = screen.getByRole('region', { name: 'Skills' });
+        expect(skills).toHaveTextContent("one rank each in 2 skills that aren't career skills");
+        expect(within(skills).queryAllByRole('checkbox')).toHaveLength(0);
+    });
+
+    it('asks for a career before non-career picks', () => {
+        useCharacterStore.getState().updateCharacter({ career: '', specializations: [] });
+        render(<SpeciesPage />);
+        expect(screen.getByRole('region', { name: 'Skills' })).toHaveTextContent('Choose a career first');
+        expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
     });
 });
