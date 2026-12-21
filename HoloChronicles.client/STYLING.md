@@ -42,6 +42,8 @@ Repeated pieces have a class name in `@layer components`, so restyling one of th
 - Tables and lists: `data-table`, `table-header`, `table-group-row`, `table-cell`, `table-cell-small`, `table-row`,
   `table-row-selected`, `list-row`
 - Text and forms: `hint`, `error-text`, `link`, `input`
+- Info buttons (optional background, shown on hover): `info-toggle`, `info-popover`; use `InfoToggle` or `Section`'s
+  `help` in `components/character/detailCard.tsx`
 - Buttons: always the `<Button>` component, e.g. `<Button variant="outline" size="sm">`. Its variants (`default`,
   `outline`, `secondary`, `destructive`, `ghost`, `link`, `onPrimary`) and sizes (`default`, `sm`, `lg`, `icon`,
   `inline`) map to `btn-primary`, `btn-outline`, … and `btn-md`, `btn-sm`, … in `index.css`. Bare icon buttons in table

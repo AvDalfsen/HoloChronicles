@@ -51,3 +51,19 @@ export function compareBooks(a: string, b: string): number {
     const rank = (book: string) => /core rulebook/i.test(book) ? 0 : /beginner game|game master's kit/i.test(book) ? 1 : 2;
     return BOOK_LINES.indexOf(bookLine(a)) - BOOK_LINES.indexOf(bookLine(b)) || rank(a) - rank(b) || a.localeCompare(b);
 }
+
+/** "Edge of the Empire Core Rulebook - p. 49" is filed under its book. */
+export function sourceBook(source: string): string {
+    return source.replace(/\s*-\s*p\.?\s*\d+.*$/i, '').trim();
+}
+
+const MINOR_WORDS = new Set(['of', 'the', 'and', 'a', 'an', 'in', 'on', 'to', 'for', 'by']);
+
+/**
+ * A book's short name, the way players abbreviate them: the core rulebooks are EotE, AoR and FaD; other books take
+ * the first letter of each word, lowercase for small words (Collapse of the Republic is CotR).
+ */
+export function bookAbbreviation(book: string): string {
+    const words = book.replace(/\s+Core Rulebook$/i, '').split(/[\s-]+/).filter(Boolean);
+    return words.map(word => MINOR_WORDS.has(word.toLowerCase()) ? word[0].toLowerCase() : word[0].toUpperCase()).join('');
+}

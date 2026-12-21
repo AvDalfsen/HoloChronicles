@@ -2,28 +2,12 @@ import type { Option, Species, StartingChars } from '@/types/species';
 import type { Skill } from '@/types/skill';
 import { completeSpecies } from '@/domain/character/species';
 import { includeAll, optionsFrom, type FilterGroup, type FilterState } from '@/lib/filters';
-import { bookLine, compareBooks } from '@/lib/sourceBooks';
+import { bookAbbreviation, bookLine, compareBooks, sourceBook } from '@/lib/sourceBooks';
 
 const CHARACTERISTICS: [keyof StartingChars, string][] = [
     ['brawn', 'Brawn'], ['agility', 'Agility'], ['intellect', 'Intellect'],
     ['cunning', 'Cunning'], ['willpower', 'Willpower'], ['presence', 'Presence'],
 ];
-
-/** "Edge of the Empire Core Rulebook - p. 49" is filed under its book. */
-export function sourceBook(source: string): string {
-    return source.replace(/\s*-\s*p\.?\s*\d+.*$/i, '').trim();
-}
-
-const MINOR_WORDS = new Set(['of', 'the', 'and', 'a', 'an', 'in', 'on', 'to', 'for', 'by']);
-
-/**
- * A book's short name, the way players abbreviate them: the core rulebooks are EotE, AoR and FaD; other books take
- * the first letter of each word, lowercase for small words (Collapse of the Republic is CotR).
- */
-export function bookAbbreviation(book: string): string {
-    const words = book.replace(/\s+Core Rulebook$/i, '').split(/[\s-]+/).filter(Boolean);
-    return words.map(word => MINOR_WORDS.has(word.toLowerCase()) ? word[0].toLowerCase() : word[0].toUpperCase()).join('');
-}
 
 /** The species itself, or each of its sub-species applied: filters match a species when any version matches. */
 function versions(species: Species): Species[] {

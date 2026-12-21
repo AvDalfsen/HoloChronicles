@@ -1,18 +1,38 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Career } from '@/types/career';
+import type { Character } from '@/types/character';
 import type { Skill } from '@/types/skill';
 import type { Specialization } from '@/types/specialization';
+import type { Species } from '@/types/species';
 import { useCharacterStore } from '@/stores/characterStore';
 import { PlusSquare } from 'lucide-react';
 import { FormattedDescription } from '@/lib/descriptionFormatter';
+import { bookAbbreviation, bookLine, BOOK_LINES, sourceBook } from '@/lib/sourceBooks';
 import { CharacterChoiceFeedback } from '@/components/character/choiceConfirmation';
-import { useCharacterChoiceAction } from '@/features/character/useCharacterChoiceAction';
+import { Comparison, InfoToggle, Section, signed, StatStrip, type Change } from '@/components/character/detailCard';
+import { useCharacterChoiceAction, type CharacterChoiceAction } from '@/features/character/useCharacterChoiceAction';
 import { getFreeSkillAllowance, planCharacterChoice } from '@/domain/character/careerChoices';
+import { completeSpecies, getCharacterSpecies, getSpeciesChoices, getSubSpeciesKey } from '@/domain/character/species';
+import { getStartingSpecializationKey } from '@/domain/character/specializationSelections';
 import {
     useCachedData, CAREERS_API_KEY, CAREERS_CACHE_KEY, SKILLS_API_KEY, SKILLS_CACHE_KEY,
     SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY, SPECIES_API_KEY, SPECIES_CACHE_KEY,
 } from '@/pages/utils/fetcher';
-import type { Species } from '@/types/species';
+
+const CHARACTERISTIC_SHORT: Record<string, string> = { BR: 'Br', AG: 'Ag', INT: 'Int', CUN: 'Cun', WIL: 'Wil', PR: 'Pr' };
+
+const freeRanksOf = (career: Career) => career.freeRanks ?? 4;
+const forceRatingOf = (career: Career) => career.attributes?.forceRating ?? career.forceRating ?? 0;
+const lineOf = (career: Career) => bookLine(sourceBook(career.sources?.[0] ?? ''));
+const abbreviations = (sources: readonly string[] | undefined) =>
+    [...new Set((sources ?? []).map(source => bookAbbreviation(sourceBook(source))))].join(', ');
+
+interface Definitions {
+    careers: Career[];
+    skills: Skill[];
+    specializations: Specialization[];
+    species: Species[];
+}
 
 export default function Careers() {
     const character = useCharacterStore(state => state.character);
@@ -21,71 +41,198 @@ export default function Careers() {
     const skills = useCachedData<Skill[]>(SKILLS_API_KEY, SKILLS_CACHE_KEY);
     const specializations = useCachedData<Specialization[]>(SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY);
     const species = useCachedData<Species[]>(SPECIES_API_KEY, SPECIES_CACHE_KEY);
-    const definitions = { careers: careers.data ?? [], skills: skills.data ?? [], specializations: specializations.data ?? [], species: species.data ?? [] };
+    const definitions: Definitions = { careers: careers.data ?? [], skills: skills.data ?? [], specializations: specializations.data ?? [], species: species.data ?? [] };
     const action = useCharacterChoiceAction(definitions);
 
+    // Each career is read from the top; keeping the previous career's scroll position helps no one.
+    const cardRef = useRef<HTMLDivElement>(null);
+    const shownKey = selectedKey ?? character.career;
+    useEffect(() => {
+        if (cardRef.current) cardRef.current.scrollTop = 0;
+    }, [shownKey]);
+
     if (careers.loading || skills.loading || specializations.loading || species.loading) return <p>Loading…</p>;
-    if (careers.error || skills.error || specializations.error) return <p role="alert">{careers.error || skills.error || specializations.error}</p>;
-    if (!careers.data || !skills.data || !specializations.data) return <p role="alert">Data missing.</p>;
+    if (careers.error || skills.error || specializations.error) return <p role="alert" className="error-text">{careers.error || skills.error || specializations.error}</p>;
+    if (!careers.data || !skills.data || !specializations.data) return <p role="alert" className="error-text">Data missing.</p>;
 
     const current = careers.data.find(career => career.key === character.career);
     const selected = careers.data.find(career => career.key === selectedKey) ?? current;
+    const isCurrent = !!selected && selected.key === character.career;
     const allowance = getFreeSkillAllowance(character, 'career', definitions);
-    const selection = selected ? planCharacterChoice(character, { type: 'career', key: selected.key }, definitions) : null;
+    const selection = selected && !isCurrent ? planCharacterChoice(character, { type: 'career', key: selected.key }, definitions) : null;
+    const groups = BOOK_LINES.map(line => ({
+        line,
+        careers: careers.data!.filter(career => lineOf(career) === line).sort((a, b) => a.name.localeCompare(b.name)),
+    })).filter(group => group.careers.length > 0);
 
     return (
-        <div className="page-split">
+        <div className="page-split justify-center">
             <CharacterChoiceFeedback action={action} />
-            <div className="panel sticky top-0 left-0 overflow-auto max-w-2xl">
-                <table className="data-table" aria-label="Careers">
-                    <thead className="table-header"><tr><th className="table-cell">Name</th><th className="table-cell">Free skills</th><th className="table-cell">Force rating</th><th className="table-cell">Source</th><th className="table-cell" /></tr></thead>
-                    <tbody>
-                        {[...careers.data].sort((a, b) => (a.sources?.[0] ?? '').localeCompare(b.sources?.[0] ?? '')).map(career => (
-                            <tr key={career.key} onClick={() => setSelectedKey(career.key)} className={`table-row ${selected?.key === career.key ? 'table-row-selected' : ''}`}>
-                                <td className="table-cell font-medium">{career.name}</td>
-                                <td className="table-cell">{career.key === character.career ? allowance.allowance : career.freeRanks ?? 4}</td>
-                                <td className="table-cell">{career.attributes?.forceRating ?? career.forceRating ?? '-'}</td>
-                                <td className="table-cell">{career.sources?.[0] ?? '-'}</td>
-                                <td className="table-cell">
-                                    {selected?.key === career.key && career.key !== character.career && (
-                                        <button className="icon-button" title="Select this career" aria-label={'Select ' + career.name}
-                                            disabled={!selection?.ok}
-                                            onClick={event => { event.stopPropagation(); action.request({ type: 'career', key: career.key }); }}>
-                                            <PlusSquare className="w-5 h-5" />
-                                        </button>
-                                    )}
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+            <div className="panel h-[calc(100vh-130px)] max-w-xl flex flex-col">
+                <div className="overflow-auto flex-1 min-h-0">
+                    <table className="data-table" aria-label="Careers">
+                        <thead className="table-header"><tr>
+                            <th className="table-cell w-[40%]">Name</th>
+                            <th className="table-cell-small" title="Career skills you get a free rank in">Free ranks</th>
+                            <th className="table-cell-small">Force rating</th>
+                            <th className="table-cell-small">Source</th>
+                            <th className="table-cell-small w-[40px]"><span className="sr-only">Select</span></th>
+                        </tr></thead>
+                        {groups.map(group => <tbody key={group.line}>
+                            <tr className="table-group-row"><td colSpan={5} className="px-4 py-1 text-xs font-semibold hint">{group.line}</td></tr>
+                            {group.careers.map(career => (
+                                <tr key={career.key} onClick={() => setSelectedKey(career.key)} className={`table-row ${selected?.key === career.key ? 'table-row-selected' : ''}`}>
+                                    <td className="table-cell font-medium">
+                                        {career.name}
+                                        {career.key === character.career && <span className="ml-2 text-xs font-normal text-primary">(yours)</span>}
+                                    </td>
+                                    <td className="table-cell-small">{career.key === character.career ? allowance.allowance : freeRanksOf(career)}</td>
+                                    <td className="table-cell-small">{forceRatingOf(career) || '—'}</td>
+                                    <td className="table-cell-small text-xs hint" title={career.sources?.join('; ')}>{abbreviations(career.sources)}</td>
+                                    <td className="table-cell-small">
+                                        {selected?.key === career.key && career.key !== character.career && (
+                                            <button className="icon-button" title={selection && !selection.ok ? selection.message : 'Select this career'}
+                                                aria-label={'Select ' + career.name} disabled={!selection?.ok}
+                                                onClick={event => { event.stopPropagation(); action.request({ type: 'career', key: career.key }); }}>
+                                                <PlusSquare className="w-5 h-5" />
+                                            </button>
+                                        )}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>)}
+                    </table>
+                </div>
                 {selection && !selection.ok && <p role="alert" className="error-text p-3">{selection.message}</p>}
             </div>
-            {selected && <>
-                <div className="card w-1/3 max-h-[calc(100vh-130px)] overflow-auto">
-                    <h2 className="card-title mb-4">{selected.name}</h2>
-                    <FormattedDescription description={selected.description} />
+            {selected ? (
+                <div ref={cardRef} aria-label="Career details" className="card flex-1 min-w-[22rem] max-w-3xl h-[calc(100vh-130px)] overflow-auto space-y-4">
+                    <header className="space-y-1">
+                        <h2 className="text-lg font-semibold">{selected.name}</h2>
+                        {isCurrent
+                            ? <p className="text-sm text-primary font-medium">Your career</p>
+                            : <div className="text-sm hint flex flex-wrap items-center gap-1.5">
+                                Not your career
+                                <InfoToggle topic="choosing a career">
+                                    Choose it with the <PlusSquare aria-hidden className="inline w-3.5 h-3.5 icon-button" /> button in its table row,
+                                    then pick its free skill ranks here.
+                                </InfoToggle>
+                            </div>}
+                    </header>
+                    <StatStrip label="Career at a glance" columns={4} tiles={[
+                        { label: 'Career skills', value: selected.careerSkills.length },
+                        { label: 'Free ranks', value: isCurrent ? allowance.allowance : freeRanksOf(selected) },
+                        { label: 'Force rating', value: forceRatingOf(selected) || '—' },
+                        { label: 'Specializations', value: selected.specializations.length },
+                    ]} />
+                    <ForceWarning career={selected} character={character} definitions={definitions} />
+                    {!isCurrent && current && <Comparison label="Compared with career" currentName={current.name}
+                        changes={careerChanges(selected, current, definitions.skills)} sameText="Same career skills, free ranks and Force rating." />}
+                    <CareerSkills career={selected} character={character} isCurrent={isCurrent} definitions={definitions} action={action} />
+                    <CareerSpecializations career={selected} character={character} definitions={definitions} />
+                    <Section title="Background">
+                        <FormattedDescription description={selected.description} />
+                    </Section>
+                    {(selected.sources?.length ?? 0) > 0 && <Section title="Sources">
+                        <ul className="text-sm">{selected.sources!.map((source, index) => <li key={index}>{source}</li>)}</ul>
+                    </Section>}
                 </div>
-                <div className="card w-1/3 max-h-[calc(100vh-130px)] overflow-auto">
-                    <h2 className="card-title mb-4">Career skills</h2>
-                    <ul>
-                        {selected.careerSkills.map(key => {
-                            const skill = definitions.skills.find(item => item.key === key);
-                            const checked = (character.skills.find(item => item.key === key)?.rank.careerRanks ?? 0) === 1;
-                            const choice = { type: 'free-skill' as const, source: 'career' as const, sourceKey: selected.key, skillKey: key, selected: !checked };
-                            const plan = planCharacterChoice(character, choice, definitions);
-                            return <li key={key} className="list-row">
-                                <span>{skill?.name ?? key}</span>
-                                {selected.key === character.career && <input type="checkbox"
-                                    aria-label={'Free career rank in ' + (skill?.name ?? key)}
-                                    checked={checked} disabled={!plan.ok} title={plan.ok ? undefined : plan.message}
-                                    onChange={() => action.request(choice)} />}
-                            </li>;
-                        })}
-                    </ul>
-                    {selected.key === character.career && <p className="mt-2 font-medium">Remaining free career skills: {allowance.remaining}</p>}
+            ) : (
+                <div className="card flex-1 max-w-3xl h-fit hint">
+                    Pick a career in the table to see what it offers. Your career decides which skills are cheaper for you to train,
+                    which of them you get a free rank in, and which specializations you can start with.
                 </div>
-            </>}
+            )}
         </div>
     );
+}
+
+/** What switching from the current career to this one changes. */
+function careerChanges(career: Career, current: Career, skills: readonly Skill[]): Change[] {
+    const name = (key: string) => skills.find(skill => skill.key === key)?.name ?? key;
+    const changes: Change[] = [];
+    const freeRanks = freeRanksOf(career) - freeRanksOf(current);
+    if (freeRanks) changes.push({ text: `${signed(freeRanks)} free ${Math.abs(freeRanks) === 1 ? 'rank' : 'ranks'}`, gain: freeRanks > 0 });
+    const force = forceRatingOf(career) - forceRatingOf(current);
+    if (force) changes.push({ text: `${signed(force)} Force rating`, gain: force > 0 });
+    for (const key of career.careerSkills) if (!current.careerSkills.includes(key)) changes.push({ text: `gains ${name(key)}`, gain: true });
+    for (const key of current.careerSkills) if (!career.careerSkills.includes(key)) changes.push({ text: `loses ${name(key)}`, gain: false });
+    return changes;
+}
+
+/** A Force career's rating does a character no good if their species can never become Force-sensitive. */
+function ForceWarning({ career, character, definitions }: { career: Career; character: Character; definitions: Definitions }) {
+    const species = getCharacterSpecies(character, definitions.species);
+    if (!species || !forceRatingOf(career)) return null;
+    const complete = completeSpecies(species, getSubSpeciesKey(species, getSpeciesChoices(character)));
+    if (!complete.noForceAbilities) return null;
+    return <p role="note" className="callout text-sm">
+        Your species ({complete.name}) cannot become Force-sensitive, so this career's Force rating and Force talents won't
+        work for you. Check with your GM before choosing it.
+    </p>;
+}
+
+function CareerSkills({ career, character, isCurrent, definitions, action }: {
+    career: Career; character: Character; isCurrent: boolean; definitions: Definitions; action: CharacterChoiceAction;
+}) {
+    const allowance = getFreeSkillAllowance(character, 'career', definitions);
+    const skills = career.careerSkills
+        .map(key => ({ key, skill: definitions.skills.find(item => item.key === key) }))
+        .sort((a, b) => (a.skill?.name ?? a.key).localeCompare(b.skill?.name ?? b.key));
+    return <Section title="Career skills" help={<>
+        <span>Career skills cost 5 XP per new rank (5 × the rank); other skills cost 5 XP more.</span>
+        <span>Free ranks from your species, career and specialization together can't take a skill above rank 2.</span>
+    </>}>
+        {isCurrent
+            ? <p className="text-sm">Pick {allowance.allowance} for a free rank.</p>
+            : <p className="text-sm hint">{freeRanksOf(career)} free ranks once chosen.</p>}
+        <ul className="grid grid-cols-2 gap-x-6 text-sm">
+            {skills.map(({ key, skill }) => {
+                const saved = character.skills.find(item => item.key === key);
+                const checked = (saved?.rank.careerRanks ?? 0) === 1;
+                const speciesRanks = saved?.rank.speciesRanks ?? 0;
+                const name = skill?.name ?? key;
+                const label = <span>
+                    {name} {skill?.charKey && <span className="text-xs hint">({CHARACTERISTIC_SHORT[skill.charKey] ?? skill.charKey})</span>}
+                    {speciesRanks > 0 && <span className="block text-xs hint">Rank {speciesRanks} from your species</span>}
+                </span>;
+                if (!isCurrent) return <li key={key} className="list-row px-0">{label}</li>;
+                const choice = { type: 'free-skill' as const, source: 'career' as const, sourceKey: career.key, skillKey: key, selected: !checked };
+                const plan = planCharacterChoice(character, choice, definitions);
+                return <li key={key} className="list-row px-0">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" aria-label={'Free career rank in ' + name}
+                            checked={checked} disabled={!plan.ok} title={plan.ok ? undefined : plan.message}
+                            onChange={() => action.request(choice)} />
+                        {label}
+                    </label>
+                </li>;
+            })}
+        </ul>
+        {isCurrent && <p className="font-medium">Remaining free career skills: {allowance.remaining}</p>}
+    </Section>;
+}
+
+/** The specializations a character of this career can start with, and the extra career skills each one brings. */
+function CareerSpecializations({ career, character, definitions }: { career: Career; character: Character; definitions: Definitions }) {
+    const startingKey = career.key === character.career ? getStartingSpecializationKey(character) : null;
+    const skillName = (key: string) => definitions.skills.find(skill => skill.key === key)?.name ?? key;
+    const specs = career.specializations
+        .map(key => definitions.specializations.find(spec => spec.key === key))
+        .filter((spec): spec is Specialization => !!spec)
+        .sort((a, b) => a.name.localeCompare(b.name));
+    if (specs.length === 0) return null;
+    return <Section title="Specializations" help={<span>
+        You choose your starting specialization on the Specializations page. Its skills become career skills too, and you get a free
+        rank in two of them. Specializations from other careers can be bought later, for more XP.
+    </span>}>
+        <ul className="space-y-2">
+            {specs.map(spec => <li key={spec.key} className="text-sm">
+                <span className="font-medium">{spec.name}</span>
+                {spec.key === startingKey && <span className="ml-2 text-xs text-primary">(your starting specialization)</span>}
+                {(spec.sources?.length ?? 0) > 0 && <span className="ml-2 text-xs hint" title={spec.sources!.join('; ')}>{abbreviations(spec.sources)}</span>}
+                <span className="block hint">{spec.careerSkills.map(skillName).join(', ')}</span>
+            </li>)}
+        </ul>
+    </Section>;
 }

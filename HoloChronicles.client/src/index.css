@@ -191,6 +191,9 @@
   .hint { @apply text-muted-foreground; }
   .error-text { @apply text-destructive-text; }
   .link { @apply text-primary underline; }
+  /* Optional background behind an info button (see InfoToggle and Section in detailCard.tsx) */
+  .info-toggle { @apply inline-flex items-center justify-center rounded-full text-muted-foreground hover:text-primary normal-case tracking-normal font-normal; }
+  .info-popover { @apply absolute left-0 top-full mt-1 z-30 w-80 bg-popover text-popover-foreground border rounded shadow-md p-2 text-xs leading-snug normal-case tracking-normal font-normal space-y-1 [&>*]:block; }
 
   /* Forms */
   .input { @apply px-3 py-2 rounded border border-border bg-background text-foreground text-sm; }

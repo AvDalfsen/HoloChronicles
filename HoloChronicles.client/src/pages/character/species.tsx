@@ -16,13 +16,15 @@ import {
 import { resolveCareerSkillKeys } from '@/domain/character/careerSkills';
 import { FilterDialog, FilterSummary, usePersistentFilters } from '@/components/ui/filterPanel';
 import { matchesFilters } from '@/lib/filters';
-import { bookAbbreviation, sourceBook, speciesFilterDefault, speciesFilterGroups } from './speciesFilters';
+import { speciesFilterDefault, speciesFilterGroups } from './speciesFilters';
+import { bookAbbreviation, sourceBook } from '@/lib/sourceBooks';
 import {
     useCachedData,
     SPECIES_API_KEY, SPECIES_CACHE_KEY, SKILLS_API_KEY, SKILLS_CACHE_KEY, TALENTS_API_KEY, TALENTS_CACHE_KEY,
     CAREERS_API_KEY, CAREERS_CACHE_KEY, SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY,
 } from '@/pages/utils/fetcher';
 import { Button } from '@/components/ui/button';
+import { Comparison, InfoToggle, Section, signed, StatStrip, type Change } from '@/components/character/detailCard';
 
 export const CHAR_ORDER: [keyof StartingChars, string][] = [
     ['brawn', 'Br'],
@@ -240,7 +242,7 @@ export default function SpeciesPage() {
                     <SpeciesHeader species={selectedSpecies} isCurrent={isCurrent} />
                     <StartingStrip species={completeSpecies(selectedSpecies, shownSubKey(selectedSpecies))}
                         choices={isCurrent ? getSpeciesChoices(character) : { ...NO_SPECIES_CHOICES, subSpeciesKey: shownSubKey(selectedSpecies) }} />
-                    {!isCurrent && currentSpecies && <Comparison
+                    {!isCurrent && currentSpecies && <SpeciesComparison
                         looking={completeSpecies(selectedSpecies, shownSubKey(selectedSpecies))}
                         lookingChoices={{ ...NO_SPECIES_CHOICES, subSpeciesKey: shownSubKey(selectedSpecies) }}
                         current={completeSpecies(currentSpecies, shownSubKey(currentSpecies))}
@@ -297,13 +299,6 @@ export default function SpeciesPage() {
     );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-    return <section aria-label={title} className="space-y-2">
-        <h3 className="section-title">{title}</h3>
-        {children}
-    </section>;
-}
-
 /**
  * The colour of an image's top-left pixel, so the frame around a picture can match its background. Transparent
  * pictures, and browsers that won't read the pixels, get no colour and show the card's own background.
@@ -338,11 +333,14 @@ function SpeciesHeader({ species, isCurrent }: { species: Species; isCurrent: bo
         <div className="space-y-1">
             <h2 className="card-title">{species.name}</h2>
             {isCurrent
-                ? <p className="text-sm text-primary font-medium">Your species. The choices below apply to your character.</p>
-                : <p className="text-sm hint">
-                    You are looking at this species. Choose it with the <PlusSquare aria-hidden className="inline w-4 h-4 icon-button" /> button
-                    in its table row; you make its choices, if any, afterwards.
-                </p>}
+                ? <p className="text-sm text-primary font-medium">Your species</p>
+                : <div className="text-sm hint flex flex-wrap items-center gap-1.5">
+                    Not your species
+                    <InfoToggle topic="choosing a species">
+                        Choose it with the <PlusSquare aria-hidden className="inline w-3.5 h-3.5 icon-button" /> button in its table row
+                        (with the sub-species picked below, if it has any), then make its choices here.
+                    </InfoToggle>
+                </div>}
         </div>
     </header>;
 }
@@ -358,24 +356,15 @@ function StartingStrip({ species, choices }: { species: Species; choices: Specie
     const brawn = species.startingChars?.brawn ?? 0;
     const willpower = species.startingChars?.willpower ?? 0;
     const extras = startingExtras(species);
-    const tile = (label: string, value: ReactNode, note?: string) => <div key={label} className="stat-tile" title={note}>
-        <dt className="stat-label">{label}</dt>
-        <dd className="text-lg font-semibold leading-tight">{value}</dd>
-        {note && <dd className="text-[10px] hint">{note}</dd>}
-    </div>;
     return <div className="space-y-1">
-        <dl className="grid grid-cols-9 gap-1.5 text-center items-start" aria-label="Starting values">
-            {CHAR_ORDER.map(([key]) => tile(CHAR_NAMES[key], species.startingChars?.[key] ?? '—'))}
-            {tile('Starting XP', getSpeciesExperience(species, choices))}
-            {tile('Wounds', (attrs?.woundThreshold ?? 0) + brawn, `${attrs?.woundThreshold ?? 0} + Br`)}
-            {tile('Strain', (attrs?.strainThreshold ?? 0) + willpower, `${attrs?.strainThreshold ?? 0} + Wil`)}
-        </dl>
+        <StatStrip label="Starting values" columns={9} tiles={[
+            ...CHAR_ORDER.map(([key]) => ({ label: CHAR_NAMES[key], value: species.startingChars?.[key] ?? '—' })),
+            { label: 'Starting XP', value: getSpeciesExperience(species, choices) },
+            { label: 'Wounds', value: (attrs?.woundThreshold ?? 0) + brawn, note: `${attrs?.woundThreshold ?? 0} + Br` },
+            { label: 'Strain', value: (attrs?.strainThreshold ?? 0) + willpower, note: `${attrs?.strainThreshold ?? 0} + Wil` },
+        ]} />
         {extras.length > 0 && <p className="text-sm hint">{extras.join(' · ')}</p>}
     </div>;
-}
-
-function signed(value: number): string {
-    return value > 0 ? `+${value}` : `${value}`;
 }
 
 function startingExtras(species: Species): string[] {
@@ -405,8 +394,8 @@ interface ComparisonProps {
  * What a character would gain and lose by switching from their species to the one they are looking at. Only what the
  * species fixes counts; picks are made after switching, so they show under Skills and Choices instead.
  */
-function Comparison({ looking, lookingChoices, current, currentChoices, currentName, skills, names }: ComparisonProps) {
-    const changes: { text: string; gain: boolean }[] = [];
+function SpeciesComparison({ looking, lookingChoices, current, currentChoices, currentName, skills, names }: ComparisonProps) {
+    const changes: Change[] = [];
     const number = (label: string, after: number, before: number, moreIsBetter = true) => {
         if (after !== before) changes.push({ text: `${signed(after - before)} ${label}`, gain: (after > before) === moreIsBetter });
     };
@@ -441,14 +430,8 @@ function Comparison({ looking, lookingChoices, current, currentChoices, currentN
     for (const key of afterTalents) if (!beforeTalents.has(key)) changes.push({ text: `gains ${names.talent(key)?.name ?? key}`, gain: true });
     for (const key of beforeTalents) if (!afterTalents.has(key)) changes.push({ text: `loses ${names.talent(key)?.name ?? key}`, gain: false });
 
-    return <section aria-label="Compared with species" className="callout space-y-1">
-        <h3 className="text-xs font-semibold uppercase tracking-wide hint">Compared with {currentName}</h3>
-        {changes.length === 0
-            ? <p className="text-sm hint">Same starting values, skills and talents.</p>
-            : <ul className="flex flex-wrap gap-1 text-xs">{changes.map(change => <li key={change.text}
-                className={change.gain ? 'change-gain' : 'change-loss'}>
-                {change.text}</li>)}</ul>}
-    </section>;
+    return <Comparison label="Compared with species" currentName={currentName} changes={changes}
+        sameText="Same starting values, skills and talents." />;
 }
 
 interface FeatureProps {
@@ -478,11 +461,10 @@ function SpeciesFeatures({ species, subSpeciesKey, character, isCurrent, definit
         || training.career + training.specialization + training.nonCareer > 0 || training.skillType.length > 0;
 
     return <div aria-label="Species features" role="region" className="space-y-4">
-        {(species.subSpeciesList?.length ?? 0) > 0 && <Section title="Sub-species">
-            <p className="text-sm hint">
-                {isCurrent ? 'Your character is one of these. Changing it updates the values on this page.'
-                    : 'A character of this species is one of these. Pick one to see what it gets; the select button takes the one you pick.'}
-            </p>
+        {(species.subSpeciesList?.length ?? 0) > 0 && <Section title="Sub-species" help={<span>
+            {isCurrent ? 'Your character is one of these. Changing it updates the values on this page.'
+                : 'A character of this species is one of these. Pick one to see what it gets; the select button takes the one you pick.'}
+        </span>}>
             <fieldset className="space-y-2">
                 <legend className="sr-only">Sub-species</legend>
                 {species.subSpeciesList!.map(sub => <label key={sub.key}
@@ -498,20 +480,18 @@ function SpeciesFeatures({ species, subSpeciesKey, character, isCurrent, definit
             </fieldset>
         </Section>}
 
-        <Section title="Skills">
+        <Section title="Skills" help={hasSkillFeatures ? <span>
+            Free ranks from your species, career and specialization together can't take a skill above rank 2.
+        </span> : undefined}>
             {!hasSkillFeatures && multiChoices.length === 0 && <p className="text-sm hint">No free skill ranks from the species.</p>}
             {fixedGrants.ranks.size > 0 && <p className="text-sm"><strong>Free ranks:</strong> {[...fixedGrants.ranks]
                 .map(([key, ranks]) => `${names.skill(key)} ${ranks}`).join(', ')}</p>}
             {fixedGrants.careerKeys.size > 0 && <p className="text-sm"><strong>Career skills:</strong> {[...fixedGrants.careerKeys]
                 .map(names.skill).join(', ')} {fixedGrants.careerKeys.size === 1 ? 'counts as a career skill' : 'count as career skills'} for you.</p>}
             <SkillPicks species={complete} choices={choices} character={character} isCurrent={isCurrent} definitions={definitions} request={request} />
-            {hasSkillFeatures && <p className="text-xs hint">
-                Free ranks from your species, career and specialization together can't take a skill above rank 2.
-            </p>}
         </Section>
 
-        {multiChoices.length > 0 && <Section title="Choices">
-            {!isCurrent && <p className="text-sm hint">You choose one of each after selecting the species.</p>}
+        {multiChoices.length > 0 && <Section title="Choices" help={isCurrent ? undefined : <span>You choose one of each after selecting the species.</span>}>
             {multiChoices.map(choice => <OptionChoiceView key={choice.key} choice={choice} choices={choices} isCurrent={isCurrent} request={request} />)}
         </Section>}
 
