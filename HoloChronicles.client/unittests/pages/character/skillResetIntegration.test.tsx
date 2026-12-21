@@ -39,7 +39,7 @@ function sellStartingSpecialization() {
 }
 
 describe('career edits reset only the paid ranks affected by changed free grants', () => {
-    it.each(['before', 'after'] as const)('refunds exact skill charges after reload when cybernetics were added %s training', async timing => {
+    it.each(['before', 'after'] as const)('refunds recalculated skill charges after reload when cybernetics were added %s training', async timing => {
         const store = useCharacterStore.getState();
         store.updateCharacter({
             career: 'CAREER',
@@ -56,9 +56,8 @@ describe('career edits reset only the paid ranks affected by changed free grants
             });
         }
         const beforeReload = useCharacterStore.getState().character;
-        expect(beforeReload.skills[0].purchases).toEqual([
-            { cost: 10, nonCareer: false }, { cost: 15, nonCareer: false },
-        ]);
+        expect(beforeReload.skills[0].rank).toMatchObject({ purchasedRanks: 2 });
+        expect(beforeReload.skills[0].rank.nonCareerRanks).toBeUndefined();
         expect(beforeReload.experience.usedExperience).toBe(25);
         expect(getSkillTotalRanks(beforeReload.skills[0])).toBe(5);
 
@@ -74,7 +73,6 @@ describe('career edits reset only the paid ranks affected by changed free grants
         expect(character.experience.usedExperience).toBe(0);
         expect(character.xp).toBe(110);
         expect(character.skills[0].rank).toEqual({ specializationRanks: 0, purchasedRanks: 0, cyberRanks: 2 });
-        expect(character.skills[0].purchases).toBeUndefined();
         expect(character.skills[0].isCareer).toBe(false);
         expect(getSkillTotalRanks(character.skills[0])).toBe(2);
         expect(store.adjustSkillPurchase('STEALTH', -1, skillDefinitions)).toMatchObject({ ok: false, code: 'no-purchase' });
@@ -92,12 +90,10 @@ describe('career edits reset only the paid ranks affected by changed free grants
         expect(character.career).toBe('OTHER');
         expect(character.experience.usedExperience).toBe(25);
         expect(character.xp).toBe(85);
-        expect(character.skills[0]).toMatchObject({ rank: { purchasedRanks: 2 }, purchases: [
-            { cost: 10, nonCareer: true }, { cost: 15, nonCareer: true },
-        ] });
+        expect(character.skills[0]).toMatchObject({ rank: { purchasedRanks: 2, nonCareerRanks: 2 } });
     });
 
-    it('leaves a legacy character intact when career switching cannot refund unknown costs', () => {
+    it('refunds ranks without purchase history when a career switch removes their free rank', () => {
         const store = useCharacterStore.getState();
         const character = { ...store.character, career: 'CAREER',
             skills: [{ key: 'ATHL', rank: { careerRanks: 1, purchasedRanks: 1 } }],
@@ -106,30 +102,29 @@ describe('career edits reset only the paid ranks affected by changed free grants
         useCharacterStore.setState({ character });
         render(<Careers />);
         switchCareer();
-        expect(screen.getByRole('alert')).toHaveTextContent('no recorded XP cost');
-        expect(useCharacterStore.getState().character).toBe(character);
+        // The paid rank sat above the free career rank, so it is refunded as rank 2.
+        expect(useCharacterStore.getState().character).toMatchObject({ career: 'OTHER', experience: { usedExperience: 0 } });
+        expect(useCharacterStore.getState().character.skills[0].rank.purchasedRanks).toBe(0);
     });
 
     it('removes refunded paid ranks when selling the starting specialization, preserving unrelated grants', () => {
         const store = useCharacterStore.getState();
-        store.adjustSkillPurchase('ATHL', 1, skillDefinitions);
-        store.adjustSkillPurchase('ATHL', 1, skillDefinitions);
-        const purchased = useCharacterStore.getState().character;
         store.updateCharacter({
             career: 'CAREER', specializations: ['SPEC'],
-            skills: purchased.skills.map(skill => ({ ...skill, rank: { ...skill.rank, speciesRanks: 1, specializationRanks: 1 } })),
+            skills: [{ key: 'ATHL', rank: { speciesRanks: 1, specializationRanks: 1 } }],
         });
+        expect(store.adjustSkillPurchase('ATHL', 1, skillDefinitions)).toMatchObject({ ok: true, xpChange: 15 });
+        expect(store.adjustSkillPurchase('ATHL', 1, skillDefinitions)).toMatchObject({ ok: true, xpChange: 20 });
         render(<Specializations />);
         sellStartingSpecialization();
         const character = useCharacterStore.getState().character;
         expect(character.specializations).toEqual([]);
         expect(character.experience.usedExperience).toBe(0);
         expect(character.skills[0].rank).toMatchObject({ speciesRanks: 1, specializationRanks: 0, purchasedRanks: 0 });
-        expect(character.skills[0].purchases).toBeUndefined();
         expect(store.adjustSkillPurchase('ATHL', -1, skillDefinitions)).toMatchObject({ ok: false, code: 'no-purchase' });
     });
 
-    it('leaves a legacy character intact when starting-specialization removal cannot refund unknown costs', () => {
+    it('refunds ranks without purchase history when the starting specialization is removed', () => {
         const store = useCharacterStore.getState();
         const character = { ...store.character, career: 'CAREER', specializations: ['SPEC'],
             skills: [{ key: 'STEALTH', rank: { specializationRanks: 1, purchasedRanks: 1 } }],
@@ -138,7 +133,7 @@ describe('career edits reset only the paid ranks affected by changed free grants
         useCharacterStore.setState({ character });
         render(<Specializations />);
         sellStartingSpecialization();
-        expect(screen.getByRole('alert')).toHaveTextContent('no recorded XP cost');
-        expect(useCharacterStore.getState().character).toBe(character);
+        expect(useCharacterStore.getState().character).toMatchObject({ specializations: [], experience: { usedExperience: 0 } });
+        expect(useCharacterStore.getState().character.skills[0].rank).toMatchObject({ specializationRanks: 0, purchasedRanks: 0 });
     });
 });

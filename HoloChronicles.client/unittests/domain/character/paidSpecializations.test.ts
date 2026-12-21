@@ -71,12 +71,12 @@ describe('paid specialization transactions', () => {
         expect(character.experience.usedExperience).toBe(105);
     });
 
-    it('removes only the sold tree’s talents and skill eligibility while preserving paid ranks and their history', () => {
+    it('removes only the sold tree’s talents and skill eligibility while preserving paid ranks and their non-career count', () => {
         const defs = testDefinitions();
         const starting = choiceCharacter();
         starting.experience.usedExperience = 10;
         starting.skills = [
-            { key: 'PILOT', rank: { purchasedRanks: 1 }, purchases: [{ cost: 10, nonCareer: true }] },
+            { key: 'PILOT', rank: { purchasedRanks: 1, nonCareerRanks: 1 } },
             { key: 'VIGIL', rank: { careerRanks: 1 } },
         ];
         const bought = accepted(planPaidSpecializationChange(starting, { type: 'purchase', key: 'OUTSIDE' }, defs)).character;

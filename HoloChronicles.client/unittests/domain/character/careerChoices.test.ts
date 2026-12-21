@@ -68,25 +68,25 @@ describe('career and starting-specialization choices', () => {
         });
         if (!result.ok) throw Error(result.message);
         expect(result.character.skills[0]).toMatchObject({ rank: { speciesRanks: 1, specializationRanks: 0, purchasedRanks: 0, cyberRanks: 2 } });
-        expect(result.character.skills[0].purchases).toBeUndefined();
         expect(result.character.skills[1]).toMatchObject({ key: 'ATHL', rank: { purchasedRanks: 1 } });
         expect(character).toEqual(before);
     });
 
     it.each([true, false])('refunds the changed skill when a free grant is set to %s', selected => {
         const character = choiceCharacter();
-        character.skills = [{ key: 'ATHL', rank: { careerRanks: selected ? 0 : 1, purchasedRanks: 1 }, purchases: [{ cost: 10, nonCareer: true }] }];
+        // ATHL is a career skill; the purchased rank is rank 1 (5 XP) or, above a free rank, rank 2 (10 XP).
+        character.skills = [{ key: 'ATHL', rank: { careerRanks: selected ? 0 : 1, purchasedRanks: 1 } }];
         character.experience.usedExperience = 10;
-        expect(planCharacterChoice(character, free('ATHL', selected), choiceDefinitions())).toMatchObject({ ok: true, xpChange: -10,
+        expect(planCharacterChoice(character, free('ATHL', selected), choiceDefinitions())).toMatchObject({ ok: true, xpChange: selected ? -5 : -10,
             character: { skills: [{ rank: { careerRanks: selected ? 1 : 0, purchasedRanks: 0 } }] }, requiresConfirmation: true });
     });
 
-    it('keeps historical paid costs when only career membership changes', () => {
+    it('keeps the non-career count when only career membership changes', () => {
         const character = choiceCharacter();
-        character.skills = [{ key: 'ATHL', rank: { purchasedRanks: 1 }, purchases: [{ cost: 10, nonCareer: true }] }];
+        character.skills = [{ key: 'ATHL', rank: { purchasedRanks: 1, nonCareerRanks: 1 } }];
         character.experience.usedExperience = 10;
         const result = planCharacterChoice(character, { type: 'career', key: 'OTHER' }, choiceDefinitions());
-        expect(result).toMatchObject({ ok: true, xpChange: 0, character: { skills: [{ isCareer: false, purchases: [{ cost: 10, nonCareer: true }] }], experience: { usedExperience: 10 } } });
+        expect(result).toMatchObject({ ok: true, xpChange: 0, character: { skills: [{ isCareer: false, rank: { purchasedRanks: 1, nonCareerRanks: 1 } }], experience: { usedExperience: 10 } } });
     });
 
     it('preserves eligible starting and paid trees while changing only the career Force contribution', () => {

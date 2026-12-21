@@ -26,7 +26,7 @@ describe('skill operations in the character store', () => {
         expect(useCharacterStore.getState()).toBe(before);
     });
 
-    it('retains mixed career purchase history through a cybernetic increase, persistence, and later removal of that bonus', async () => {
+    it('retains the non-career count through a cybernetic increase, persistence, and later removal of that bonus', async () => {
         const adjust = useCharacterStore.getState().adjustSkillPurchase;
         adjust('ATHL', 1, skillDefinitions);
         const purchased = useCharacterStore.getState().character;
@@ -36,9 +36,7 @@ describe('skill operations in the character store', () => {
         });
         adjust('ATHL', 1, skillDefinitions);
         const saved = localStorage.getItem('swrpg-character')!;
-        expect(JSON.parse(saved).state.character.skills[0].purchases).toEqual([
-            { cost: 10, nonCareer: true }, { cost: 10, nonCareer: false },
-        ]);
+        expect(JSON.parse(saved).state.character.skills[0].rank).toMatchObject({ purchasedRanks: 2, nonCareerRanks: 1 });
         expect(JSON.parse(saved).state.character.skills[0].rank.cyberRanks).toBe(2);
 
         useCharacterStore.setState({ character: createDefaultCharacter() });
@@ -56,23 +54,22 @@ describe('skill operations in the character store', () => {
         expect(useCharacterStore.getState().character.skills[0].rank).toEqual({ purchasedRanks: 0, cyberRanks: 0 });
     });
 
-    it('loads legacy drafts and allows new known purchases without guessing older refunds', async () => {
+    it('loads drafts without purchase history and recalculates their refunds', async () => {
         const legacy = createDefaultCharacter();
         legacy.skills = [{ key: 'ATHL', rank: { purchasedRanks: 1 } }];
         legacy.experience.usedExperience = 10;
         localStorage.setItem('swrpg-character', JSON.stringify({ state: { character: legacy }, version: 0 }));
         await useCharacterStore.persist.rehydrate();
-        const before = useCharacterStore.getState();
-        const adjust = before.adjustSkillPurchase;
-        expect(adjust('ATHL', -1, skillDefinitions)).toMatchObject({ ok: false, code: 'unknown-purchase-cost' });
-        expect(useCharacterStore.getState()).toBe(before);
+        const adjust = useCharacterStore.getState().adjustSkillPurchase;
         expect(adjust('ATHL', 1, skillDefinitions)).toMatchObject({ ok: true, xpChange: 15 });
         expect(adjust('ATHL', -1, skillDefinitions)).toMatchObject({ ok: true, xpChange: -15 });
-        expect(useCharacterStore.getState().character.skills[0].rank.purchasedRanks).toBe(1);
-        expect(useCharacterStore.getState().character.experience.usedExperience).toBe(10);
+        // Without a non-career count, the older rank is refunded at the career price.
+        expect(adjust('ATHL', -1, skillDefinitions)).toMatchObject({ ok: true, xpChange: -5 });
+        expect(useCharacterStore.getState().character.skills[0].rank.purchasedRanks).toBe(0);
+        expect(useCharacterStore.getState().character.experience.usedExperience).toBe(5);
     });
 
-    it('commits ranks, history, and XP once per accepted operation and never for a rejection', () => {
+    it('commits ranks and XP once per accepted operation and never for a rejection', () => {
         const snapshots: ReturnType<typeof useCharacterStore.getState>[] = [];
         const unsubscribe = useCharacterStore.subscribe(state => snapshots.push(state));
         try {
@@ -82,7 +79,7 @@ describe('skill operations in the character store', () => {
             expect(snapshots).toHaveLength(1);
             expect(snapshots[0].character).toMatchObject({
                 xp: 100, experience: { usedExperience: 10 },
-                skills: [{ rank: { purchasedRanks: 1 }, purchases: [{ cost: 10, nonCareer: true }] }],
+                skills: [{ rank: { purchasedRanks: 1, nonCareerRanks: 1 } }],
             });
         } finally {
             unsubscribe();

@@ -25,15 +25,13 @@ describe('skill purchase and undo without browser storage', () => {
         const second = apply(first.character, 1);
         expect([first.xpChange, second.xpChange]).toEqual([10, 15]);
         expect(second.character.skills[0]).toMatchObject({
-            rank: { purchasedRanks: 2 },
-            purchases: [{ cost: 10, nonCareer: true }, { cost: 15, nonCareer: true }],
+            rank: { purchasedRanks: 2, nonCareerRanks: 2 },
         });
         expect(getExperienceSummary(second.character)).toEqual({ total: 110, spent: 25, available: 85 });
         const undoSecond = apply(second.character, -1);
         const undoFirst = apply(undoSecond.character, -1);
         expect([undoSecond.xpChange, undoFirst.xpChange]).toEqual([-15, -10]);
         expect(undoFirst.character.skills[0].rank.purchasedRanks).toBe(0);
-        expect(undoFirst.character.skills[0].purchases).toBeUndefined();
         expect(undoFirst.character.xp).toBe(110);
     });
 
@@ -42,9 +40,7 @@ describe('skill purchase and undo without browser storage', () => {
         first.career = 'CAREER';
         const second = apply(first, 1);
         expect(second.xpChange).toBe(10);
-        expect(second.character.skills[0].purchases).toEqual([
-            { cost: 10, nonCareer: true }, { cost: 10, nonCareer: false },
-        ]);
+        expect(second.character.skills[0].rank).toMatchObject({ purchasedRanks: 2, nonCareerRanks: 1 });
         const undoSecond = apply(second.character, -1);
         const undoFirst = apply(undoSecond.character, -1);
         expect([undoSecond.xpChange, undoFirst.xpChange]).toEqual([-10, -10]);
@@ -57,8 +53,9 @@ describe('skill purchase and undo without browser storage', () => {
         character.specializations = ['SPEC', ''];
         character.skills = [{ key: 'STEALTH', rank: {}, isCareer: false }];
         expect(apply(character, 1, 'STEALTH')).toMatchObject({
-            xpChange: 5, character: { skills: [{ isCareer: true, purchases: [{ nonCareer: false }] }] },
+            xpChange: 5, character: { skills: [{ isCareer: true, rank: { purchasedRanks: 1 } }] },
         });
+        expect(apply(character, 1, 'STEALTH').character.skills[0].rank.nonCareerRanks).toBeUndefined();
         character.career = '';
         character.specializations = [];
         character.skills[0].isCareer = true;
@@ -127,28 +124,31 @@ describe('skill purchase and undo without browser storage', () => {
             .toMatchObject({ ok: false, code: 'no-purchase' });
     });
 
-    it('retains legacy ranks without inventing their historical charges', () => {
+    it('undoes imported ranks without purchase history, using the OggDude non-career count', () => {
         const character = createDefaultCharacter();
-        character.skills = [{ key: 'ATHL', rank: { purchasedRanks: 1 } }];
+        character.skills = [{ key: 'ATHL', rank: { purchasedRanks: 1, nonCareerRanks: 1 } }];
         character.experience.usedExperience = 10;
-        expect(planSkillPurchaseChange(character, { key: 'ATHL', delta: -1 }, skillDefinitions))
-            .toMatchObject({ ok: false, code: 'unknown-purchase-cost' });
         const purchased = apply(character, 1);
         expect(purchased.xpChange).toBe(15);
-        const undone = apply(purchased.character, -1).character;
-        expect(undone.skills[0].rank.purchasedRanks).toBe(1);
-        expect(undone.experience.usedExperience).toBe(10);
-        expect(planSkillPurchaseChange(undone, { key: 'ATHL', delta: -1 }, skillDefinitions))
-            .toMatchObject({ ok: false, code: 'unknown-purchase-cost' });
+        expect(purchased.character.skills[0].rank.nonCareerRanks).toBe(2);
+        const undone = apply(purchased.character, -1);
+        const undoneAgain = apply(undone.character, -1);
+        expect([undone.xpChange, undoneAgain.xpChange]).toEqual([-15, -10]);
+        expect(undoneAgain.character.skills[0].rank).toEqual({ purchasedRanks: 0 });
+        expect(undoneAgain.character.experience.usedExperience).toBe(0);
+        character.skills = [{ key: 'ATHL', rank: { purchasedRanks: 1 } }];
+        expect(apply(character, -1).xpChange).toBe(-5);
     });
 
-    it('refunds an exact purchase after free/cybernetic ranks or career definitions change', () => {
+    it('recalculates the refund from current ranks after free/cybernetic ranks or career definitions change', () => {
         const character = apply(createDefaultCharacter(), 1).character;
         character.skills[0].rank.careerRanks = 1;
         character.skills[0].rank.cyberRanks = 2;
         character.career = 'MISSING';
+        // The paid rank now sits above a free rank, so it is worth rank 2 plus its surcharge.
+        character.experience.usedExperience = 15;
         const result = planSkillPurchaseChange(character, { key: 'ATHL', delta: -1 }, skillDefinitions);
-        expect(result).toMatchObject({ ok: true, xpChange: -10 });
+        expect(result).toMatchObject({ ok: true, xpChange: -15 });
         if (result.ok) expect(getSkillTotalRanks(result.character.skills[0])).toBe(3);
     });
 
@@ -169,9 +169,9 @@ describe('skill purchase and undo without browser storage', () => {
     it.each<CharacterSkill>([
         { key: 'ATHL', rank: { purchasedRanks: -1 } },
         { key: 'ATHL', rank: { careerRanks: 0.5 } },
-        { key: 'ATHL', rank: {}, purchases: [{ cost: 10, nonCareer: true }] },
-        { key: 'ATHL', rank: { purchasedRanks: 1 }, purchases: [{ cost: -10, nonCareer: true }] },
-    ])('rejects inconsistent rank/history data', skill => {
+        { key: 'ATHL', rank: { nonCareerRanks: 1 } },
+        { key: 'ATHL', rank: { purchasedRanks: 1, nonCareerRanks: -1 } },
+    ])('rejects inconsistent rank data', skill => {
         const character = createDefaultCharacter();
         character.skills = [skill];
         expect(planSkillPurchaseChange(character, { key: 'ATHL', delta: 1 }, skillDefinitions))
@@ -232,7 +232,7 @@ describe('skill views and transitional purchase reset', () => {
         expect(getSkillDicePool(createDefaultCharacter(), { ...skillDefinitions.skills[0], charKey: 'UNKNOWN' }).ok).toBe(false);
     });
 
-    it('refunds exact charges and removes every paid rank together while preserving other rank origins', () => {
+    it('refunds the recalculated value and removes every paid rank together while preserving other rank origins', () => {
         let character = apply(createDefaultCharacter(), 1).character;
         character = apply(character, 1).character;
         character = apply(character, 1, 'STEALTH').character;
@@ -242,21 +242,22 @@ describe('skill views and transitional purchase reset', () => {
         character.career = 'CAREER';
         freeze(character);
         const result = planSkillPurchaseReset(character);
-        expect(result).toMatchObject({ ok: true, xpChange: -35 });
+        // ATHL ranks 2 and 3 (after the species rank) cost 10 + 15, plus 2 x 5 non-career; STEALTH 5 + 5.
+        expect(result).toMatchObject({ ok: true, xpChange: -45 });
         if (!result.ok) throw new Error(result.message);
-        expect(result.character.experience.usedExperience).toBe(30);
+        expect(result.character.experience.usedExperience).toBe(20);
         expect(result.character.skills[0].rank).toEqual({ purchasedRanks: 0, speciesRanks: 1, cyberRanks: 1 });
-        expect(result.character.skills.every(skill => !skill.purchases && skill.rank.purchasedRanks === 0)).toBe(true);
+        expect(result.character.skills.every(skill => skill.rank.purchasedRanks === 0 && !skill.rank.nonCareerRanks)).toBe(true);
         expect(planSkillPurchaseReset(result.character)).toMatchObject({ ok: true, xpChange: 0 });
         expect(character.skills[0].rank.purchasedRanks).toBe(2);
     });
 
-    it('rejects a bulk reset atomically when even one historical charge is unknown', () => {
+    it('resets imported ranks that have no purchase history', () => {
         const character = apply(createDefaultCharacter(), 1).character;
         character.skills.push({ key: 'STEALTH', rank: { purchasedRanks: 1 } });
-        character.experience.usedExperience += 10;
+        character.experience.usedExperience += 5;
         const before = structuredClone(character);
-        expect(planSkillPurchaseReset(character)).toMatchObject({ ok: false, code: 'unknown-purchase-cost' });
+        expect(planSkillPurchaseReset(character)).toMatchObject({ ok: true, xpChange: -15, character: { experience: { usedExperience: 0 } } });
         expect(character).toEqual(before);
     });
 

@@ -1,7 +1,7 @@
 import type { Character, CharacterSkill } from '@/types/character';
 import type { Career } from '@/types/career';
 import { getExperienceSummary } from './experience';
-import { planSkillPurchaseReset, type SkillDefinitions } from './skills';
+import { getSkillPurchaseValue, planSkillPurchaseReset, type SkillDefinitions } from './skills';
 import { resolveCareerSkillKeys } from './careerSkills';
 import { getTalentRefund } from './talents';
 import { getOwnedSpecializationKeys, getPaidSpecializationKeys, getSpecializationSurcharge, getStartingSpecializationKey, replaceStartingSpecialization } from './specializationSelections';
@@ -23,7 +23,7 @@ export interface ChoiceConsequences {
 export type CharacterChoiceResult =
     | { ok: true; character: Character; xpChange: number; consequences: ChoiceConsequences; requiresConfirmation: boolean }
     | { ok: false; code: 'missing-definition' | 'invalid-definition' | 'invalid-character' | 'invalid-choice' | 'allowance-exhausted'
-        | 'unknown-purchase-cost' | 'insufficient-xp' | 'stale-plan'; message: string };
+        | 'insufficient-xp' | 'stale-plan'; message: string };
 
 const reject = (code: Extract<CharacterChoiceResult, { ok: false }>['code'], message: string): CharacterChoiceResult =>
     ({ ok: false, code, message });
@@ -145,17 +145,17 @@ export function planCharacterChoice(character: Character, choice: CharacterChoic
     }
 
     // Only a changed free-rank basis invalidates a paid skill's creation prices.
-    // Career membership changes by themselves never reprice earlier purchases.
+    // Career membership changes by themselves keep the non-career count, so earlier surcharges stay.
     const affected = character.skills.filter(skill => {
         const updated = next.skills.find(item => item.key === skill.key);
         return (skill.rank.careerRanks ?? 0) + (skill.rank.specializationRanks ?? 0)
             !== (updated?.rank.careerRanks ?? 0) + (updated?.rank.specializationRanks ?? 0);
     });
     const reset = planSkillPurchaseReset(character, affected.map(skill => skill.key));
-    if (!reset.ok) return reject(reset.code === 'unknown-purchase-cost' ? reset.code : 'invalid-character', reset.message);
+    if (!reset.ok) return reject('invalid-character', reset.message);
     for (const skill of affected) {
         if (!(skill.rank.purchasedRanks ?? 0)) continue;
-        consequences.skillsRefunded.push({ skillKey: skill.key, ranks: skill.rank.purchasedRanks!, xp: skill.purchases!.reduce((sum, purchase) => sum + purchase.cost, 0) });
+        consequences.skillsRefunded.push({ skillKey: skill.key, ranks: skill.rank.purchasedRanks!, xp: getSkillPurchaseValue(skill) });
         const resetSkill = reset.character.skills.find(item => item.key === skill.key)!;
         next.skills = next.skills.map(item => item.key === skill.key ? { ...resetSkill, rank: { ...resetSkill.rank,
             careerRanks: item.rank.careerRanks, specializationRanks: item.rank.specializationRanks } } : item);

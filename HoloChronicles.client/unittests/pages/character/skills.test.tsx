@@ -46,7 +46,6 @@ describe('skill screen and sidebar', () => {
             skills: [{
                 key: 'ATHL',
                 rank: { speciesRanks: 1, careerRanks: 1, specializationRanks: 1, purchasedRanks: 1, cyberRanks: 2 },
-                purchases: [{ cost: 20, nonCareer: false }],
             }],
         } });
         renderEditor();
@@ -80,7 +79,7 @@ describe('skill screen and sidebar', () => {
         expect(screen.getByRole('complementary')).toHaveTextContent(/spent\s*0; rem\s*110/);
     });
 
-    it('uses current grants for the quote and keeps the historical refund when career status changes', () => {
+    it('uses current grants for the quote and keeps the non-career refund when career status changes', () => {
         renderEditor();
         fireEvent.click(screen.getByRole('button', { name: 'Increase Athletics' }));
         act(() => useCharacterStore.getState().updateCharacter({ career: 'CAREER' }));
@@ -101,14 +100,15 @@ describe('skill screen and sidebar', () => {
         expect(screen.getByRole('complementary')).toHaveTextContent(/spent\s*105; rem\s*5/);
     });
 
-    it('explains an unknown historical cost while allowing the next purchase', () => {
+    it('refunds an imported rank without purchase history at its recalculated price', () => {
         const character = useCharacterStore.getState().character;
-        character.skills = [{ key: 'ATHL', rank: { purchasedRanks: 1 } }];
+        character.skills = [{ key: 'ATHL', rank: { purchasedRanks: 1, nonCareerRanks: 1 } }];
         character.experience.usedExperience = 10;
         renderEditor();
-        expect(screen.getByRole('button', { name: 'Undo Athletics purchase' })).toBeDisabled();
-        expect(screen.getByText('This saved skill rank has no recorded XP cost and cannot be refunded automatically.')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Undo Athletics purchase' })).toHaveAttribute('title', 'Refund 10 XP');
         expect(screen.getByRole('button', { name: 'Increase Athletics' })).toBeEnabled();
+        fireEvent.click(screen.getByRole('button', { name: 'Undo Athletics purchase' }));
+        expect(useCharacterStore.getState().character.experience.usedExperience).toBe(0);
     });
 
     it('honors the characteristic override without importing the species screen', () => {

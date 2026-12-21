@@ -63,19 +63,13 @@ export interface CharacterSkill {
         careerRanks?: number;
         specializationRanks?: number;
         purchasedRanks?: number;
+        /** How many purchased ranks carry the non-career surcharge (OggDude's NonCareerRanks). */
+        nonCareerRanks?: number;
         cyberRanks?: number;
     };
-    /** Exact history for the most recent purchased ranks. Earlier ranks may be unknown. */
-    purchases?: SkillPurchase[];
     /** Legacy display cache; purchase eligibility uses resolved career/specialization grants. */
     isCareer?: boolean;
     charKeyOverride?: string;
-}
-
-export interface SkillPurchase {
-    cost: number;
-    /** Career changes never rewrite the surcharge paid on this purchase. */
-    nonCareer: boolean;
 }
 
 export interface SpecializationTalents {
