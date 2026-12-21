@@ -41,6 +41,7 @@ export default function Skills() {
         <div>
             <h1 className="text-3xl font-bold">Skills</h1>
             <p className="text-muted-foreground">Buy trained ranks with XP. Undo refunds the highest purchased rank.</p>
+            <p className="text-sm text-muted-foreground">During character creation, skills can't be trained above rank 2 unless your species allows it. After creation, the limit is rank 5.</p>
             {(careers.error || specializations.error) && (
                 <p role="alert" className="text-destructive">{careers.error || specializations.error}</p>
             )}

@@ -5,7 +5,7 @@ import type { Species } from '@/types/species';
 import { createDefaultCharacter } from '@/types/defaultCharacter';
 import { applyDerivedStats } from '@/lib/derivedStats';
 import { planCharacteristicPurchaseChange, type CharacteristicPurchaseResult } from '@/domain/character/characteristics';
-import { getExperienceSummary } from '@/domain/character/experience';
+import { getExperienceSummary, grantExperience, type GrantExperienceResult } from '@/domain/character/experience';
 import { planSkillPurchaseChange, type SkillPurchaseResult, type SkillDefinitions } from '@/domain/character/skills';
 import { planCharacterChoice, type CharacterChoice, type CharacterChoiceResult } from '@/domain/character/careerChoices';
 import { planPaidSpecializationChange, type PaidSpecializationChange, type PaidSpecializationDefinitions, type PaidSpecializationResult } from '@/domain/character/paidSpecializations';
@@ -19,6 +19,7 @@ export interface CharacterState {
     setStartingSpecialization: (key: string | null, definitions: SkillDefinitions, expectedCharacter?: Character) => CharacterChoiceResult;
     changePaidSpecialization: (change: PaidSpecializationChange, definitions: PaidSpecializationDefinitions, expectedCharacter?: Character) => PaidSpecializationResult;
     setFreeSkillChoice: (choice: Omit<Extract<CharacterChoice, { type: 'free-skill' }>, 'type'>, definitions: SkillDefinitions, expectedCharacter?: Character) => CharacterChoiceResult;
+    grantExperience: (amount: number) => GrantExperienceResult;
     resetCharacter: (name?: string) => void;
     saveToFile: () => void;
     importCharacter: (json: string) => void;
@@ -70,6 +71,11 @@ export const useCharacterStore = create<CharacterState>()(
                     return result;
                 },
                 setFreeSkillChoice: (choice, definitions, expectedCharacter) => commitChoice({ type: 'free-skill', ...choice }, definitions, expectedCharacter),
+                grantExperience: (amount) => {
+                    const result = grantExperience(get().character, amount);
+                    if (result.ok) set({ character: result.character });
+                    return result;
+                },
                 resetCharacter: (name) =>
                     set(() => ({
                         character: createDefaultCharacter(name),

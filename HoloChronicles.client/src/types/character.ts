@@ -3,8 +3,10 @@
     species: string;
     experience: {
         experienceRanks: {
+            /** Starting XP besides the species XP, from Obligation or Duty (OggDude's StartingRanks). */
             startingRanks: number
-            purchasedRanks: number //Duty, Obligation, etc.
+            /** XP earned in play (OggDude's PurchasedRanks). */
+            purchasedRanks: number
             speciesRanks: number
         }
         usedExperience: number
