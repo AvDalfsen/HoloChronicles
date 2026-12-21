@@ -187,7 +187,7 @@ export default function SpeciesPage() {
                             <th className="table-cell w-[20%] min-w-[150px]">
                                 <button onClick={() => sortBy('name')}>Name {sortKey === 'name' && (sortAsc ? '▲' : '▼')}</button>
                             </th>
-                            <th className="table-cell w-[20px]">
+                            <th className="table-cell w-[60px] whitespace-nowrap">
                                 <button onClick={() => sortBy('experience')}>Starting XP {sortKey === 'experience' && (sortAsc ? '▲' : '▼')}</button>
                             </th>
                             {CHAR_ORDER.map(([key, label]) => (
@@ -195,7 +195,7 @@ export default function SpeciesPage() {
                                     <button title={CHAR_NAMES[key]} onClick={() => sortBy(key)}>{label} {sortKey === key && (sortAsc ? '▲' : '▼')}</button>
                                 </th>
                             ))}
-                            <th className="table-cell-small w-[52px]">Source</th>
+                            <th className="table-cell-small w-[40px] normal-case">Source</th>
                             <th className="table-cell-small w-[30px]"><span className="sr-only">Select</span></th>
                         </tr>
                     </thead>
@@ -211,7 +211,7 @@ export default function SpeciesPage() {
                                     {s.key === character.species && <span className="ml-2 text-xs font-normal text-primary">(yours)</span>}
                                     {(s.subSpeciesList?.length ?? 0) > 0 && <span className="block text-xs font-normal hint">{s.subSpeciesList!.length} sub-species</span>}
                                 </td>
-                                <td className="table-cell w-[20px]">{s.startingAttrs?.experience ?? '-'}</td>
+                                <td className="table-cell w-[60px]">{s.startingAttrs?.experience ?? '-'}</td>
                                 {CHAR_ORDER.map(([key]) => (
                                     <td key={key} className="border-t px-2 py-2 w-[15px]">
                                         {s.startingChars?.[key] ?? '—'}
@@ -239,8 +239,8 @@ export default function SpeciesPage() {
             {/* Selected Species Info Card */}
             {selectedSpecies ? (
                 <div ref={cardRef} aria-label="Species details" className="card flex-1 min-w-[22rem] max-w-3xl h-[calc(100vh-130px)] overflow-auto space-y-4">
-                    <SpeciesHeader species={selectedSpecies} isCurrent={isCurrent} />
-                    <StartingStrip species={completeSpecies(selectedSpecies, shownSubKey(selectedSpecies))}
+                    <SpeciesHeader species={selectedSpecies} isCurrent={isCurrent}
+                        starting={completeSpecies(selectedSpecies, shownSubKey(selectedSpecies))}
                         choices={isCurrent ? getSpeciesChoices(character) : { ...NO_SPECIES_CHOICES, subSpeciesKey: shownSubKey(selectedSpecies) }} />
                     {!isCurrent && currentSpecies && <SpeciesComparison
                         looking={completeSpecies(selectedSpecies, shownSubKey(selectedSpecies))}
@@ -318,10 +318,20 @@ function backgroundColour(image: HTMLImageElement): string | undefined {
     }
 }
 
-/** Name, picture and whether this is the character's species, or how to choose it. */
-function SpeciesHeader({ species, isCurrent }: { species: Species; isCurrent: boolean }) {
+/**
+ * Picture, name and whether this is the character's species, with the numbers a character starts with: XP, wounds and
+ * strain beside the name, the six characteristics as small sheet medallions below it, and anything else the species
+ * changes after them. `starting` is the species with the shown sub-species applied.
+ */
+function SpeciesHeader({ species, isCurrent, starting, choices }: {
+    species: Species; isCurrent: boolean; starting: Species; choices: SpeciesChoices;
+}) {
     const [failedKey, setFailedKey] = useState<string | null>(null);
     const [frame, setFrame] = useState<{ key: string; colour?: string } | null>(null);
+    const attrs = starting.startingAttrs;
+    const brawn = starting.startingChars?.brawn ?? 0;
+    const willpower = starting.startingChars?.willpower ?? 0;
+    const extras = startingExtras(starting);
     // OggDude's pictures are small (125 pixels tall), so they show at their own size, in a frame of their background colour.
     return <header className="flex gap-4 items-start">
         {failedKey !== species.key && <div className="rounded p-2 shrink-0"
@@ -330,17 +340,35 @@ function SpeciesHeader({ species, isCurrent }: { species: Species; isCurrent: bo
                 className="block max-w-none" onError={() => setFailedKey(species.key)}
                 onLoad={event => setFrame({ key: species.key, colour: backgroundColour(event.currentTarget) })} />
         </div>}
-        <div className="space-y-1">
-            <h2 className="card-title">{species.name}</h2>
-            {isCurrent
-                ? <p className="text-sm text-primary font-medium">Your species</p>
-                : <div className="text-sm hint flex flex-wrap items-center gap-1.5">
-                    Not your species
-                    <InfoToggle topic="choosing a species">
-                        Choose it with the <PlusSquare aria-hidden className="inline w-3.5 h-3.5 icon-button" /> button in its table row
-                        (with the sub-species picked below, if it has any), then make its choices here.
-                    </InfoToggle>
-                </div>}
+        <div className="flex-1 min-w-0 space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-1">
+                    <h2 className="card-title">{species.name}</h2>
+                    {isCurrent
+                        ? <p className="text-sm text-primary font-medium">Your species</p>
+                        : <div className="text-sm hint flex flex-wrap items-center gap-1.5">
+                            Not your species
+                            <InfoToggle topic="choosing a species">
+                                Choose it with the <PlusSquare aria-hidden className="inline w-3.5 h-3.5 icon-button" /> button in its table row
+                                (with the sub-species picked below, if it has any), then make its choices here.
+                            </InfoToggle>
+                        </div>}
+                </div>
+                <div className="w-64">
+                    <StatStrip label="Starting values" columns={3} tiles={[
+                        { label: 'Starting XP', value: getSpeciesExperience(starting, choices) },
+                        { label: 'Wounds', value: (attrs?.woundThreshold ?? 0) + brawn, note: `${attrs?.woundThreshold ?? 0} + Br` },
+                        { label: 'Strain', value: (attrs?.strainThreshold ?? 0) + willpower, note: `${attrs?.strainThreshold ?? 0} + Wil` },
+                    ]} />
+                </div>
+            </div>
+            <ul aria-label="Starting characteristics" className="flex flex-wrap gap-2">
+                {CHAR_ORDER.map(([key]) => <li key={key} className="char-tile char-tile-sm">
+                    <span className="char-medallion">{starting.startingChars?.[key] ?? '—'}</span>
+                    <span className="char-banner">{CHAR_NAMES[key]}</span>
+                </li>)}
+            </ul>
+            {extras.length > 0 && <p className="text-sm hint">{extras.join(' · ')}</p>}
         </div>
     </header>;
 }
@@ -348,23 +376,6 @@ function SpeciesHeader({ species, isCurrent }: { species: Species; isCurrent: bo
 function speciesLabel(species: Species, subSpeciesKey: string | undefined): string {
     const sub = species.subSpeciesList?.find(entry => entry.key === subSpeciesKey);
     return (species.name ?? species.key) + (sub ? ` (${sub.name})` : '');
-}
-
-/** The numbers a character starts with, across the top of the card, and anything else the species changes about them. */
-function StartingStrip({ species, choices }: { species: Species; choices: SpeciesChoices }) {
-    const attrs = species.startingAttrs;
-    const brawn = species.startingChars?.brawn ?? 0;
-    const willpower = species.startingChars?.willpower ?? 0;
-    const extras = startingExtras(species);
-    return <div className="space-y-1">
-        <StatStrip label="Starting values" columns={9} tiles={[
-            ...CHAR_ORDER.map(([key]) => ({ label: CHAR_NAMES[key], value: species.startingChars?.[key] ?? '—' })),
-            { label: 'Starting XP', value: getSpeciesExperience(species, choices) },
-            { label: 'Wounds', value: (attrs?.woundThreshold ?? 0) + brawn, note: `${attrs?.woundThreshold ?? 0} + Br` },
-            { label: 'Strain', value: (attrs?.strainThreshold ?? 0) + willpower, note: `${attrs?.strainThreshold ?? 0} + Wil` },
-        ]} />
-        {extras.length > 0 && <p className="text-sm hint">{extras.join(' · ')}</p>}
-    </div>;
 }
 
 function startingExtras(species: Species): string[] {
