@@ -36,11 +36,11 @@ describe('characteristic operations in the character store', () => {
 
         const undo = useCharacterStore.getState().adjustCharacteristicPurchase('brawn', -1, humanSpecies);
         expect(undo).toMatchObject({ ok: true, xpChange: -40 });
-        expect(useCharacterStore.getState().character.characteristics.brawn.purchaseCosts).toEqual([30]);
+        expect(useCharacterStore.getState().character.characteristics.brawn.bought).toBe(1);
         expect(useCharacterStore.getState().character.experience.usedExperience).toBe(30);
     });
 
-    it('reads old saved ranks without inventing a purchase history', async () => {
+    it('undoes saved ranks that come without purchase history', async () => {
         const legacy = createDefaultCharacter();
         legacy.characteristics.brawn.bought = 1;
         legacy.characteristics.brawn.total = 3;
@@ -48,10 +48,9 @@ describe('characteristic operations in the character store', () => {
         localStorage.setItem('swrpg-character', JSON.stringify({ state: { character: legacy }, version: 0 }));
         await useCharacterStore.persist.rehydrate();
 
-        const before = useCharacterStore.getState().character;
         expect(useCharacterStore.getState().adjustCharacteristicPurchase('brawn', -1, humanSpecies))
-            .toMatchObject({ ok: false, code: 'unknown-purchase-cost' });
-        expect(useCharacterStore.getState().character).toBe(before);
+            .toMatchObject({ ok: true, xpChange: -30 });
+        expect(useCharacterStore.getState().character.experience.usedExperience).toBe(0);
     });
 
     it('creates fresh nested values on reset, including after an old handler mutates an array', () => {

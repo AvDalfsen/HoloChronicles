@@ -40,7 +40,7 @@ export default function Skills() {
     return (
         <div>
             <h1 className="text-3xl font-bold">Skills</h1>
-            <p className="text-muted-foreground">Buy trained ranks with XP. Undo returns the recorded purchase cost.</p>
+            <p className="text-muted-foreground">Buy trained ranks with XP. Undo refunds the highest purchased rank.</p>
             {(careers.error || specializations.error) && (
                 <p role="alert" className="text-destructive">{careers.error || specializations.error}</p>
             )}

@@ -28,7 +28,7 @@ describe('creation characteristic operations without browser storage', () => {
         const result = apply(character, 'brawn', 1);
 
         expect(result.xpChange).toBe(30);
-        expect(result.character.characteristics.brawn).toMatchObject({ bought: 1, total: 3, purchaseCosts: [30] });
+        expect(result.character.characteristics.brawn).toMatchObject({ bought: 1, total: 3 });
         expect(getExperienceSummary(result.character)).toEqual({ total: 110, spent: 30, available: 80 });
         expect(result.character.xp).toBe(80);
         expect(result.character.wounds).toEqual({ current: 4, threshold: 13 });
@@ -83,7 +83,7 @@ describe('creation characteristic operations without browser storage', () => {
         character.characteristics.brawn.cybernetics = 1;
         const purchased = apply(character, 'brawn', 1);
         expect(purchased.xpChange).toBe(30);
-        expect(purchased.character.characteristics.brawn).toMatchObject({ bought: 1, gear: 5, cybernetics: 1, total: 7, purchaseCosts: [30] });
+        expect(purchased.character.characteristics.brawn).toMatchObject({ bought: 1, gear: 5, cybernetics: 1, total: 7 });
 
         const undone = apply(purchased.character, 'brawn', -1);
         expect(undone.xpChange).toBe(-30);
@@ -119,11 +119,11 @@ describe('creation characteristic operations without browser storage', () => {
             .toMatchObject({ ok: false, code: 'no-purchase' });
     });
 
-    it('refunds recorded charges in reverse order and restores the initial character', () => {
+    it('refunds the highest rank first and restores the initial character', () => {
         const original = createDefaultCharacter();
         const first = apply(original, 'brawn', 1).character;
         const second = apply(first, 'brawn', 1).character;
-        expect(second.characteristics.brawn.purchaseCosts).toEqual([30, 40]);
+        expect(second.experience.usedExperience).toBe(70);
         const undoSecond = apply(second, 'brawn', -1);
         expect(undoSecond.xpChange).toBe(-40);
         const undoFirst = apply(undoSecond.character, 'brawn', -1);
@@ -131,37 +131,33 @@ describe('creation characteristic operations without browser storage', () => {
         expect(undoFirst.character).toEqual(original);
     });
 
-    it('refunds the actual charge even if the species contribution changed afterward', () => {
+    it('recalculates the refund from the current species rank', () => {
         const purchased = apply(createDefaultCharacter(), 'brawn', 1).character;
         purchased.characteristics.brawn.species = 3;
+        purchased.experience.usedExperience = 40;
         const result = apply(purchased, 'brawn', -1);
-        expect(result.xpChange).toBe(-30);
+        expect(result.xpChange).toBe(-40);
         expect(result.character.experience.usedExperience).toBe(0);
         expect(result.character.characteristics.brawn.total).toBe(3);
     });
 
-    it('keeps legacy ranks editable by adding known purchases, but never guesses old refunds', () => {
-        const legacy = createDefaultCharacter();
-        legacy.characteristics.brawn.bought = 1;
-        legacy.experience.usedExperience = 30;
-        expect(planCharacteristicPurchaseChange(legacy, { key: 'brawn', delta: -1 }, humanSpecies))
-            .toMatchObject({ ok: false, code: 'unknown-purchase-cost' });
-
-        const purchased = apply(legacy, 'brawn', 1);
+    it('undoes imported ranks that come without purchase history', () => {
+        const imported = createDefaultCharacter();
+        imported.characteristics.brawn.bought = 1;
+        imported.experience.usedExperience = 30;
+        const purchased = apply(imported, 'brawn', 1);
         expect(purchased.xpChange).toBe(40);
-        const undone = apply(purchased.character, 'brawn', -1).character;
-        expect(undone.characteristics.brawn.bought).toBe(1);
-        expect(undone.experience.usedExperience).toBe(30);
-        expect(planCharacteristicPurchaseChange(undone, { key: 'brawn', delta: -1 }, humanSpecies))
-            .toMatchObject({ ok: false, code: 'unknown-purchase-cost' });
+        const undoSecond = apply(purchased.character, 'brawn', -1);
+        const undoFirst = apply(undoSecond.character, 'brawn', -1);
+        expect([undoSecond.xpChange, undoFirst.xpChange]).toEqual([-40, -30]);
+        expect(undoFirst.character.characteristics.brawn.bought).toBe(0);
+        expect(undoFirst.character.experience.usedExperience).toBe(0);
     });
 
-    it('rejects inconsistent purchase histories and refunds exceeding recorded spending', () => {
+    it('rejects a refund exceeding the spent XP', () => {
         const character = createDefaultCharacter();
-        character.characteristics.brawn.purchaseCosts = [30];
-        expect(planCharacteristicPurchaseChange(character, { key: 'brawn', delta: -1 }, humanSpecies))
-            .toMatchObject({ ok: false, code: 'invalid-character' });
         character.characteristics.brawn.bought = 1;
+        character.experience.usedExperience = 20;
         expect(planCharacteristicPurchaseChange(character, { key: 'brawn', delta: -1 }, humanSpecies))
             .toMatchObject({ ok: false, code: 'invalid-character' });
     });

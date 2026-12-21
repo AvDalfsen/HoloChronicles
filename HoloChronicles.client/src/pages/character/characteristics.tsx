@@ -38,7 +38,7 @@ export default function Characteristics() {
     return (
         <div className="p-6 space-y-4">
             <h1 className="text-3xl font-bold">Characteristics</h1>
-            <p className="text-muted-foreground mb-6">Spend starting XP to increase characteristics. Undo returns the recorded purchase cost.</p>
+            <p className="text-muted-foreground mb-6">Spend starting XP to increase characteristics. Undo refunds the highest purchased rank.</p>
             {actionError && <p role="alert" className="text-destructive">{actionError}</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {definitions.data.map(definition => {
@@ -79,9 +79,6 @@ export default function Characteristics() {
                             <p className="text-sm text-muted-foreground mt-2">
                                 {increase.ok ? 'Next increase: ' + increase.xpChange + ' XP' : increase.message}
                             </p>
-                            {!decrease.ok && decrease.code === 'unknown-purchase-cost' && (
-                                <p className="text-sm text-muted-foreground mt-2">{decrease.message}</p>
-                            )}
                         </div>
                     );
                 })}

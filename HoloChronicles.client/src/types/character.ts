@@ -49,9 +49,6 @@ export interface CharacteristicValue {
     bought: number;
     gear: number;
     cybernetics: number;
-    /** Exact costs of the most recently bought ranks, in purchase order.
-     * Imported ranks may lack cost history. */
-    purchaseCosts?: number[];
 }
 
 export type CharacteristicKey = keyof Character['characteristics'];

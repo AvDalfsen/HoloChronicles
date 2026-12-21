@@ -69,13 +69,14 @@ describe('characteristic screen and sidebar', () => {
         expect(useCharacterStore.getState().character.characteristics.brawn.bought).toBe(1);
     });
 
-    it('explains why an older purchased rank cannot be refunded automatically', () => {
+    it('refunds an imported rank at its recalculated price', () => {
         const character = useCharacterStore.getState().character;
         character.characteristics.brawn.bought = 1;
         character.experience.usedExperience = 30;
         renderEditor();
-        expect(screen.getByRole('button', { name: 'Undo Brawn purchase' })).toBeDisabled();
-        expect(screen.getByText('This saved rank has no recorded XP cost and cannot be refunded automatically.')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Undo Brawn purchase' })).toHaveAttribute('title', 'Refund 30 XP');
+        fireEvent.click(screen.getByRole('button', { name: 'Undo Brawn purchase' }));
+        expect(useCharacterStore.getState().character.experience.usedExperience).toBe(0);
     });
 
     it('shows a missing-species error without changing the character', () => {
