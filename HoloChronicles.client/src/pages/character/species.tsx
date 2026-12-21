@@ -88,6 +88,7 @@ export default function SpeciesPage() {
     };
     const selectedSpecies = species.find(item => item.key === selectedKey) ?? null;
     const isCurrent = !!selectedSpecies && selectedSpecies.key === character.species;
+    const currentSpecies = species.find(item => item.key === character.species);
     const shownSubKey = (item: Species) => item.key === character.species
         ? getSubSpeciesKey(item, getSpeciesChoices(character))
         : getSubSpeciesKey(item, { ...NO_SPECIES_CHOICES, subSpeciesKey: previewSub[item.key] });
@@ -159,7 +160,7 @@ export default function SpeciesPage() {
 
     //TODO: Sort out global text and padding sizes instead of setting pixels
     return (
-        <div className="z-20 p-5 w-full flex space-x-6">
+        <div className="z-20 p-5 w-full flex justify-center space-x-6">
             {/* Species Table */}
             <div className="bg-white border rounded-lg shadow-md h-[calc(100vh-130px)] max-w-2xl flex flex-col">
                 <div className="flex items-center gap-2 p-2 border-b">
@@ -234,22 +235,26 @@ export default function SpeciesPage() {
 
             {/* Selected Species Info Card */}
             {selectedSpecies ? (
-                <div ref={cardRef} aria-label="Species details" className="card flex-1 min-w-[22rem] max-w-3xl 2xl:max-w-none h-[calc(100vh-130px)] overflow-auto space-y-4">
+                <div ref={cardRef} aria-label="Species details" className="card flex-1 min-w-[22rem] max-w-3xl h-[calc(100vh-130px)] overflow-auto space-y-4">
                     <SpeciesHeader species={selectedSpecies} isCurrent={isCurrent} />
+                    <StartingStrip species={completeSpecies(selectedSpecies, shownSubKey(selectedSpecies))}
+                        choices={isCurrent ? getSpeciesChoices(character) : { ...NO_SPECIES_CHOICES, subSpeciesKey: shownSubKey(selectedSpecies) }} />
+                    {!isCurrent && currentSpecies && <Comparison
+                        looking={completeSpecies(selectedSpecies, shownSubKey(selectedSpecies))}
+                        lookingChoices={{ ...NO_SPECIES_CHOICES, subSpeciesKey: shownSubKey(selectedSpecies) }}
+                        current={completeSpecies(currentSpecies, shownSubKey(currentSpecies))}
+                        currentChoices={getSpeciesChoices(character)}
+                        currentName={speciesLabel(currentSpecies, shownSubKey(currentSpecies))}
+                        skills={definitions.skills} names={names} />}
                     {error && <p role="alert" className="text-destructive">{error}</p>}
-                    {/* On wide screens the rules and the background sit side by side instead of leaving the right of the page empty. */}
-                    <div className="space-y-4 2xl:space-y-0 2xl:grid 2xl:grid-cols-2 2xl:gap-6 2xl:items-start">
-                        <SpeciesFeatures species={selectedSpecies} subSpeciesKey={shownSubKey(selectedSpecies)} character={character} isCurrent={isCurrent}
-                            definitions={definitions} names={names} request={request} chooseSubSpecies={chooseSubSpecies} />
-                        <div className="space-y-4">
-                            <Section title="Background">
-                                <FormattedDescription description={selectedSpecies.description} />
-                            </Section>
-                            {(selectedSpecies.sources?.length ?? 0) > 0 && <Section title="Sources">
-                                <ul className="text-sm">{selectedSpecies.sources!.map((source, index) => <li key={index}>{source}</li>)}</ul>
-                            </Section>}
-                        </div>
-                    </div>
+                    <SpeciesFeatures species={selectedSpecies} subSpeciesKey={shownSubKey(selectedSpecies)} character={character} isCurrent={isCurrent}
+                        definitions={definitions} names={names} request={request} chooseSubSpecies={chooseSubSpecies} />
+                    <Section title="Background">
+                        <FormattedDescription description={selectedSpecies.description} />
+                    </Section>
+                    {(selectedSpecies.sources?.length ?? 0) > 0 && <Section title="Sources">
+                        <ul className="text-sm">{selectedSpecies.sources!.map((source, index) => <li key={index}>{source}</li>)}</ul>
+                    </Section>}
                 </div>
             ) : (
                 <div className="card flex-1 max-w-3xl h-fit text-gray-600">
@@ -335,10 +340,114 @@ function SpeciesHeader({ species, isCurrent }: { species: Species; isCurrent: bo
                 ? <p className="text-sm text-blue-700 font-medium">Your species. The choices below apply to your character.</p>
                 : <p className="text-sm text-gray-600">
                     You are looking at this species. Choose it with the <PlusSquare aria-hidden className="inline w-4 h-4 text-blue-600" /> button
-                    in its table row; you make its choices afterwards.
+                    in its table row; you make its choices, if any, afterwards.
                 </p>}
         </div>
     </header>;
+}
+
+function speciesLabel(species: Species, subSpeciesKey: string | undefined): string {
+    const sub = species.subSpeciesList?.find(entry => entry.key === subSpeciesKey);
+    return (species.name ?? species.key) + (sub ? ` (${sub.name})` : '');
+}
+
+/** The numbers a character starts with, across the top of the card, and anything else the species changes about them. */
+function StartingStrip({ species, choices }: { species: Species; choices: SpeciesChoices }) {
+    const attrs = species.startingAttrs;
+    const brawn = species.startingChars?.brawn ?? 0;
+    const willpower = species.startingChars?.willpower ?? 0;
+    const extras = startingExtras(species);
+    const tile = (label: string, value: ReactNode, note?: string) => <div key={label} className="border rounded py-1 px-1" title={note}>
+        <dt className="text-xs text-gray-500">{label}</dt>
+        <dd className="text-lg font-semibold leading-tight">{value}</dd>
+        {note && <dd className="text-[10px] text-gray-500">{note}</dd>}
+    </div>;
+    return <div className="space-y-1">
+        <dl className="grid grid-cols-9 gap-1.5 text-center items-start" aria-label="Starting values">
+            {CHAR_ORDER.map(([key]) => tile(CHAR_NAMES[key], species.startingChars?.[key] ?? '—'))}
+            {tile('Starting XP', getSpeciesExperience(species, choices))}
+            {tile('Wounds', (attrs?.woundThreshold ?? 0) + brawn, `${attrs?.woundThreshold ?? 0} + Br`)}
+            {tile('Strain', (attrs?.strainThreshold ?? 0) + willpower, `${attrs?.strainThreshold ?? 0} + Wil`)}
+        </dl>
+        {extras.length > 0 && <p className="text-sm text-gray-700">{extras.join(' · ')}</p>}
+    </div>;
+}
+
+function signed(value: number): string {
+    return value > 0 ? `+${value}` : `${value}`;
+}
+
+function startingExtras(species: Species): string[] {
+    const attrs = species.startingAttrs;
+    return [
+        attrs?.soakValue ? `Soak ${signed(attrs.soakValue)}` : '',
+        attrs?.defenseMelee ? `Melee defense ${attrs.defenseMelee}` : '',
+        attrs?.defenseRanged ? `Ranged defense ${attrs.defenseRanged}` : '',
+        attrs?.forceRating ? `Force rating ${attrs.forceRating}` : '',
+        attrs?.encumbranceBonus ? `Encumbrance threshold ${signed(attrs.encumbranceBonus)}` : '',
+        species.cyberneticsAdjust ? `Cybernetics cap ${signed(species.cyberneticsAdjust)}` : '',
+        species.noForceAbilities ? 'Cannot become Force-sensitive' : '',
+    ].filter(Boolean);
+}
+
+interface ComparisonProps {
+    looking: Species;
+    lookingChoices: SpeciesChoices;
+    current: Species;
+    currentChoices: SpeciesChoices;
+    currentName: string;
+    skills: readonly Skill[];
+    names: Names;
+}
+
+/**
+ * What a character would gain and lose by switching from their species to the one they are looking at. Only what the
+ * species fixes counts; picks are made after switching, so they show under Skills and Choices instead.
+ */
+function Comparison({ looking, lookingChoices, current, currentChoices, currentName, skills, names }: ComparisonProps) {
+    const changes: { text: string; gain: boolean }[] = [];
+    const number = (label: string, after: number, before: number, moreIsBetter = true) => {
+        if (after !== before) changes.push({ text: `${signed(after - before)} ${label}`, gain: (after > before) === moreIsBetter });
+    };
+    for (const [key] of CHAR_ORDER) number(CHAR_NAMES[key], looking.startingChars?.[key] ?? 0, current.startingChars?.[key] ?? 0);
+    number('XP', getSpeciesExperience(looking, lookingChoices), getSpeciesExperience(current, currentChoices));
+    const attr = (species: Species, key: 'woundThreshold' | 'strainThreshold' | 'soakValue' | 'defenseMelee' | 'defenseRanged' | 'forceRating' | 'encumbranceBonus') =>
+        species.startingAttrs?.[key] ?? 0;
+    number('wound threshold base', attr(looking, 'woundThreshold'), attr(current, 'woundThreshold'));
+    number('strain threshold base', attr(looking, 'strainThreshold'), attr(current, 'strainThreshold'));
+    number('soak', attr(looking, 'soakValue'), attr(current, 'soakValue'));
+    number('melee defense', attr(looking, 'defenseMelee'), attr(current, 'defenseMelee'));
+    number('ranged defense', attr(looking, 'defenseRanged'), attr(current, 'defenseRanged'));
+    number('Force rating', attr(looking, 'forceRating'), attr(current, 'forceRating'));
+    number('encumbrance threshold', attr(looking, 'encumbranceBonus'), attr(current, 'encumbranceBonus'));
+    number('cybernetics cap', looking.cyberneticsAdjust ?? 0, current.cyberneticsAdjust ?? 0);
+    if (!!looking.noForceAbilities !== !!current.noForceAbilities) changes.push(looking.noForceAbilities
+        ? { text: 'cannot become Force-sensitive', gain: false } : { text: 'can become Force-sensitive', gain: true });
+
+    const fixed = (species: Species, choices: SpeciesChoices) => getSpeciesSkillGrants(species,
+        { ...NO_SPECIES_CHOICES, subSpeciesKey: choices.subSpeciesKey }, skills).ranks;
+    const afterRanks = fixed(looking, lookingChoices);
+    const beforeRanks = fixed(current, currentChoices);
+    for (const key of new Set([...beforeRanks.keys(), ...afterRanks.keys()])) {
+        const after = afterRanks.get(key) ?? 0;
+        const before = beforeRanks.get(key) ?? 0;
+        if (after > before) changes.push({ text: `gains ${names.skill(key)} ${after}`, gain: true });
+        else if (after < before) changes.push({ text: `loses ${names.skill(key)}${after ? ` (${before} → ${after})` : ` ${before}`}`, gain: false });
+    }
+    const talentKeys = (species: Species) => new Set(getSpeciesTalents(species, { ...NO_SPECIES_CHOICES }).map(talent => talent.key));
+    const afterTalents = talentKeys(looking);
+    const beforeTalents = talentKeys(current);
+    for (const key of afterTalents) if (!beforeTalents.has(key)) changes.push({ text: `gains ${names.talent(key)?.name ?? key}`, gain: true });
+    for (const key of beforeTalents) if (!afterTalents.has(key)) changes.push({ text: `loses ${names.talent(key)?.name ?? key}`, gain: false });
+
+    return <section aria-label="Compared with species" className="border rounded p-2 bg-gray-50 space-y-1">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">Compared with {currentName}</h3>
+        {changes.length === 0
+            ? <p className="text-sm text-gray-600">Same starting values, skills and talents.</p>
+            : <ul className="flex flex-wrap gap-1 text-xs">{changes.map(change => <li key={change.text}
+                className={`rounded px-2 py-0.5 border ${change.gain ? 'bg-green-50 border-green-300 text-green-800' : 'bg-red-50 border-red-300 text-red-800'}`}>
+                {change.text}</li>)}</ul>}
+    </section>;
 }
 
 interface FeatureProps {
@@ -362,39 +471,12 @@ function SpeciesFeatures({ species, subSpeciesKey, character, isCurrent, definit
     const fixedGrants = getSpeciesSkillGrants(complete, { ...choices, nonCareerSkills: [], optionSkills: [] }, definitions.skills);
     const talents = getSpeciesTalents(complete, choices);
     const training = getSpeciesSkillTraining(complete, choices);
-    const attrs = complete.startingAttrs;
-    const brawn = complete.startingChars?.brawn ?? 0;
-    const willpower = complete.startingChars?.willpower ?? 0;
     const multiChoices = (complete.optionChoices ?? []).filter(choice => (choice.options?.length ?? 0) > 1);
     const abilities = getSelectedOptions(complete, choices).filter(({ choice }) => (choice.options?.length ?? 0) <= 1);
     const hasSkillFeatures = fixedGrants.ranks.size > 0 || fixedGrants.careerKeys.size > 0
         || training.career + training.specialization + training.nonCareer > 0 || training.skillType.length > 0;
 
     return <div aria-label="Species features" role="region" className="space-y-4">
-        <Section title="Starting values">
-            <dl className="grid grid-cols-6 gap-2 text-center" aria-label="Starting characteristics">
-                {CHAR_ORDER.map(([key]) => <div key={key} className="border rounded py-1">
-                    <dt className="text-xs text-gray-500">{CHAR_NAMES[key]}</dt>
-                    <dd className="text-lg font-semibold">{complete.startingChars?.[key] ?? '—'}</dd>
-                </div>)}
-            </dl>
-            <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
-                <dt className="font-medium">Starting XP</dt>
-                <dd>{getSpeciesExperience(complete, choices)}</dd>
-                <dt className="font-medium">Wound threshold</dt>
-                <dd>{attrs?.woundThreshold ?? 0} + Brawn ({(attrs?.woundThreshold ?? 0) + brawn} at Brawn {brawn})</dd>
-                <dt className="font-medium">Strain threshold</dt>
-                <dd>{attrs?.strainThreshold ?? 0} + Willpower ({(attrs?.strainThreshold ?? 0) + willpower} at Willpower {willpower})</dd>
-                {!!attrs?.soakValue && <><dt className="font-medium">Soak</dt><dd>+{attrs.soakValue}</dd></>}
-                {!!attrs?.defenseMelee && <><dt className="font-medium">Melee defense</dt><dd>{attrs.defenseMelee}</dd></>}
-                {!!attrs?.defenseRanged && <><dt className="font-medium">Ranged defense</dt><dd>{attrs.defenseRanged}</dd></>}
-                {!!attrs?.forceRating && <><dt className="font-medium">Force rating</dt><dd>{attrs.forceRating}</dd></>}
-                {!!attrs?.encumbranceBonus && <><dt className="font-medium">Encumbrance threshold</dt><dd>+{attrs.encumbranceBonus}</dd></>}
-                {!!complete.cyberneticsAdjust && <><dt className="font-medium">Cybernetics cap</dt><dd>{complete.cyberneticsAdjust > 0 ? '+' : ''}{complete.cyberneticsAdjust}</dd></>}
-            </dl>
-            {complete.noForceAbilities && <p className="text-sm">Cannot become Force-sensitive.</p>}
-        </Section>
-
         {(species.subSpeciesList?.length ?? 0) > 0 && <Section title="Sub-species">
             <p className="text-sm text-gray-600">
                 {isCurrent ? 'Your character is one of these. Changing it updates the values on this page.'

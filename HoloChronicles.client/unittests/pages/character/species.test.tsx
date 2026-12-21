@@ -89,6 +89,18 @@ describe('species page', () => {
         expect(useCharacterStore.getState().character.speciesChoices?.subSpeciesKey).toBe('SUB1');
     });
 
+    it('shows the starting values up top and what switching species would change', () => {
+        render(<SpeciesPage />);
+        expect(useCharacterStore.getState().character.species).toBe('HUMAN');
+        expect(screen.queryByRole('region', { name: 'Compared with your species' })).toBeNull();
+        fireEvent.click(screen.getByText('Bothan'));
+        expect(screen.getByLabelText('Starting values')).toHaveTextContent('Strain1311 + Wil');
+        const comparison = screen.getByRole('region', { name: 'Compared with your species' });
+        expect(comparison).toHaveTextContent('Compared with your Human');
+        expect(within(comparison).getAllByRole('listitem').map(item => item.textContent)).toEqual(
+            ['-1 Brawn', '-10 XP', '+1 strain threshold base', 'gains Stealth 1', 'gains Convincing Demeanor']);
+    });
+
     it('describes the free picks of a species the character does not have, without checkboxes', () => {
         render(<SpeciesPage />);
         fireEvent.click(screen.getByText('Bothan'));
