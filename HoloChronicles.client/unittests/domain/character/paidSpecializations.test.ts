@@ -1,0 +1,133 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import type { Character } from '@/types/character';
+import { planCharacterChoice, type CharacterChoiceResult } from '@/domain/character/careerChoices';
+import { planPaidSpecializationChange, type PaidSpecializationChange, type PaidSpecializationResult } from '@/domain/character/paidSpecializations';
+import { choiceCharacter, choiceDefinitions } from '../../fixtures/characterChoices';
+
+function testDefinitions() {
+    const definitions = choiceDefinitions();
+    const outside = { ...definitions.specializations[0], key: 'OUTSIDE', careerSkills: ['PILOT', 'VIGIL'] };
+    const second = { ...definitions.specializations[1], key: 'SECOND', careerSkills: ['VIGIL'] };
+    return {
+        ...definitions,
+        careers: definitions.careers.map(career => career.key === 'OTHER'
+            ? { ...career, specializations: ['OUTSIDE'] } : career),
+        specializations: [...definitions.specializations, outside, second],
+    };
+}
+
+function accepted<T extends PaidSpecializationResult | CharacterChoiceResult>(result: T): Extract<T, { ok: true }> {
+    if (!result.ok) throw new Error(result.message);
+    return result as Extract<T, { ok: true }>;
+}
+
+describe('paid specialization transactions', () => {
+    it('reverses the top tier on an out-of-order sale and charges the same tier for a replacement', () => {
+        const defs = testDefinitions();
+        const starting = choiceCharacter();
+        const first = accepted(planPaidSpecializationChange(starting, { type: 'purchase', key: 'EXTRA' }, defs));
+        const second = accepted(planPaidSpecializationChange(first.character, { type: 'purchase', key: 'SECOND' }, defs));
+        const sale = accepted(planPaidSpecializationChange(second.character, { type: 'sell', key: 'EXTRA' }, defs));
+        const replacement = accepted(planPaidSpecializationChange(sale.character, { type: 'purchase', key: 'EXTRA' }, defs));
+        expect([first.xpChange, second.xpChange, sale.xpChange, replacement.xpChange]).toEqual([20, 30, -30, 30]);
+        expect(replacement.character.experience.usedExperience).toBe(50);
+        expect(sale.character).toMatchObject({ specializations: ['SPEC', 'SECOND'], xp: 90 });
+        expect(starting.specializations).toEqual(['SPEC']);
+    });
+
+    it('reserves the starting tier during a rebuild and cleans up a now-empty specialization list', () => {
+        const defs = testDefinitions();
+        const bought = accepted(planPaidSpecializationChange(choiceCharacter(), { type: 'purchase', key: 'EXTRA' }, defs)).character;
+        const cleared = accepted(planCharacterChoice(bought, { type: 'starting-specialization', key: null }, defs)).character;
+        expect(cleared.specializations).toEqual(['', 'EXTRA']);
+        expect(planPaidSpecializationChange(cleared, { type: 'purchase', key: 'SECOND' }, defs)).toMatchObject({ ok: false, code: 'invalid-choice' });
+        const sale = accepted(planPaidSpecializationChange(cleared, { type: 'sell', key: 'EXTRA' }, defs));
+        expect(sale).toMatchObject({ xpChange: -20, character: { specializations: [], experience: { usedExperience: 0 } } });
+    });
+
+    it('adjusts existing surcharges in the career change, then refunds the new in-career price', () => {
+        const defs = testDefinitions();
+        const bought = accepted(planPaidSpecializationChange(choiceCharacter(), { type: 'purchase', key: 'OUTSIDE' }, defs));
+        expect(bought.xpChange).toBe(30);
+
+        const inCareer = accepted(planCharacterChoice(bought.character, { type: 'career', key: 'OTHER' }, defs));
+        expect(inCareer).toMatchObject({
+            xpChange: -10, requiresConfirmation: true, character: { specializations: ['', 'OUTSIDE'], experience: { usedExperience: 20 } },
+            consequences: { specializationSurchargeChanges: [{ specializationKey: 'OUTSIDE', xpChange: -10 }] },
+        });
+        const back = accepted(planCharacterChoice(inCareer.character, { type: 'career', key: 'CAREER' }, defs));
+        expect(back).toMatchObject({ xpChange: 10, character: { experience: { usedExperience: 30 } } });
+        const sale = accepted(planPaidSpecializationChange(inCareer.character, { type: 'sell', key: 'OUTSIDE' }, defs));
+        expect(sale).toMatchObject({ xpChange: -20, character: { experience: { usedExperience: 0 } } });
+    });
+
+    it('rejects a career change whose new surcharge cannot be paid', () => {
+        const defs = testDefinitions();
+        const character: Character = { ...choiceCharacter(), career: 'OTHER', specializations: ['', 'OUTSIDE'] };
+        character.experience.usedExperience = 105;
+        expect(planCharacterChoice(character, { type: 'career', key: 'CAREER' }, defs)).toMatchObject({ ok: false, code: 'insufficient-xp' });
+        expect(character.career).toBe('OTHER');
+        expect(character.experience.usedExperience).toBe(105);
+    });
+
+    it('removes only the sold tree’s talents and skill eligibility while preserving paid ranks and their history', () => {
+        const defs = testDefinitions();
+        const starting = choiceCharacter();
+        starting.experience.usedExperience = 10;
+        starting.skills = [
+            { key: 'PILOT', rank: { purchasedRanks: 1 }, purchases: [{ cost: 10, nonCareer: true }] },
+            { key: 'VIGIL', rank: { careerRanks: 1 } },
+        ];
+        const bought = accepted(planPaidSpecializationChange(starting, { type: 'purchase', key: 'OUTSIDE' }, defs)).character;
+        expect(bought.skills[0]).toMatchObject({ isCareer: true, rank: { purchasedRanks: 1 } });
+        expect(bought.skills[0].rank.specializationRanks).toBeUndefined();
+        const kept = { specializationKey: 'SPEC', talents: [{ key: 'ROOT', row: 0, col: 0 }] };
+        const removed = [{ key: 'ROOT', row: 0, col: 0, free: true }, { key: 'T', row: 1, col: 0 }];
+        const character = { ...bought,
+            talents: [kept, { specializationKey: 'OUTSIDE', talents: removed }],
+            experience: { ...bought.experience, usedExperience: 57 },
+        };
+        const sale = accepted(planPaidSpecializationChange(character, { type: 'sell', key: 'OUTSIDE' }, defs));
+        expect(sale).toMatchObject({ xpChange: -42, talentRefund: 12, removedTalents: removed });
+        expect(sale.character.talents).toEqual([kept]);
+        expect(sale.character.skills).toEqual([
+            { ...starting.skills[0], isCareer: false },
+            { ...starting.skills[1], isCareer: true },
+        ]);
+        expect(sale.character.experience.usedExperience).toBe(15);
+    });
+
+    it.each<PaidSpecializationChange>([
+        { type: 'purchase', key: 'SPEC' },
+        { type: 'sell', key: 'SPEC' },
+        { type: 'sell', key: 'EXTRA' },
+    ])('rejects a purchase or sale against the wrong ownership state: %j', change => {
+        expect(planPaidSpecializationChange(choiceCharacter(), change, testDefinitions())).toMatchObject({ ok: false, code: 'invalid-choice' });
+    });
+
+    it('rejects a duplicate talent refund before changing ownership or spending', () => {
+        const character = choiceCharacter();
+        character.specializations.push('EXTRA');
+        character.experience.usedExperience = 30;
+        const talent = { key: 'ROOT', row: 0, col: 0 };
+        character.talents = [{ specializationKey: 'EXTRA', talents: [talent, { ...talent }] }];
+        const before = structuredClone(character);
+        expect(planPaidSpecializationChange(character, { type: 'sell', key: 'EXTRA' }, testDefinitions())).toMatchObject({ ok: false, code: 'invalid-character' });
+        expect(character).toEqual(before);
+    });
+
+    it('rejects a paid tree sale if the active dataset is missing a price', () => {
+        const original = testDefinitions();
+        const definitions = { ...original, specializations: original.specializations.map(spec => spec.key === 'EXTRA'
+            ? { ...spec, talentRows: spec.talentRows.map(row => ({ ...row, cost: undefined })) }
+            : spec) };
+        const character = choiceCharacter();
+        character.specializations.push('EXTRA');
+        character.experience.usedExperience = 25;
+        character.talents = [{ specializationKey: 'EXTRA', talents: [{ key: 'ROOT', row: 0, col: 0 }] }];
+        const before = structuredClone(character);
+        expect(planPaidSpecializationChange(character, { type: 'sell', key: 'EXTRA' }, definitions)).toMatchObject({ ok: false, code: 'invalid-definition' });
+        expect(character).toEqual(before);
+    });
+});

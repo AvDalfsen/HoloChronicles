@@ -50,7 +50,7 @@ export interface CharacteristicValue {
     gear: number;
     cybernetics: number;
     /** Exact costs of the most recently bought ranks, in purchase order.
-     * Older bought ranks may have no cost history; never infer their refund. */
+     * Imported ranks may lack cost history. */
     purchaseCosts?: number[];
 }
 
@@ -87,6 +87,6 @@ export interface storedTalent {
     key: string;
     col: number;
     row: number;
-    /** Actual charge for a new purchase; absent for older saved occurrences. */
-    purchaseCost?: number;
+    /** A free occurrence, such as an imported copy of a non-ranked talent. */
+    free?: boolean;
 }

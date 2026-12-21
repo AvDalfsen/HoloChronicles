@@ -11,7 +11,7 @@ import { Talent } from '@/types/talent';
 import { useCharacterStore } from '@/stores/characterStore';
 import './talentSheet.css';
 import { FormattedDescription } from '@/lib/descriptionFormatter';
-import { getTalentPurchaseCounts, getTalentPurchaseQuote } from '@/domain/character/talents';
+import { getTalentPurchaseCounts, getTalentPurchaseQuote, getTalentRefund } from '@/domain/character/talents';
 
 function formatRomanRank(rank: number): string {
     const numerals: [number, string][] = [
@@ -50,6 +50,7 @@ export default function TalentSheet({ specialization, talents }: TalentSheetProp
     const containerRef = useRef<HTMLDivElement>(null);
     const boxRefs = useRef<Array<Array<HTMLDivElement | null>>>([]);
     const [lines, setLines] = useState<Line[]>([]);
+    const [saleError, setSaleError] = useState<{ specializationKey: string; message: string } | null>(null);
     const { character, updateCharacter } = useCharacterStore();
     const purchaseCounts = useMemo(() => getTalentPurchaseCounts(character.talents), [character.talents]);
 
@@ -103,12 +104,11 @@ export default function TalentSheet({ specialization, talents }: TalentSheetProp
         (row: number, col: number) => {
             // A click can arrive before another XP update has rendered.
             const current = useCharacterStore.getState().character;
-            const { cost, canAfford } = getTalentPurchaseQuote(current, row);
-            if (!canAfford || !current.specializations.includes(specKey)
+            const newStored: storedTalent = { key: rows[row].talents[col], row, col };
+            const quote = getTalentPurchaseQuote(current, specialization, newStored);
+            if (!quote.ok || !quote.canAfford || !current.specializations.includes(specKey)
                 || current.talents.some(sheet => sheet.specializationKey === specKey
                     && sheet.talents.some(talent => talent.row === row && talent.col === col))) return;
-            const talentKey = rows[row].talents[col];
-            const newStored: storedTalent = { key: talentKey, row, col, purchaseCost: cost };
 
             // Clone and update the talents array
             const existing = [...current.talents];
@@ -131,19 +131,20 @@ export default function TalentSheet({ specialization, talents }: TalentSheetProp
                 talents: existing,
                 experience: {
                     ...current.experience,
-                    usedExperience: current.experience.usedExperience + cost,
+                    usedExperience: current.experience.usedExperience + quote.cost,
                 },
             });
         },
-        [rows, specKey, updateCharacter]
+        [rows, specKey, specialization, updateCharacter]
     );
 
     // Sell a talent: remove from character store
     // Has some mind-fuckery logic, so extra comments
     const sellTalent = useCallback(
         (row: number, col: number) => {
+            const current = useCharacterStore.getState().character;
             // Clone existing talents for this specialization
-            const existing = [...character.talents];
+            const existing = [...current.talents];
             const specIndex = existing.findIndex(
                 (s) => s.specializationKey === specKey
             );
@@ -152,6 +153,7 @@ export default function TalentSheet({ specialization, talents }: TalentSheetProp
             // Original purchased talents
             const bucket = existing[specIndex];
             const originalTalents = bucket.talents;
+            if (!originalTalents.some(talent => talent.row === row && talent.col === col)) return;
 
             // Remove the directly sold talent
             let updatedTalents = originalTalents.filter(
@@ -171,11 +173,11 @@ export default function TalentSheet({ specialization, talents }: TalentSheetProp
             while (queue.length > 0) {
                 const [r, c] = queue.shift()!;
                 const keyRC = `${r},${c}`;
-                if (reachable.has(keyRC)) continue;
+                if (reachable.has(keyRC) || !rows[r]?.talents?.[c]) continue;
                 reachable.add(keyRC);
 
                 // Traverse connections
-                const dirs = rows[r].directions[c];
+                const dirs = rows[r].directions?.[c] ?? {};
                 Object.entries(dirs).forEach(([dir, on]) => {
                     if (!on) return;
                     let nr = r, nc = c;
@@ -201,11 +203,16 @@ export default function TalentSheet({ specialization, talents }: TalentSheetProp
                 (t) => !finalKeys.has(`${t.row},${t.col}`)
             );
 
-            // Calculate total XP refund: cost = (row+1)*5
-            const refund = removedTalents.reduce(
-                (sum, t) => sum + (t.purchaseCost ?? (t.row + 1) * 5),
-                0
-            );
+            const refund = getTalentRefund(specialization, removedTalents);
+            if (!refund.ok) {
+                setSaleError({ specializationKey: specKey, message: refund.message });
+                return;
+            }
+            const spent = current.experience.usedExperience - refund.xp;
+            if (!Number.isSafeInteger(spent) || spent < 0) {
+                setSaleError({ specializationKey: specKey, message: 'The talent refund would exceed spent XP.' });
+                return;
+            }
 
             // Update the bucket and character with refund
             if (finalTalents.length > 0) {
@@ -218,12 +225,12 @@ export default function TalentSheet({ specialization, talents }: TalentSheetProp
             updateCharacter({
                 talents: existing,
                 experience: {
-                    ...character.experience,
-                    usedExperience: character.experience.usedExperience - refund,
+                    ...current.experience,
+                    usedExperience: spent,
                 },
             });
         },
-        [character, specKey, rows, updateCharacter]
+        [specKey, rows, specialization, updateCharacter]
     );
 
     // Measure visible cards, not the grid cells stretched to the tallest card.
@@ -297,7 +304,8 @@ export default function TalentSheet({ specialization, talents }: TalentSheetProp
     }, [rows, cols, talents]);
 
     //Render
-    return (
+    return (<>
+        {saleError?.specializationKey === specKey && <p role="alert" className="text-destructive">{saleError.message}</p>}
         <div className="talent-sheet" ref={containerRef}>
             <div
                 className="grid"
@@ -308,7 +316,6 @@ export default function TalentSheet({ specialization, talents }: TalentSheetProp
                 }}
             >
                 {rows.map((row, rowIdx) => {
-                    const { cost, canAfford } = getTalentPurchaseQuote(character, rowIdx);
                     boxRefs.current[rowIdx] = boxRefs.current[rowIdx] || [];
 
                     return row.talents.map((talentKey, colIdx) => {
@@ -319,11 +326,20 @@ export default function TalentSheet({ specialization, talents }: TalentSheetProp
 
                         const purchased = hasPurchased(rowIdx, colIdx);
                         const available = isAvailable(rowIdx, colIdx);
-                        const unaffordable = !purchased && !canAfford;
-                        const disabled = !available || unaffordable;
+                        const quote = getTalentPurchaseQuote(character, specialization, { key: talentKey, row: rowIdx, col: colIdx });
+                        const priceLabel = quote.ok ? `${quote.cost} XP` : 'XP cost unavailable';
+                        const unaffordable = !purchased && quote.ok && !quote.canAfford;
+                        const disabled = !available || !quote.ok || unaffordable;
                         const ranks = talent.ranked ? purchaseCounts.get(talent.key) ?? 0 : 0;
                         const rankSummary = ranks > 0 ? `${ranks} ${ranks === 1 ? 'rank' : 'ranks'} purchased across all specializations` : undefined;
-                        const accessibleDescription = [rankSummary, unaffordable ? 'Not enough XP' : undefined].filter(Boolean).join('. ') || undefined;
+                        const statusDescription = quote.ok ? (unaffordable ? 'Not enough XP' : undefined) : quote.message;
+                        const accessibleDescription = [rankSummary, statusDescription].filter(Boolean).join('. ') || undefined;
+
+                        let actionTitle: string | undefined;
+                        if (!quote.ok) actionTitle = quote.message;
+                        else if (purchased) actionTitle = `Sell ${talent.name}`;
+                        else if (!available) actionTitle = `${talent.name} is not unlocked`;
+                        else if (!unaffordable) actionTitle = `Purchase ${talent.name} for ${priceLabel}`;
 
                         return (
                             <div
@@ -334,18 +350,22 @@ export default function TalentSheet({ specialization, talents }: TalentSheetProp
                                     ref={(el: HTMLDivElement | null) => {
                                         boxRefs.current[rowIdx][colIdx] = el;
                                     }}
-                                    className={`talent-box ${!available ? 'unavailable' : ''} ${unaffordable ? 'unaffordable' : ''} ${purchased ? 'purchased' : ''}`}
+                                    className={`talent-box ${!available || !quote.ok ? 'unavailable' : ''} ${unaffordable ? 'unaffordable' : ''} ${purchased ? 'purchased' : ''}`}
                                 >
                                     {/* Cover the card with a native toggle; formatted paragraphs stay outside the button. */}
                                     <button
                                         type="button"
                                         className="talent-toggle"
-                                        aria-label={`${talent.name} (${cost} XP, row ${rowIdx + 1}, column ${colIdx + 1})`}
+                                        aria-label={`${talent.name} (${priceLabel}, row ${rowIdx + 1}, column ${colIdx + 1})`}
                                         aria-pressed={purchased}
                                         aria-description={accessibleDescription}
                                         disabled={disabled}
-                                        title={purchased ? `Sell ${talent.name}` : unaffordable ? undefined : !available ? `${talent.name} is not unlocked` : `Purchase ${talent.name} for ${cost} XP`}
-                                        onClick={() => purchased ? sellTalent(rowIdx, colIdx) : buyTalent(rowIdx, colIdx)}
+                                        title={actionTitle}
+                                        onClick={() => {
+                                            setSaleError(null);
+                                            if (purchased) sellTalent(rowIdx, colIdx);
+                                            else buyTalent(rowIdx, colIdx);
+                                        }}
                                     >
                                         {ranks > 0 && <span className="talent-rank" title={rankSummary} aria-hidden="true">
                                             {formatRomanRank(ranks)}
@@ -363,7 +383,7 @@ export default function TalentSheet({ specialization, talents }: TalentSheetProp
                                     </div>
                                     <br />
                                     <div className="talent-footer">
-                                        Cost: {cost}
+                                        {quote.ok ? `Cost: ${quote.cost}` : priceLabel}
                                     </div>
                                 </div>
                             </div>
@@ -386,5 +406,5 @@ export default function TalentSheet({ specialization, talents }: TalentSheetProp
                 ))}
             </svg>
         </div>
-    );
+    </>);
 }

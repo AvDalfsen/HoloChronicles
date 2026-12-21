@@ -109,26 +109,30 @@ describe('career choice screens', () => {
         expect(useCharacterStore.getState().character.specializations).toEqual(['', 'EXTRA']);
     });
 
-    it('blocks starting-tree removal when an old talent has no recorded charge', () => {
-        useCharacterStore.getState().updateCharacter({ talents: [{ specializationKey: 'SPEC', talents: [{ key: 'T', row: 0, col: 0 }] }] });
+    it('blocks starting-tree removal when an owned box no longer matches the dataset', () => {
+        useCharacterStore.getState().updateCharacter({ talents: [{ specializationKey: 'SPEC', talents: [{ key: 'MOVED', row: 1, col: 0 }] }] });
         const before = useCharacterStore.getState().character;
         render(<Specializations />);
         selectRow('Specializations', 'Test specialization');
         fireEvent.click(screen.getByRole('button', { name: 'Remove Test specialization' }));
-        expect(screen.getByRole('alert')).toHaveTextContent('without recorded XP costs');
+        expect(screen.getByRole('alert')).toHaveTextContent('does not match its position');
         expect(useCharacterStore.getState().character).toBe(before);
     });
 
-    it('records an actual new talent charge so starting-tree removal can refund it exactly', () => {
-        const spec = { ...definitions.specializations[0], talentRows: [{ cost: 5, talents: ['T'], directions: [{ up: false, down: false, left: false, right: false }] }] };
-        const view = render(<TalentSheet specialization={spec} talents={[{ key: 'T', name: 'Test talent', description: '', ranked: false, forceTalent: false, juryRigged: false }]} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Test talent (5 XP, row 1, column 1)' }));
-        expect(useCharacterStore.getState().character.talents[0].talents[0].purchaseCost).toBe(5);
+    it('charges and refunds dataset prices through purchase and starting-tree removal', () => {
+        const spec = definitions.specializations[0];
+        const talents = ['ROOT', 'T'].map(key => ({ key, name: key, description: '', ranked: false, forceTalent: false, juryRigged: false }));
+        const view = render(<TalentSheet specialization={spec} talents={talents} />);
+        fireEvent.click(screen.getByRole('button', { name: 'ROOT (5 XP, row 1, column 1)' }));
+        fireEvent.click(screen.getByRole('button', { name: 'T (12 XP, row 2, column 1)' }));
+        const character = useCharacterStore.getState().character;
+        expect(character.experience.usedExperience).toBe(17);
+        expect(character.talents[0].talents).toEqual([{ key: 'ROOT', row: 0, col: 0 }, { key: 'T', row: 1, col: 0 }]);
         view.unmount();
         render(<Specializations />);
         selectRow('Specializations', 'Test specialization');
         fireEvent.click(screen.getByRole('button', { name: 'Remove Test specialization' }));
-        expect(screen.getByRole('dialog')).toHaveTextContent('Remove 1 talent purchase and refund 5 XP.');
+        expect(screen.getByRole('dialog')).toHaveTextContent('Remove 2 talent purchases and refund 17 XP.');
         fireEvent.click(screen.getByRole('button', { name: 'Apply change' }));
         expect(useCharacterStore.getState().character).toMatchObject({ talents: [], experience: { usedExperience: 0 }, xp: 110 });
     });
@@ -143,5 +147,60 @@ describe('career choice screens', () => {
         expect(within(row).getByText('30')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Select Outside specialization' }));
         expect(useCharacterStore.getState().character).toMatchObject({ specializations: ['SPEC', 'OUTSIDE'], experience: { usedExperience: 30 }, xp: 80 });
+    });
+});
+
+describe('paid specialization sale', () => {
+    function openSale() {
+        const store = useCharacterStore.getState();
+        store.changePaidSpecialization({ type: 'purchase', key: 'EXTRA' }, definitions);
+        const { experience } = useCharacterStore.getState().character;
+        store.updateCharacter({
+            talents: [{ specializationKey: 'EXTRA', talents: [{ key: 'T', row: 1, col: 0 }] }],
+            experience: { ...experience, usedExperience: 32 },
+        });
+        const view = render(<Specializations />);
+        selectRow('Specializations', 'Additional specialization');
+        fireEvent.click(screen.getByRole('button', { name: 'Remove Additional specialization' }));
+        return view;
+    }
+
+    it('previews the tier and talent refund, and only writes on confirmation', () => {
+        openSale();
+        const before = useCharacterStore.getState().character;
+        expect(screen.getByRole('dialog')).toHaveTextContent('Refund 32 XP, including 12 XP for talents.');
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+        expect(useCharacterStore.getState().character).toBe(before);
+        fireEvent.click(screen.getByRole('button', { name: 'Remove Additional specialization' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Yes, sell it' }));
+        expect(useCharacterStore.getState().character).toMatchObject({
+            specializations: ['SPEC'], talents: [], experience: { usedExperience: 0 }, xp: 110,
+        });
+    });
+
+    it.each(['character', 'definitions'] as const)('rejects a preview after the %s changes', changed => {
+        const view = openSale();
+        if (changed === 'character') act(() => useCharacterStore.getState().updateCharacter({ name: 'Changed' }));
+        else {
+            definitions = { ...definitions, specializations: definitions.specializations.map(spec => spec.key === 'EXTRA'
+                ? { ...spec, talentRows: spec.talentRows.map(row => ({ ...row, cost: 15 })) }
+                : spec) };
+            view.rerender(<Specializations />);
+        }
+        const before = useCharacterStore.getState().character;
+        fireEvent.click(screen.getByRole('button', { name: 'Yes, sell it' }));
+        expect(screen.getByRole('alert')).toHaveTextContent('changed while this confirmation was open');
+        expect(useCharacterStore.getState().character).toBe(before);
+    });
+
+    it('rechecks available XP for consecutive store actions, even before any screen renders', () => {
+        const store = useCharacterStore.getState();
+        const extra = definitions.specializations[1];
+        definitions = { ...definitions, specializations: [...definitions.specializations, { ...extra, key: 'SECOND' }] };
+        store.updateCharacter({ experience: { ...store.character.experience, usedExperience: 90 } });
+        expect(store.changePaidSpecialization({ type: 'purchase', key: 'EXTRA' }, definitions)).toMatchObject({ ok: true, xpChange: 20 });
+        const before = useCharacterStore.getState().character;
+        expect(store.changePaidSpecialization({ type: 'purchase', key: 'SECOND' }, definitions)).toMatchObject({ ok: false, code: 'insufficient-xp' });
+        expect(useCharacterStore.getState().character).toBe(before);
     });
 });

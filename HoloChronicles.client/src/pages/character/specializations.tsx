@@ -10,18 +10,25 @@ import {
 } from '@/pages/utils/fetcher';
 import { MinusSquare, PlusSquare } from 'lucide-react';
 import { FormattedDescription } from '@/lib/descriptionFormatter';
-import { getExperienceSummary } from '@/domain/character/experience';
 import { getFreeSkillAllowance, planCharacterChoice } from '@/domain/character/careerChoices';
-import { resolveCareerSkillKeys } from '@/domain/character/careerSkills';
+import { planPaidSpecializationChange, type PaidSpecializationDefinitions, type PaidSpecializationResult } from '@/domain/character/paidSpecializations';
 import { getOwnedSpecializationKeys, getStartingSpecializationKey, getSpecializationGroups, getSpecializationPurchaseCost } from '@/domain/character/specializationSelections';
 import { useCharacterChoiceAction } from '@/features/character/useCharacterChoiceAction';
 import { CharacterChoiceFeedback } from '@/components/character/choiceConfirmation';
 
+interface PendingSale {
+    spec: Specialization;
+    before: Character;
+    definitions: PaidSpecializationDefinitions;
+    plan: Extract<PaidSpecializationResult, { ok: true }>;
+}
+
 export default function Specializations() {
-    const { character, updateCharacter } = useCharacterStore();
+    const character = useCharacterStore(state => state.character);
+    const changePaidSpecialization = useCharacterStore(state => state.changePaidSpecialization);
     const [selectedKey, setSelectedKey] = useState<string | null>(null);
     const [actionError, setActionError] = useState<string | null>(null);
-    const [pendingSale, setPendingSale] = useState<{ spec: Specialization; before: Character } | null>(null);
+    const [pendingSale, setPendingSale] = useState<PendingSale | null>(null);
     const specs = useCachedData<Specialization[]>(SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY);
     const careers = useCachedData<Career[]>(CAREERS_API_KEY, CAREERS_CACHE_KEY);
     const skills = useCachedData<Skill[]>(SKILLS_API_KEY, SKILLS_CACHE_KEY);
@@ -42,50 +49,36 @@ export default function Specializations() {
     const groups = getSpecializationGroups(character, specs.data, career)
         .filter(group => startingKey || group.label === 'Purchased Specializations' || group.label === 'Career Specializations');
 
-    // Additional paid specialization accounting remains the next domain slice.
-    const purchaseAdditional = (spec: Specialization) => {
-        const cost = getSpecializationPurchaseCost(character, spec, career);
-        if (!startingKey || owned.includes(spec.key) || getExperienceSummary(character).available < cost) return;
-        const specializations = [...character.specializations, spec.key];
-        const membership = resolveCareerSkillKeys({ ...character, specializations }, definitions);
-        if (!membership.ok) { setActionError(membership.message); return; }
-        setActionError(null);
-        updateCharacter({ specializations,
-            skills: character.skills.map(skill => ({ ...skill, isCareer: membership.keys.has(skill.key) })),
-            experience: { ...character.experience, usedExperience: character.experience.usedExperience + cost },
-        });
+    const purchaseAdditional = (key: string) => {
+        const result = changePaidSpecialization({ type: 'purchase', key }, definitions);
+        setActionError(result.ok ? null : result.message);
     };
-    const sellAdditional = (spec: Specialization, before: Character) => {
-        if (useCharacterStore.getState().character !== before) {
-            setActionError('Your character changed while this confirmation was open. Review the sale again.');
-            setPendingSale(null);
-            return;
-        }
-        const specializations = character.specializations.filter(key => key !== spec.key);
-        const membership = resolveCareerSkillKeys({ ...character, specializations }, definitions);
-        if (!membership.ok) { setActionError(membership.message); return; }
-        const talentRefund = character.talents.filter(block => block.specializationKey === spec.key)
-            .flatMap(block => block.talents).reduce((sum, talent) => sum + (talent.purchaseCost ?? (talent.row + 1) * 5), 0);
-        const refund = owned.length * 10 + (career?.specializations.includes(spec.key) || spec.universal ? 0 : 10) + talentRefund;
-        if (refund > character.experience.usedExperience) {
-            setActionError('The refund exceeds spent XP. Reconcile the specialization purchases before selling.');
-            setPendingSale(null);
-            return;
-        }
-        updateCharacter({ specializations,
-            talents: character.talents.filter(block => block.specializationKey !== spec.key),
-            skills: character.skills.map(skill => ({ ...skill, isCareer: membership.keys.has(skill.key) })),
-            experience: { ...character.experience, usedExperience: character.experience.usedExperience - refund },
-        });
-        setActionError(null);
+    const sellAdditional = (key: string, before: Character) => {
+        const result = changePaidSpecialization({ type: 'sell', key }, definitions, before);
+        setActionError(result.ok ? null : result.message);
         setPendingSale(null);
+    };
+    const confirmSale = () => {
+        if (!pendingSale) return;
+        if (pendingSale.definitions.careers !== definitions.careers
+            || pendingSale.definitions.specializations !== definitions.specializations) {
+            setPendingSale(null);
+            setActionError('The definitions changed while this confirmation was open. Review the sale again.');
+            return;
+        }
+        sellAdditional(pendingSale.spec.key, pendingSale.before);
     };
     const remove = (spec: Specialization) => {
         setActionError(null);
-        if (spec.key === startingKey) action.request({ type: 'starting-specialization', key: null });
-        else if (character.talents.some(block => block.specializationKey === spec.key && block.talents.length)) {
-            setPendingSale({ spec, before: character });
-        } else sellAdditional(spec, character);
+        if (spec.key === startingKey) {
+            action.request({ type: 'starting-specialization', key: null });
+            return;
+        }
+        const before = useCharacterStore.getState().character;
+        const plan = planPaidSpecializationChange(before, { type: 'sell', key: spec.key }, definitions);
+        if (!plan.ok) setActionError(plan.message);
+        else if (plan.removedTalents.length > 0) setPendingSale({ spec, before, definitions, plan });
+        else sellAdditional(spec.key, before);
     };
 
     return <div className="z-20 p-5 w-full flex items-start space-x-6">
@@ -98,22 +91,24 @@ export default function Specializations() {
                     <tr className="bg-gray-100"><td colSpan={3} className="px-4 py-2 font-semibold">{label}</td></tr>
                     {entries.map(spec => {
                         const purchased = owned.includes(spec.key);
-                        const quote = !startingKey && !purchased ? planCharacterChoice(character, { type: 'starting-specialization', key: spec.key }, definitions) : null;
+                        const quote = selectedKey === spec.key && !purchased
+                            ? (startingKey ? planPaidSpecializationChange(character, { type: 'purchase', key: spec.key }, definitions)
+                                : planCharacterChoice(character, { type: 'starting-specialization', key: spec.key }, definitions))
+                            : null;
                         const cost = getSpecializationPurchaseCost(character, spec, career);
-                        const disabled = !purchased && (quote ? !quote.ok : getExperienceSummary(character).available < cost);
                         return <tr key={spec.key} onClick={() => setSelectedKey(spec.key)} className={`cursor-pointer hover:bg-gray-50 ${selectedKey === spec.key ? 'bg-blue-50' : ''}`}>
                             <td className="border-t px-4 py-2 font-medium">{spec.name}</td>
                             <td className="border-t px-4 py-2">{purchased ? '' : startingKey ? cost : 'Free'}</td>
                             <td className="border-t px-4 py-2 text-right">{selectedKey === spec.key && <button
-                                title={purchased ? 'Unselect this specialization' : 'Select this specialization'}
+                                title={quote && !quote.ok ? quote.message : purchased ? 'Unselect this specialization' : 'Select this specialization'}
                                 aria-label={`${purchased ? 'Remove' : 'Select'} ${spec.name}`}
-                                disabled={disabled}
+                                disabled={quote?.ok === false}
                                 onClick={event => {
                                     event.stopPropagation();
                                     setActionError(null);
                                     if (purchased) remove(spec);
                                     else if (!startingKey) action.request({ type: 'starting-specialization', key: spec.key });
-                                    else purchaseAdditional(spec);
+                                    else purchaseAdditional(spec.key);
                                 }}>
                                 {purchased ? <MinusSquare className="w-5 h-5 inline" /> : <PlusSquare className="w-5 h-5 inline" />}
                             </button>}</td>
@@ -141,11 +136,12 @@ export default function Specializations() {
             </li>)}</ul>
             <p className="mt-2 font-medium">{startingKey ? `Remaining free specialization skills: ${allowance.remaining}` : 'Please choose your starting specialization.'}</p>
         </div>}
-        {pendingSale && <div className="fixed inset-0 flex items-center justify-center bg-black/50 z-50" role="dialog" aria-label="Sell specialization">
+        {pendingSale && <div className="fixed inset-0 flex items-center justify-center bg-black/50 z-50" role="dialog" aria-modal="true" aria-label="Sell specialization">
             <div className="bg-background p-6 rounded shadow-md max-w-sm">
                 <h3>Sell {pendingSale.spec.name}?</h3>
-                <p>This also removes and refunds its purchased talents.</p>
-                <button className="btn" onClick={() => sellAdditional(pendingSale.spec, pendingSale.before)}>Yes, sell it</button>
+                <p>This also removes {pendingSale.plan.removedTalents.length} talent {pendingSale.plan.removedTalents.length === 1 ? 'purchase' : 'purchases'} from the tree.</p>
+                <p>Refund {Math.abs(pendingSale.plan.xpChange)} XP, including {pendingSale.plan.talentRefund} XP for talents.</p>
+                <button className="btn" onClick={confirmSale}>Yes, sell it</button>
                 <button className="btn" onClick={() => setPendingSale(null)}>Cancel</button>
             </div>
         </div>}

@@ -2,7 +2,7 @@ import type { Character } from '@/types/character';
 import type { Career } from '@/types/career';
 import type { Specialization } from '@/types/specialization';
 
-/** Version-0 saves reserve slot zero for the free starting specialization.
+/** The character's specialization list reserves slot zero for the free starting specialization.
  * An empty slot must not count as an owned specialization. */
 export function getStartingSpecializationKey(character: Character): string | null {
     return character.specializations[0] || null;
@@ -12,14 +12,32 @@ export function getOwnedSpecializationKeys(character: Character): string[] {
     return character.specializations.filter(Boolean);
 }
 
+export function getPaidSpecializationKeys(character: Character): string[] {
+    return character.specializations.slice(1).filter(Boolean);
+}
+
 export function replaceStartingSpecialization(character: Character, key: string | null): string[] {
-    const additional = character.specializations.slice(1).filter(Boolean);
+    const additional = getPaidSpecializationKeys(character);
     return key || additional.length ? [key ?? '', ...additional] : [];
 }
 
+export function getSpecializationSurcharge(specialization: Specialization, career?: Career): number {
+    return career?.specializations.includes(specialization.key) || specialization.universal ? 0 : 10;
+}
+
+function getSpecializationTierCost(paidCount: number): number {
+    // The free starting slot is reserved even during a rebuild with no starting choice.
+    return (paidCount + 1) * 10;
+}
+
 export function getSpecializationPurchaseCost(character: Character, specialization: Specialization, career?: Career): number {
-    return (getOwnedSpecializationKeys(character).length + 1) * 10
-        + (career?.specializations.includes(specialization.key) || specialization.universal ? 0 : 10);
+    return getSpecializationTierCost(getPaidSpecializationKeys(character).length + 1)
+        + getSpecializationSurcharge(specialization, career);
+}
+
+export function getSpecializationSaleRefund(character: Character, specialization: Specialization, career?: Career): number {
+    return getSpecializationTierCost(getPaidSpecializationKeys(character).length)
+        + getSpecializationSurcharge(specialization, career);
 }
 
 export function getSpecializationGroups(character: Character, specializations: readonly Specialization[], career?: Career) {

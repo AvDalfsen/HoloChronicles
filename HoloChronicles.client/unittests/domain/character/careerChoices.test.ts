@@ -101,26 +101,26 @@ describe('career and starting-specialization choices', () => {
         expect(planCharacterChoice(result.character, { type: 'career', key: 'CAREER' }, defs)).toMatchObject({ ok: true, character: { forceRating: 2 } });
     });
 
-    it('refunds recorded talent charges only for the removed starting tree', () => {
+    it('refunds dataset row prices only for the removed starting tree', () => {
         const character = choiceCharacter();
         character.specializations.push('EXTRA');
         character.talents = [
-            { specializationKey: 'SPEC', talents: [{ key: 'TALENT', row: 4, col: 0, purchaseCost: 5 }] },
-            { specializationKey: 'EXTRA', talents: [{ key: 'OTHER', row: 0, col: 0 }] },
+            { specializationKey: 'SPEC', talents: [{ key: 'T', row: 1, col: 0 }] },
+            { specializationKey: 'EXTRA', talents: [{ key: 'ROOT', row: 0, col: 0 }] },
         ];
-        character.experience.usedExperience = 35;
+        character.experience.usedExperience = 37;
         const result = planCharacterChoice(character, { type: 'career', key: 'OTHER' }, choiceDefinitions());
-        expect(result).toMatchObject({ ok: true, xpChange: -5, character: { specializations: ['', 'EXTRA'], talents: [character.talents[1]], experience: { usedExperience: 30 } } });
+        expect(result).toMatchObject({ ok: true, xpChange: -12, character: { specializations: ['', 'EXTRA'], talents: [character.talents[1]], experience: { usedExperience: 25 } } });
     });
 
-    it.each(['unknown-skill', 'unknown-talent', 'duplicate-talent', 'refund-overrun', 'duplicate-skill', 'missing-definition', 'force-underflow'] as const)('rejects %s atomically', problem => {
+    it.each(['unknown-skill', 'unmatched-talent', 'duplicate-talent', 'refund-overrun', 'duplicate-skill', 'missing-definition', 'force-underflow'] as const)('rejects %s atomically', problem => {
         const character = choiceCharacter();
         const defs = choiceDefinitions();
         let choice: CharacterChoice = { type: 'career', key: 'OTHER' };
         if (problem === 'unknown-skill') character.skills = [{ key: 'ATHL', rank: { careerRanks: 1, purchasedRanks: 1 } }];
-        if (problem === 'unknown-talent') character.talents = [{ specializationKey: 'SPEC', talents: [{ key: 'T', row: 0, col: 0 }] }];
+        if (problem === 'unmatched-talent') character.talents = [{ specializationKey: 'SPEC', talents: [{ key: 'MISSING', row: 0, col: 0 }] }];
         if (problem === 'duplicate-talent' || problem === 'refund-overrun') {
-            const talent = { key: 'T', row: 0, col: 0, purchaseCost: 5 };
+            const talent = { key: 'ROOT', row: 0, col: 0 };
             character.talents = [{ specializationKey: 'SPEC', talents: problem === 'duplicate-talent' ? [talent, { ...talent }] : [talent] }];
         }
         if (problem === 'duplicate-skill') character.skills = [{ key: 'ATHL', rank: {} }, { key: 'ATHL', rank: {} }];
@@ -150,7 +150,7 @@ describe('career and starting-specialization choices', () => {
         expect(getStartingSpecializationKey(character)).toBeNull();
         expect(getOwnedSpecializationKeys(character)).toEqual(['EXTRA']);
         expect(replaceStartingSpecialization(character, 'SPEC')).toEqual(['SPEC', 'EXTRA']);
-        expect(getSpecializationPurchaseCost(character, defs.specializations[0], defs.careers[0])).toBe(20);
+        expect(getSpecializationPurchaseCost(character, defs.specializations[0], defs.careers[0])).toBe(30);
         character.specializations = ['SPEC'];
         const career = { ...defs.careers[0], specializations: ['SPEC', 'EXTRA'] };
         expect(getSpecializationGroups(character, defs.specializations, career).flatMap(group => group.specs).filter(spec => spec.key === 'EXTRA')).toHaveLength(1);

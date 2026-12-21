@@ -14,7 +14,7 @@ const specialization: Specialization = {
     key: 'TEST', name: 'Test tree', description: '', sources: [], careerSkills: [], attributes: {},
     talentRows: [
         { cost: 5, talents: ['A', 'B', 'C'], directions: [direction({ right: true, down: true }), direction({ right: true }), direction({ down: true })] },
-        { cost: 10, talents: ['D', 'E', 'F'], directions: [direction(), direction({ left: true }), direction({ up: true })] },
+        { cost: 12, talents: ['D', 'E', 'F'], directions: [direction(), direction({ left: true }), direction({ up: true })] },
     ],
 };
 let heights: number[];
@@ -105,6 +105,25 @@ describe('talent sheet connectors', () => {
 });
 
 describe('talent card purchase and sale', () => {
+    it('keeps the whole tree intact when a dependent talent is missing its dataset price', () => {
+        const store = useCharacterStore.getState();
+        store.updateCharacter({
+            specializations: ['TEST'],
+            talents: [{ specializationKey: 'TEST', talents: [
+                { key: 'A', row: 0, col: 0 },
+                { key: 'D', row: 1, col: 0 },
+            ] }],
+            experience: { ...store.character.experience, usedExperience: 17 },
+        });
+        const before = useCharacterStore.getState().character;
+        const incomplete = { ...specialization, talentRows: [specialization.talentRows[0], { ...specialization.talentRows[1], cost: null }] };
+        render(<TalentSheet specialization={incomplete} talents={talents} />);
+        expect(screen.getByRole('button', { name: 'D (XP cost unavailable, row 2, column 1)' })).toBeDisabled();
+        fireEvent.click(screen.getByRole('button', { name: 'A (5 XP, row 1, column 1)' }));
+        expect(screen.getByRole('alert')).toHaveTextContent('needs a valid XP cost');
+        expect(useCharacterStore.getState().character).toBe(before);
+    });
+
     it('toggles a talent and its exact XP charge through the card button', () => {
         useCharacterStore.getState().updateCharacter({ specializations: ['TEST'] });
         render(<TalentSheet specialization={specialization} talents={talents} />);
@@ -118,7 +137,7 @@ describe('talent card purchase and sale', () => {
         expect(card).toHaveAttribute('aria-pressed', 'true');
         expect(useCharacterStore.getState().character).toMatchObject({
             experience: { usedExperience: 5 }, xp: 105,
-            talents: [{ specializationKey: 'TEST', talents: [{ key: 'A', row: 0, col: 0, purchaseCost: 5 }] }],
+            talents: [{ specializationKey: 'TEST', talents: [{ key: 'A', row: 0, col: 0 }] }],
         });
 
         fireEvent.click(card);
@@ -130,7 +149,7 @@ describe('talent card purchase and sale', () => {
         if (owned) useCharacterStore.getState().updateCharacter({ specializations: ['TEST'] });
         const before = useCharacterStore.getState().character;
         render(<TalentSheet specialization={specialization} talents={talents} />);
-        const card = screen.getByRole('button', { name: 'D (10 XP, row 2, column 1)' });
+        const card = screen.getByRole('button', { name: 'D (12 XP, row 2, column 1)' });
         expect(card).toBeDisabled();
         fireEvent.click(card);
         expect(useCharacterStore.getState().character).toBe(before);
@@ -140,19 +159,45 @@ describe('talent card purchase and sale', () => {
         useCharacterStore.getState().updateCharacter({ specializations: ['TEST'] });
         render(<TalentSheet specialization={specialization} talents={talents} />);
         const parent = screen.getByRole('button', { name: 'A (5 XP, row 1, column 1)' });
-        const child = screen.getByRole('button', { name: 'D (10 XP, row 2, column 1)' });
+        const child = screen.getByRole('button', { name: 'D (12 XP, row 2, column 1)' });
         expect(child).toBeDisabled();
         fireEvent.click(parent);
         expect(child).toBeEnabled();
         fireEvent.click(child);
         expect(child).toHaveAttribute('aria-pressed', 'true');
-        expect(useCharacterStore.getState().character.experience.usedExperience).toBe(15);
+        expect(useCharacterStore.getState().character.experience.usedExperience).toBe(17);
 
         fireEvent.click(parent);
         expect(parent).toHaveAttribute('aria-pressed', 'false');
         expect(child).toHaveAttribute('aria-pressed', 'false');
         expect(child).toBeDisabled();
         expect(useCharacterStore.getState().character).toMatchObject({ talents: [], experience: { usedExperience: 0 }, xp: 110 });
+    });
+
+    it.each([0, 20])('uses the edited row price for a sale with %i XP spent elsewhere', spentElsewhere => {
+        const store = useCharacterStore.getState();
+        store.updateCharacter({
+            specializations: ['TEST'],
+            experience: { ...store.character.experience, usedExperience: spentElsewhere },
+        });
+        const view = render(<TalentSheet specialization={specialization} talents={talents} />);
+        fireEvent.click(screen.getByRole('button', { name: 'A (5 XP, row 1, column 1)' }));
+        fireEvent.click(screen.getByRole('button', { name: 'D (12 XP, row 2, column 1)' }));
+        const before = useCharacterStore.getState().character;
+        expect(before.experience.usedExperience).toBe(spentElsewhere + 17);
+
+        const repriced = { ...specialization, talentRows: [specialization.talentRows[0], { ...specialization.talentRows[1], cost: 20 }] };
+        view.rerender(<TalentSheet specialization={repriced} talents={talents} />);
+        fireEvent.click(screen.getByRole('button', { name: 'D (20 XP, row 2, column 1)' }));
+        if (spentElsewhere === 0) {
+            expect(screen.getByRole('alert')).toHaveTextContent('The talent refund would exceed spent XP.');
+            expect(useCharacterStore.getState().character).toBe(before);
+        } else {
+            expect(useCharacterStore.getState().character).toMatchObject({
+                experience: { usedExperience: 17 },
+                talents: [{ specializationKey: 'TEST', talents: [{ key: 'A', row: 0, col: 0 }] }],
+            });
+        }
     });
 });
 
@@ -169,7 +214,7 @@ describe('ranked talent badges', () => {
         useCharacterStore.setState({ character: { ...character,
             specializations: ['TEST', 'OTHER'],
             talents: [{ specializationKey: 'OTHER', talents: keys.map((key, index) => ({
-                key, row: Math.floor(index / 4), col: index % 4, purchaseCost: 5,
+                key, row: Math.floor(index / 4), col: index % 4,
             })) }],
             experience: { ...character.experience, usedExperience: keys.length * 5 },
         } });
@@ -276,7 +321,7 @@ describe('talent purchase affordability', () => {
         });
         expect(useCharacterStore.getState().character).toMatchObject({
             xp: 0, experience: { usedExperience: 110 },
-            talents: [{ specializationKey: 'TEST', talents: [{ key: 'A', row: 0, col: 0, purchaseCost: 5 }] }],
+            talents: [{ specializationKey: 'TEST', talents: [{ key: 'A', row: 0, col: 0 }] }],
         });
     });
 
@@ -284,7 +329,7 @@ describe('talent purchase affordability', () => {
         setRemainingXP(-5);
         const character = useCharacterStore.getState().character;
         useCharacterStore.setState({ character: { ...character,
-            talents: [{ specializationKey: 'TEST', talents: [{ key: 'A', row: 0, col: 0, purchaseCost: 5 }] }],
+            talents: [{ specializationKey: 'TEST', talents: [{ key: 'A', row: 0, col: 0 }] }],
         } });
         render(<TalentSheet specialization={specialization} talents={talents} />);
         const card = screen.getByRole('button', { name: 'A (5 XP, row 1, column 1)' });

@@ -3,7 +3,8 @@ import type { Career } from '@/types/career';
 import { getExperienceSummary } from './experience';
 import { planSkillPurchaseReset, type SkillDefinitions } from './skills';
 import { resolveCareerSkillKeys } from './careerSkills';
-import { getOwnedSpecializationKeys, getStartingSpecializationKey, replaceStartingSpecialization } from './specializationSelections';
+import { getTalentRefund } from './talents';
+import { getOwnedSpecializationKeys, getPaidSpecializationKeys, getSpecializationSurcharge, getStartingSpecializationKey, replaceStartingSpecialization } from './specializationSelections';
 
 export type FreeSkillSource = 'career' | 'starting-specialization';
 export type CharacterChoice =
@@ -15,13 +16,14 @@ export interface ChoiceConsequences {
     freeRanksRemoved: { skillKey: string; source: FreeSkillSource }[];
     skillsRefunded: { skillKey: string; ranks: number; xp: number }[];
     specializationsRemoved: string[];
+    specializationSurchargeChanges: { specializationKey: string; xpChange: number }[];
     talentsRefunded: { specializationKey: string; talentKey: string; xp: number }[];
 }
 
 export type CharacterChoiceResult =
     | { ok: true; character: Character; xpChange: number; consequences: ChoiceConsequences; requiresConfirmation: boolean }
-    | { ok: false; code: 'missing-definition' | 'invalid-character' | 'invalid-choice' | 'allowance-exhausted'
-        | 'unknown-purchase-cost' | 'stale-plan'; message: string };
+    | { ok: false; code: 'missing-definition' | 'invalid-definition' | 'invalid-character' | 'invalid-choice' | 'allowance-exhausted'
+        | 'unknown-purchase-cost' | 'insufficient-xp' | 'stale-plan'; message: string };
 
 const reject = (code: Extract<CharacterChoiceResult, { ok: false }>['code'], message: string): CharacterChoiceResult =>
     ({ ok: false, code, message });
@@ -45,10 +47,14 @@ export function planCharacterChoice(character: Character, choice: CharacterChoic
         || (choice.type === 'free-skill' && (!['career', 'starting-specialization'].includes(choice.source) || typeof choice.selected !== 'boolean'))) {
         return reject('invalid-choice', 'The requested character choice is invalid.');
     }
-    const consequences: ChoiceConsequences = { freeRanksRemoved: [], skillsRefunded: [], specializationsRemoved: [], talentsRefunded: [] };
+    const consequences: ChoiceConsequences = {
+        freeRanksRemoved: [], skillsRefunded: [], specializationsRemoved: [],
+        specializationSurchargeChanges: [], talentsRefunded: [],
+    };
     const success = (next: Character, xpChange = 0): CharacterChoiceResult => ({
         ok: true, character: next, xpChange, consequences,
         requiresConfirmation: consequences.skillsRefunded.length > 0 || consequences.talentsRefunded.length > 0
+            || consequences.specializationSurchargeChanges.length > 0
             || (choice.type !== 'free-skill' && (consequences.freeRanksRemoved.length > 0 || consequences.specializationsRemoved.length > 0)),
     });
     const originalMembership = resolveCareerSkillKeys(character, definitions);
@@ -89,6 +95,12 @@ export function planCharacterChoice(character: Character, choice: CharacterChoic
         }
         next.career = career.key;
         next.forceRating = forceRating;
+        const paidKeys = new Set(getPaidSpecializationKeys(character));
+        for (const spec of definitions.specializations) {
+            if (!paidKeys.delete(spec.key)) continue;
+            const xpChange = getSpecializationSurcharge(spec, career) - getSpecializationSurcharge(spec, previous);
+            if (xpChange) consequences.specializationSurchargeChanges.push({ specializationKey: spec.key, xpChange });
+        }
         clearFreeRanks('career');
         if (oldStartingKey && !career.specializations.includes(oldStartingKey)) setStartingKey(null);
     } else if (choice.type === 'starting-specialization') {
@@ -152,25 +164,29 @@ export function planCharacterChoice(character: Character, choice: CharacterChoic
     let talentRefund = 0;
     for (const key of consequences.specializationsRemoved) {
         const blocks = character.talents.filter(block => block.specializationKey === key);
-        const talents = blocks.flatMap(block => block.talents);
-        if (blocks.length > 1 || new Set(talents.map(talent => `${talent.row}:${talent.col}`)).size !== talents.length) {
-            return reject('invalid-character', 'The starting specialization has duplicate saved talent purchases and needs correction.');
+        if (blocks.length > 1) {
+            return reject('invalid-character', 'The starting specialization has duplicate talent records and needs correction.');
         }
-        for (const talent of talents) {
-            if (!Number.isSafeInteger(talent.purchaseCost) || talent.purchaseCost! < 0) {
-                return reject('unknown-purchase-cost', 'This starting specialization has talent purchases without recorded XP costs. Undo or reconcile them before replacing it.');
-            }
-            talentRefund += talent.purchaseCost!;
-            consequences.talentsRefunded.push({ specializationKey: key, talentKey: talent.key, xp: talent.purchaseCost! });
+        const specialization = definitions.specializations.find(spec => spec.key === key);
+        if (!specialization) return reject('missing-definition', 'The starting specialization definition is missing.');
+        const refund = getTalentRefund(specialization, blocks[0]?.talents ?? []);
+        if (!refund.ok) return refund;
+        talentRefund += refund.xp;
+        for (const item of refund.refunds) {
+            consequences.talentsRefunded.push({ specializationKey: key, ...item });
         }
     }
     next.talents = character.talents.filter(block => !consequences.specializationsRemoved.includes(block.specializationKey));
     const membership = resolveCareerSkillKeys(next, definitions);
     if (!membership.ok) return reject('missing-definition', membership.message);
     next.skills = next.skills.map(skill => ({ ...skill, isCareer: membership.keys.has(skill.key) }));
-    const xpChange = reset.xpChange - talentRefund;
+    const surchargeChange = consequences.specializationSurchargeChanges.reduce((sum, change) => sum + change.xpChange, 0);
+    const xpChange = reset.xpChange - talentRefund + surchargeChange;
+    if (xpChange > 0 && getExperienceSummary(character).available < xpChange) {
+        return reject('insufficient-xp', 'Not enough XP to cover the change in specialization prices.');
+    }
     const spent = character.experience.usedExperience + xpChange;
-    if (!Number.isSafeInteger(spent) || spent < 0) return reject('invalid-character', 'The recorded refunds exceed spent XP; correct the character before applying this change.');
+    if (!Number.isSafeInteger(spent) || spent < 0) return reject('invalid-character', 'The change would leave an invalid spent XP balance.');
     next = { ...next, experience: { ...character.experience, usedExperience: spent } };
     next.xp = getExperienceSummary(next).available;
     return success(next, xpChange);

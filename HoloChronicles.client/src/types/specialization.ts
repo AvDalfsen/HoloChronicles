@@ -6,7 +6,7 @@ export interface Direction {
 }
 
 export interface TalentRow {
-    cost: number;
+    cost?: number | null;
     talents: string[];
     directions: Direction[];
 }
@@ -20,7 +20,7 @@ export interface TalentRequirement {
     wieldingMelee?: boolean;
     wieldingBrawl?: boolean;
     wieldingLightsaber?: boolean;
-    minForceRating?: boolean;
+    minForceRating?: number | null;
 }
 
 export interface SpecializationAttributes {

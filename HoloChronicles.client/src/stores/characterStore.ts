@@ -8,6 +8,7 @@ import { planCharacteristicPurchaseChange, type CharacteristicPurchaseResult } f
 import { getExperienceSummary } from '@/domain/character/experience';
 import { planSkillPurchaseChange, type SkillPurchaseResult, type SkillDefinitions } from '@/domain/character/skills';
 import { planCharacterChoice, type CharacterChoice, type CharacterChoiceResult } from '@/domain/character/careerChoices';
+import { planPaidSpecializationChange, type PaidSpecializationChange, type PaidSpecializationDefinitions, type PaidSpecializationResult } from '@/domain/character/paidSpecializations';
 
 export interface CharacterState {
     character: Character;
@@ -16,6 +17,7 @@ export interface CharacterState {
     adjustSkillPurchase: (key: string, delta: 1 | -1, definitions: SkillDefinitions) => SkillPurchaseResult;
     changeCareer: (key: string, definitions: SkillDefinitions, expectedCharacter?: Character) => CharacterChoiceResult;
     setStartingSpecialization: (key: string | null, definitions: SkillDefinitions, expectedCharacter?: Character) => CharacterChoiceResult;
+    changePaidSpecialization: (change: PaidSpecializationChange, definitions: PaidSpecializationDefinitions, expectedCharacter?: Character) => PaidSpecializationResult;
     setFreeSkillChoice: (choice: Omit<Extract<CharacterChoice, { type: 'free-skill' }>, 'type'>, definitions: SkillDefinitions, expectedCharacter?: Character) => CharacterChoiceResult;
     resetCharacter: (name?: string) => void;
     saveToFile: () => void;
@@ -58,6 +60,15 @@ export const useCharacterStore = create<CharacterState>()(
                 },
                 changeCareer: (key, definitions, expectedCharacter) => commitChoice({ type: 'career', key }, definitions, expectedCharacter),
                 setStartingSpecialization: (key, definitions, expectedCharacter) => commitChoice({ type: 'starting-specialization', key }, definitions, expectedCharacter),
+                changePaidSpecialization: (change, definitions, expectedCharacter) => {
+                    const before = get().character;
+                    if (expectedCharacter && before !== expectedCharacter) {
+                        return { ok: false, code: 'stale-plan', message: 'Your character changed while this confirmation was open. Review the sale again.' };
+                    }
+                    const result = planPaidSpecializationChange(before, change, definitions);
+                    if (result.ok) set({ character: result.character });
+                    return result;
+                },
                 setFreeSkillChoice: (choice, definitions, expectedCharacter) => commitChoice({ type: 'free-skill', ...choice }, definitions, expectedCharacter),
                 resetCharacter: (name) =>
                     set(() => ({
