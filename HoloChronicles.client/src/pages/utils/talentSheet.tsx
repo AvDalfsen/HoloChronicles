@@ -431,8 +431,6 @@ export default function TalentSheet({ specialization, talents, speciesRanks }: T
                         y1={line.y1}
                         x2={line.x2}
                         y2={line.y2}
-                        stroke="#444"
-                        strokeWidth={2}
                     />
                 ))}
             </svg>

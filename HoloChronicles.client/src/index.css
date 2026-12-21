@@ -195,6 +195,8 @@
   .data-table { @apply w-full table-fixed text-sm text-left border-collapse; }
   .table-header { @apply sticky top-0 z-10 bg-muted border-b text-xs uppercase tracking-wide; }
   .table-group-row { @apply bg-muted; }
+  /* Separates what the character has from what can only be browsed */
+  .table-spacer > td { @apply h-4 p-0 border-t-2 border-b bg-background; }
   .table-cell { @apply border-t px-4 py-2 text-sm; }
   .table-cell-small { @apply border-t px-2 py-2 text-sm; }
   .table-row { @apply cursor-pointer transition-colors hover:bg-muted/50; }
@@ -272,6 +274,9 @@
       z-index: 1;
   }
 
+  /* Thick links between talents, in the muted text colour so they follow the theme */
+  .connectors line { stroke: color-mix(in oklab, var(--muted-foreground) 55%, transparent); stroke-width: 7px; }
+
   .connectors {
       position: absolute;
       top: 0;
@@ -316,7 +321,7 @@
   .talent-force + .talent-head { @apply pl-6; }
   /* The cost as a tab across the bottom edge, in the header's colour */
   .talent-cost-tab {
-      @apply absolute -bottom-2.5 left-1/2 -translate-x-1/2 px-4 py-0.5 rounded-full text-xs font-bold text-white
+      @apply absolute -bottom-2.5 right-4 px-4 py-0.5 rounded-full text-xs font-bold text-white
              bg-talent-passive shadow whitespace-nowrap pointer-events-none;
   }
   .talent-box.active .talent-cost-tab { @apply bg-talent-active; }

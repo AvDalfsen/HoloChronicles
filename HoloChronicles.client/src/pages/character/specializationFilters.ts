@@ -56,6 +56,11 @@ export function specializationFilterGroups(specs: readonly Specialization[], car
     ];
 }
 
+/** The talents page's filters: the same source and talent groups as the specializations page, without the others. */
+export function talentTreeFilterGroups(specs: readonly Specialization[], talents: readonly Talent[]): FilterGroup<Specialization>[] {
+    return specializationFilterGroups(specs, [], [], talents).filter(group => group.key === 'source' || group.key === 'talents');
+}
+
 /** Without a saved default, every official book is selected, as on the species page. */
 export function specializationFilterDefault(groups: readonly FilterGroup<Specialization>[]): FilterState {
     const source = groups.find(group => group.key === 'source');
