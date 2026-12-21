@@ -71,3 +71,76 @@ export function triumphIcon() {
 export function despairIcon() {
     return <Icon SvgIcon={Despair} />;
 }
+
+export function challengeIcon() {
+    return <Icon SvgIcon={D12} fill="#E3171F" />;
+}
+
+export function forceIcon() {
+    return <Icon SvgIcon={D12} fill="#FFFFFF" />;
+}
+
+/** Symbols the icon font has no picture for, drawn the way OggDude shows them. */
+const Drawn = ({ label, children }: { label: string; children: React.ReactNode }) => (
+    <svg viewBox="0 0 24 24" width={24} height={24} role="img" aria-label={label}
+        style={{ display: 'inline-block', verticalAlign: 'text-bottom', margin: '0 2px' }}>
+        {children}
+    </svg>
+);
+
+/** A light side Force point: a white circle. */
+export function lightSideIcon() {
+    return <Drawn label="Light side"><circle cx="12" cy="12" r="8" fill="#FFFFFF" stroke="#000000" strokeWidth="2" /></Drawn>;
+}
+
+/** A dark side Force point: a black circle. */
+export function darkSideIcon() {
+    return <Drawn label="Dark side"><circle cx="12" cy="12" r="9" fill="#000000" /></Drawn>;
+}
+
+/** A Force point of either side: half white, half black. */
+export function forcePointIcon() {
+    return <Drawn label="Force point">
+        <circle cx="12" cy="12" r="8" fill="#FFFFFF" stroke="#000000" strokeWidth="2" />
+        <path d="M12 4 A8 8 0 0 1 12 20 Z" fill="#000000" />
+    </Drawn>;
+}
+
+/** Remove a setback die: a setback die with a white bar. */
+export function removeSetbackIcon() {
+    return <Drawn label="Remove setback">
+        <rect x="3" y="3" width="18" height="18" fill="#000000" />
+        <rect x="6" y="10.5" width="12" height="3" fill="#FFFFFF" />
+    </Drawn>;
+}
+
+/** Restricted item: a red circle with a white bar. */
+export function restrictedIcon() {
+    return <Drawn label="Restricted">
+        <circle cx="12" cy="12" r="10" fill="#E3171F" />
+        <rect x="6" y="10.5" width="12" height="3" fill="#FFFFFF" />
+    </Drawn>;
+}
+
+const diamond = 'M12 2 L21 12 L12 22 L3 12 Z';
+
+/** Add a difficulty die. */
+export function addDifficultyIcon() {
+    return <Drawn label="Add difficulty">
+        <path d={diamond} fill="#532380" />
+        <path d="M12 8 V16 M8 12 H16" stroke="#FFFFFF" strokeWidth="2" />
+    </Drawn>;
+}
+
+/** Upgrade a difficulty die. */
+export function upgradeDifficultyIcon() {
+    return <Drawn label="Upgrade difficulty">
+        <path d={diamond} fill="#532380" />
+        <path d="M12 7 L16 13 H8 Z" fill="#FFFFFF" />
+    </Drawn>;
+}
+
+/** Threat that may be spent (cancel threat): a threat symbol on red. */
+export function canThreatIcon() {
+    return <Icon SvgIcon={Threat} fill="#E3171F" />;
+}
