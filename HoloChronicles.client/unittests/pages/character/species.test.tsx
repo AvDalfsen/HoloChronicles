@@ -105,4 +105,12 @@ describe('species page', () => {
         expect(screen.getByRole('region', { name: 'Skills' })).toHaveTextContent('Choose a career first');
         expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
     });
+
+    it('shows a newly clicked species from the top', () => {
+        render(<SpeciesPage />);
+        const card = screen.getByLabelText('Species details');
+        card.scrollTop = 300;
+        fireEvent.click(screen.getByText('Bothan'));
+        expect(screen.getByLabelText('Species details').scrollTop).toBe(0);
+    });
 });

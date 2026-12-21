@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, type ReactNode } from 'react';
+﻿import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { OptionChoice, Species, StartingChars, SubSpecies, WeaponModifier } from '@/types/species';
 import type { Character, SpeciesChoices } from '@/types/character';
 import type { Skill } from '@/types/skill';
@@ -65,6 +65,11 @@ export default function SpeciesPage() {
     const changeSpecies = useCharacterStore(state => state.changeSpecies);
 
     useEffect(() => setSelectedKey(character.species || null), [character.species]);
+    // Each species card is read from the top; the sections differ per species, so keeping the scroll position helps no one.
+    const cardRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (cardRef.current) cardRef.current.scrollTop = 0;
+    }, [selectedKey]);
 
     const sources = [speciesData, skillsData, talentsData, careersData, specializationsData];
     if (sources.some(source => source.loading)) return <p>Loading…</p>;
@@ -207,7 +212,7 @@ export default function SpeciesPage() {
 
             {/* Selected Species Info Card */}
             {selectedSpecies ? (
-                <div className="card flex-1 min-w-[22rem] max-w-3xl h-[calc(100vh-130px)] overflow-auto space-y-4">
+                <div ref={cardRef} aria-label="Species details" className="card flex-1 min-w-[22rem] max-w-3xl h-[calc(100vh-130px)] overflow-auto space-y-4">
                     <SpeciesHeader species={selectedSpecies} isCurrent={isCurrent} />
                     {error && <p role="alert" className="text-destructive">{error}</p>}
                     <SpeciesFeatures species={selectedSpecies} subSpeciesKey={shownSubKey(selectedSpecies)} character={character} isCurrent={isCurrent}
