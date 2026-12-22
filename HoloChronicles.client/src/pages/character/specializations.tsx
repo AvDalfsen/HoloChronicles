@@ -188,6 +188,10 @@ export default function Specializations() {
                     </tbody>)}
                 </table>
                 {groups.every(isOwnedGroup) && !offered.every(isOwnedGroup) && <p className="hint p-4">No other specializations match your search and filters.</p>}
+                {career && !startingKey && <p className="hint p-4">
+                    Pick a specialization in the table to see its skills and talents. Your first specialization is free and comes from
+                    your career; more can be bought with XP later, from any career.
+                </p>}
                 {!career && <p className="hint p-4">Choose a career first. Your starting specialization is one of its specializations.</p>}
             </div>
             {selection && !selection.ok && <p role="alert" className="error-text p-3">{selection.message}</p>}
@@ -219,10 +223,8 @@ export default function Specializations() {
                 </Section>}
             </div>
         ) : (
-            <div className="card flex-1 max-w-3xl h-fit hint">
-                Pick a specialization in the table to see its skills and talents. Your first specialization is free and comes from
-                your career; more can be bought with XP later, from any career.
-            </div>
+            // Nothing to show yet; the empty space keeps the table from moving when a specialization is clicked.
+            <div aria-hidden className="card split-detail invisible" />
         )}
         {filtersOpen && <FilterDialog groups={filterGroups} state={filterState} onChange={filters.setState} onClose={() => setFiltersOpen(false)}
             shown={count(groups)} total={count(offered)} hasSavedDefault={filters.hasSavedDefault}

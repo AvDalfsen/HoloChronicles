@@ -60,8 +60,10 @@ describe('specializations page', () => {
     it('offers only the career\'s specializations until the starting one is chosen', () => {
         render(<Specializations />);
         expect(within(table()).queryByText('Slicer')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('Specialization details')).not.toBeInTheDocument();
         expect(screen.getByText(/Pick a specialization in the table/)).toBeInTheDocument();
         show('Scout');
+        expect(screen.getByText(/Pick a specialization in the table/)).toBeInTheDocument();
         expect(within(card()).getByText('Not yours')).toBeInTheDocument();
         expect(within(card()).getByLabelText('Specialization at a glance')).toHaveTextContent('CostFreeas your starting one');
         expect(within(card()).getByText('2 free ranks once chosen.')).toBeInTheDocument();
@@ -72,6 +74,7 @@ describe('specializations page', () => {
         useCharacterStore.getState().updateCharacter({ specializations: ['SCOUT'] });
         render(<Specializations />);
         expect(within(card()).getByText('Your starting specialization')).toBeInTheDocument();
+        expect(screen.queryByText(/Pick a specialization in the table/)).not.toBeInTheDocument();
         fireEvent.click(within(card()).getByRole('checkbox', { name: 'Free starting-specialization rank in Athletics' }));
         expect(within(card()).getByText('1 of 2 free ranks left to pick')).toBeInTheDocument();
     });
