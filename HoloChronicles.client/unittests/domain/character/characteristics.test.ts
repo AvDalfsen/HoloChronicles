@@ -63,6 +63,16 @@ describe('creation characteristic operations without browser storage', () => {
         expect(result.experience).toBe(character.experience);
     });
 
+    it('builds wound and strain thresholds from species and bought ranks only, while soak follows the current Brawn', () => {
+        const character = createDefaultCharacter();
+        character.characteristics.brawn = { species: 2, bought: 1, gear: 1, cybernetics: 1, total: 99 };
+        character.characteristics.willpower = { species: 2, bought: 2, gear: 0, cybernetics: 1, total: 99 };
+        const result = deriveCharacteristicStats(character, humanSpecies);
+        expect(result.wounds.threshold).toBe(humanSpecies.startingAttrs.woundThreshold + 3);
+        expect(result.strain.threshold).toBe(humanSpecies.startingAttrs.strainThreshold + 4);
+        expect(result.soak).toBe(5 + (humanSpecies.startingAttrs.soakValue ?? 0));
+    });
+
     it('allows a cybernetic total of seven and restores the six-rank ceiling when that bonus is removed', () => {
         const character = createDefaultCharacter();
         character.characteristics.willpower = { species: 3, bought: 2, gear: 2, cybernetics: 2, total: 99 };

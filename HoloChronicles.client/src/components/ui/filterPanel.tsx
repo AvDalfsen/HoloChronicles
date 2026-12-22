@@ -183,10 +183,10 @@ export function FilterDialog<T>({
         return () => window.removeEventListener('keydown', onKey);
     }, [onClose]);
 
-    const chip = (group: FilterGroup<T>, value: string, label: string) => {
+    const chip = (group: FilterGroup<T>, value: string, label: string, tag?: string) => {
         const chipState = groupState(current, group.key).chips[value];
-        return <button key={value} type="button" title={CHIP_HELP}
-            aria-label={`${group.label}: ${label}${chipState ? ` (${chipState === 'include' ? 'required' : 'ruled out'})` : ''}`}
+        return <button key={value} type="button" title={tag ? `${tag}. ${CHIP_HELP}` : CHIP_HELP}
+            aria-label={`${group.label}: ${label}${tag ? `, ${tag}` : ''}${chipState ? ` (${chipState === 'include' ? 'required' : 'ruled out'})` : ''}`}
             className={`chip ${chipClasses(group, chipState)}`}
             onClick={() => onChange(setChip(current, group.key, value, nextChipState(chipState)))}
             onContextMenu={event => {
@@ -194,6 +194,7 @@ export function FilterDialog<T>({
                 onChange(setChip(current, group.key, value, chipState === 'exclude' ? undefined : 'exclude'));
             }}>
             {label}
+            {tag && <span className="chip-tag" aria-hidden="true">✦</span>}
         </button>;
     };
 
@@ -268,22 +269,26 @@ export function FilterDialog<T>({
                             {group.options.some(option => option.category)
                                 ? categories(group).map(([category, options]) => {
                                     const values = options.map(option => option.value);
-                                    return <div key={category} role="group" aria-label={category} className="grid grid-cols-[10rem_8rem_1fr] items-start gap-2">
-                                        <span className="text-xs hint pt-1">{category}</span>
-                                        <span className="flex gap-2 text-xs pt-1">
-                                            <Button variant="link" size="inline" aria-label={`Select all of ${category}`} title={`Require any of the ${category} books`}
-                                                onClick={() => onChange(setChips(current, group.key, values, 'include'))}>All</Button>
-                                            <Button variant="link" size="inline" aria-label={`Clear ${category}`} title={`Stop filtering on the ${category} books`}
-                                                onClick={() => onChange(setChips(current, group.key, values, undefined))}>None</Button>
-                                            <Button variant="link" size="inline" aria-label={`Only ${category}`} title={`Only the ${category} books`}
-                                                onClick={() => onChange(setChips(clearGroup(current, group.key), group.key, values, 'include'))}>Only</Button>
-                                        </span>
+                                    return <div key={category} role="group" aria-label={category} className="space-y-1">
+                                        <div className="flex items-baseline gap-3">
+                                            <span className="text-xs font-semibold hint">{category}</span>
+                                            <span className="flex gap-2 text-xs">
+                                                {group.selectAll && <>
+                                                    <Button variant="link" size="inline" aria-label={`Select all of ${category}`} title={`Require any of the ${category} chips`}
+                                                        onClick={() => onChange(setChips(current, group.key, values, 'include'))}>All</Button>
+                                                    <Button variant="link" size="inline" aria-label={`Clear ${category}`} title={`Stop filtering on the ${category} chips`}
+                                                        onClick={() => onChange(setChips(current, group.key, values, undefined))}>None</Button>
+                                                </>}
+                                                <Button variant="link" size="inline" aria-label={`Only ${category}`} title={`Only the ${category} chips`}
+                                                    onClick={() => onChange(setChips(clearGroup(current, group.key), group.key, values, 'include'))}>Only</Button>
+                                            </span>
+                                        </div>
                                         <span className="flex flex-wrap gap-1">
-                                            {options.map(option => chip(group, option.value, option.label))}
+                                            {options.map(option => chip(group, option.value, option.label, option.tag))}
                                         </span>
                                     </div>;
                                 })
-                                : group.options.map(option => chip(group, option.value, option.label))}
+                                : group.options.map(option => chip(group, option.value, option.label, option.tag))}
                         </div>
                         {group.range && <RangeSlider group={group} state={current} onChange={onChange} />}
                     </section>))}

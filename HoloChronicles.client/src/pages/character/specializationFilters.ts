@@ -13,6 +13,16 @@ export const SPECIALIZATION_FEATURES = {
     noSkills: 'No career skills',
 } as const;
 
+/** The talent filter's sections, in this order, from OggDude's ActivationValue. */
+const ACTIVATION_SECTIONS: Record<string, string> = {
+    taPassive: 'Passive',
+    taAction: 'Action',
+    taManeuver: 'Maneuver',
+    taIncidental: 'Incidental',
+    taIncidentalOOT: 'Incidental (out of turn)',
+};
+const SECTION_ORDER = Object.values(ACTIVATION_SECTIONS);
+
 export function talentKeys(spec: Specialization): string[] {
     return [...new Set(spec.talentRows.flatMap(row => row.talents).filter(Boolean))];
 }
@@ -52,13 +62,27 @@ export function specializationFilterGroups(specs: readonly Specialization[], car
             key: 'features', label: 'Features', values: features,
             options: optionsFrom(specs, features, undefined, (a, b) => featureOrder.indexOf(a) - featureOrder.indexOf(b)),
         },
-        { key: 'talents', label: 'Talents', options: optionsFrom(specs, talentKeys, talentName), values: talentKeys },
+        {
+            key: 'talents', label: 'Talents', values: talentKeys,
+            options: optionsFrom(specs, talentKeys, talentName).map(option => {
+                const talent = talents.find(item => item.key === option.value);
+                return {
+                    ...option,
+                    category: ACTIVATION_SECTIONS[talent?.activationValue ?? 'taPassive'] ?? 'Passive',
+                    tag: talent?.forceTalent ? 'Force talent' : undefined,
+                };
+            }).sort((a, b) => SECTION_ORDER.indexOf(a.category) - SECTION_ORDER.indexOf(b.category)),
+        },
     ];
 }
 
-/** The talents page's filters: the same source and talent groups as the specializations page, without the others. */
+/** The talents page's filters: the specializations page's source and talent groups, plus its two Force features. */
 export function talentTreeFilterGroups(specs: readonly Specialization[], talents: readonly Talent[]): FilterGroup<Specialization>[] {
-    return specializationFilterGroups(specs, [], [], talents).filter(group => group.key === 'source' || group.key === 'talents');
+    const forceFeatures: string[] = [SPECIALIZATION_FEATURES.forceRating, SPECIALIZATION_FEATURES.forceTalents];
+    return specializationFilterGroups(specs, [], [], talents)
+        .filter(group => group.key === 'source' || group.key === 'talents' || group.key === 'features')
+        .map(group => group.key !== 'features' ? group
+            : { ...group, options: group.options.filter(option => forceFeatures.includes(option.value)) });
 }
 
 /** Without a saved default, every official book is selected, as on the species page. */

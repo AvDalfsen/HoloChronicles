@@ -10,8 +10,8 @@ import { CHARACTERISTIC_KEYS, getCharacteristicKey, recalculateTotalCharacterist
 
 /** What else a characteristic raises, besides the dice pools of its skills. */
 const RAISES: Partial<Record<CharacteristicKey, string>> = {
-    brawn: 'Also raises wound threshold and soak.',
-    willpower: 'Also raises strain threshold.',
+    brawn: 'Also raises soak. Its rating at character creation adds to wound threshold.',
+    willpower: 'Its rating at character creation adds to strain threshold.',
 };
 
 const FALLBACK_NAMES: Record<CharacteristicKey, string> = {

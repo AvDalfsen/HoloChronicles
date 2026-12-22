@@ -28,14 +28,23 @@ export function recalculateSoak(character: Character, species?: Species): number
     return recalculateTotalCharacteristic(character, 'brawn') + (species?.startingAttrs.soakValue ?? 0);
 }
 
-// Keep the existing threshold rules during this structural slice. Finalized
-// creation bases and talent/equipment effects need their own model and tests.
+/**
+ * The rating a threshold is built from: the species value plus ranks bought with XP. Brawn's share of wound threshold
+ * and Willpower's share of strain threshold are fixed when character creation ends (EotE CRB, character creation), so
+ * later raises from talents such as Dedication, cybernetics or gear never count. Characteristics can only be bought
+ * during creation, which is what lets bought ranks stand for the creation value without a creation phase.
+ */
+export function creationRating(character: Character, key: CharacteristicKey): number {
+    const value = character.characteristics[key];
+    return (value.species ?? 0) + (value.bought ?? 0);
+}
+
 export function recalculateWoundThreshold(character: Character, species?: Species): number {
-    return recalculateTotalCharacteristic(character, 'brawn') + (species?.startingAttrs.woundThreshold ?? 0);
+    return creationRating(character, 'brawn') + (species?.startingAttrs.woundThreshold ?? 0);
 }
 
 export function recalculateStrainThreshold(character: Character, species?: Species): number {
-    return recalculateTotalCharacteristic(character, 'willpower') + (species?.startingAttrs.strainThreshold ?? 0);
+    return creationRating(character, 'willpower') + (species?.startingAttrs.strainThreshold ?? 0);
 }
 
 export function deriveCharacteristicStats(character: Character, species: Species): Character {

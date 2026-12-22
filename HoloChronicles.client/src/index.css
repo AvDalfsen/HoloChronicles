@@ -247,6 +247,8 @@
 
   /* Filter chips: off, required (books and other filters), ruled out */
   .chip { @apply border rounded px-2 py-0.5 text-xs; }
+  /* A marked chip, such as a Force talent: the same star as on the talent tree */
+  .chip-tag { @apply ml-1 text-force; }
   .chip-off { @apply border-border bg-card text-card-foreground hover:bg-muted; }
   .chip-include { @apply border-primary bg-primary text-primary-foreground; }
   .chip-include-secondary { @apply border-info bg-info text-info-foreground; }

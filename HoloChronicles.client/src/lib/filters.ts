@@ -12,6 +12,8 @@ export interface FilterOption {
     short?: string;
     /** A heading the dialog groups options under, such as a book's product line. */
     category?: string;
+    /** A short note the dialog marks the chip with, such as "Force talent". */
+    tag?: string;
 }
 
 export interface FilterGroup<T> {
@@ -24,7 +26,10 @@ export interface FilterGroup<T> {
     layout?: 'chips' | 'row';
     /** Groups drawn together under one heading. */
     section?: string;
-    /** Offer an "All" button that requires every option (books, where all are selected by default). */
+    /**
+     * Offer an "All" button that requires every option, and "All" and "None" per category (books, where all are selected
+     * by default). Other groups with categories, such as talents, only offer "Only" per category.
+     */
     selectAll?: boolean;
     /** A two-handled slider next to the chips, for numbers such as starting XP. */
     range?: FilterRange<T>;

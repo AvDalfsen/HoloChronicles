@@ -95,6 +95,6 @@ describe('characteristics on the skills page', () => {
     it('tells what else Brawn and Willpower raise', () => {
         render(<Skills />);
         fireEvent.mouseEnter(screen.getByRole('button', { name: 'About Brawn' }));
-        expect(screen.getByRole('tooltip')).toHaveTextContent('Also raises wound threshold and soak.');
+        expect(screen.getByRole('tooltip')).toHaveTextContent('Also raises soak. Its rating at character creation adds to wound threshold.');
     });
 });

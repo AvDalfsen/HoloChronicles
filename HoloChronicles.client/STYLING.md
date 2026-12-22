@@ -49,7 +49,7 @@ Repeated pieces have a class name in `@layer components`, so restyling one of th
   `outline`, `secondary`, `destructive`, `ghost`, `link`, `onPrimary`, `step` for the round −/+ that buy ranks) and sizes (`default`, `sm`, `lg`, `icon`,
   `inline`) map to `btn-primary`, `btn-outline`, … and `btn-md`, `btn-sm`, … in `index.css`. Bare icon buttons in table
   rows use `icon-button`.
-- Filter chips: `chip` plus `chip-off`, `chip-include`, `chip-include-secondary`, `chip-exclude`, `chip-remove-overlay`
+- Filter chips: `chip` (with `chip-tag` for a marked chip, such as a Force talent) plus `chip-off`, `chip-include`, `chip-include-secondary`, `chip-exclude`, `chip-remove-overlay`
 - Species card: `stat-tile`, `stat-label`, `choice-card`, `choice-card-selected`, `change-gain`, `change-loss`
 - Range slider: `range-track`, `range-fill`
 - Talent tree: `talent-sheet`, `talent-grid`, `talent-box` (with `active`, `unavailable`, `unaffordable`, `purchased`), `talent-toggle`, `talent-head` (slanted header band: `talent-passive` or `talent-active` colour token), `talent-check`, `talent-activation`, `talent-force` (star badge for Force talents, `force` colour token), `talent-cost-tab`, …
