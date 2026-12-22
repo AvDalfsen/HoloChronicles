@@ -284,6 +284,11 @@ export default function SpeciesPage() {
                         {pending.plan.consequences.skillsRefunded.map(item => <li key={item.skillKey}>
                             Undo {item.ranks} purchased {names.skill(item.skillKey)} {item.ranks === 1 ? 'rank' : 'ranks'} and refund {item.xp} XP.
                         </li>)}
+                        {pending.plan.consequences.freePicksReset.map(item => <li key={item.source}>
+                            Remove all {item.skillKeys.length} free {item.source === 'career' ? 'career' : 'starting-specialization'} ranks
+                            ({item.skillKeys.map(names.skill).join(', ')}), because you now get {item.allowance}. You can choose
+                            again on the {item.source === 'career' ? 'Careers' : 'Specializations'} page.
+                        </li>)}
                         {pending.plan.consequences.freeRanksRemoved.map(item => <li key={item.source + item.skillKey}>
                             Remove the free {item.source === 'career' ? 'career' : 'starting-specialization'} rank in {names.skill(item.skillKey)}, which would go above rank 2.
                         </li>)}

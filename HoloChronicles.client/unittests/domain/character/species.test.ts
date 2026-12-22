@@ -186,6 +186,72 @@ describe('species skill picks', () => {
     });
 });
 
+describe('free career and specialization picks after a species change', () => {
+    const careerKeys = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'];
+    const specializationKeys = ['A1', 'B1', 'B2'];
+    const twoWays = base('WAYS', { optionChoices: [{ key: 'WAY', name: 'Skills', options: [
+        { key: 'MORE', name: 'More', startingSkillTraining: [{ skillCount: 1, requirement: { career: true } }] }, { key: 'LESS', name: 'Less' }] }] });
+    const wide: SpeciesDefinitions = {
+        ...definitions,
+        species: [...definitions.species, twoWays],
+        skills: [...definitions.skills, ...[...careerKeys, 'B1', 'B2'].map(key => ({ ...definitions.skills[0], key, name: key }))],
+        careers: definitions.careers.map(item => ({ ...item, careerSkills: careerKeys })),
+        specializations: definitions.specializations.map(item => ({ ...item, careerSkills: specializationKeys })),
+    };
+    const picked = (species: string, career: number, specialization: number, purchasedRanks: Record<string, number> = {}): Character => {
+        const created = { ...createDefaultCharacter(), career: 'CAREER', specializations: ['SPEC'] };
+        const character = ok(planSpeciesChange(created, { type: 'species', key: species }, wide)).character;
+        return { ...character, skills: [...careerKeys, 'B1', 'B2'].map(key => ({ key, isCareer: true, rank: {
+            ...(careerKeys.indexOf(key) >= 0 && careerKeys.indexOf(key) < career && { careerRanks: 1 }),
+            ...(specializationKeys.indexOf(key) >= 0 && specializationKeys.indexOf(key) < specialization && { specializationRanks: 1 }),
+            ...(purchasedRanks[key] && { purchasedRanks: purchasedRanks[key] }),
+        } })) };
+    };
+    const toHuman = (character: Character) => ok(planSpeciesChange(character, { type: 'species', key: human.key }, wide));
+
+    it('removes all picks of both sources when a Droid with six and three becomes a Human', () => {
+        const plan = toHuman(picked('DROID', 6, 3));
+        expect(plan.requiresConfirmation).toBe(true);
+        expect(plan.consequences.freePicksReset).toEqual([
+            { source: 'career', allowance: 4, skillKeys: careerKeys },
+            { source: 'starting-specialization', allowance: 2, skillKeys: specializationKeys },
+        ]);
+        expect(plan.consequences.freeRanksRemoved).toEqual([]);
+        expect(getFreeSkillAllowance(plan.character, 'career', wide)).toMatchObject({ allocated: 0, remaining: 4 });
+        expect(getFreeSkillAllowance(plan.character, 'starting-specialization', wide)).toMatchObject({ allocated: 0, remaining: 2 });
+    });
+
+    it('keeps the picks of a source that still fit', () => {
+        const fits = toHuman(picked('DROID', 4, 2));
+        expect(fits).toMatchObject({ requiresConfirmation: false, consequences: { freePicksReset: [] } });
+        expect(getFreeSkillAllowance(fits.character, 'career', wide).allocated).toBe(4);
+
+        const careerOnly = toHuman(picked('DROID', 5, 2));
+        expect(careerOnly.consequences.freePicksReset.map(item => item.source)).toEqual(['career']);
+        expect(getFreeSkillAllowance(careerOnly.character, 'career', wide).allocated).toBe(0);
+        expect(getFreeSkillAllowance(careerOnly.character, 'starting-specialization', wide).allocated).toBe(2);
+    });
+
+    it('refunds ranks bought on top of the removed picks once, and leaves other purchases alone', () => {
+        // A1 has a career and a specialization pick, so its bought rank 3 cost 15 XP. A6 was bought from rank 1 for 10 XP.
+        const before = picked('DROID', 5, 3, { A1: 1, A6: 1 });
+        before.experience = { ...before.experience, usedExperience: 20 };
+        const plan = toHuman(before);
+        expect(plan.consequences.skillsRefunded).toEqual([{ skillKey: 'A1', ranks: 1, xp: 15 }]);
+        expect(plan.xpChange).toBe(-15);
+        expect(plan.character.experience.usedExperience).toBe(5);
+        expect(skill(plan.character, 'A1')?.rank).toEqual({ careerRanks: 0, specializationRanks: 0 });
+        expect(skill(plan.character, 'A6')?.rank.purchasedRanks).toBe(1);
+        expect(before.skills[0].rank.careerRanks).toBe(1);
+    });
+
+    it('also applies when another option gives fewer picks', () => {
+        const plan = ok(planSpeciesChange(picked('WAYS', 5, 2), { type: 'option', choiceKey: 'WAY', optionKey: 'LESS' }, wide));
+        expect(plan.consequences.freePicksReset).toEqual([{ source: 'career', allowance: 4, skillKeys: careerKeys.slice(0, 5) }]);
+        expect(plan.requiresConfirmation).toBe(true);
+    });
+});
+
 describe('species effects on careers and skills', () => {
     it('adds a Droid\'s extra career and specialization skill picks', () => {
         const droidCharacter = { ...choose(createDefaultCharacter(), 'DROID'), career: 'CAREER', specializations: ['SPEC'] };

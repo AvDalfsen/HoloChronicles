@@ -63,6 +63,25 @@ describe('species page', () => {
         expect(useCharacterStore.getState().character).toMatchObject({ species: 'BOTH', experience: { usedExperience: 0 } });
     });
 
+    it('asks before removing free career ranks when the new species gives fewer', () => {
+        const droid: Species = { ...humanSpecies, key: 'DROID', name: 'Droid', optionChoices: [{ key: 'DROIDAB', name: 'Skills', options: [
+            { key: 'DROIDABSK', name: 'Career skills', startingSkillTraining: [{ skillCount: 2, requirement: { career: true } }] }] }] };
+        const skills = ['One', 'Two', 'Three', 'Four', 'Five'].map(name => ({ ...skillDefinitions.skills[0], key: name.toUpperCase(), name }));
+        const read = vi.mocked(useCachedData).getMockImplementation()!;
+        vi.mocked(useCachedData).mockImplementation(<T,>(url: string) => url === SPECIES_API_KEY ? { data: [droid, bothan] as T, loading: false, error: null }
+            : url === SKILLS_API_KEY ? { data: [...skillDefinitions.skills, ...skills] as T, loading: false, error: null } : read(url) as ReturnType<typeof useCachedData<T>>);
+        useCharacterStore.getState().updateCharacter({ species: 'DROID', skills: skills.map(({ key }) => ({ key, isCareer: true, rank: { careerRanks: 1 } })) });
+        render(<SpeciesPage />);
+        fireEvent.click(screen.getByText('Bothan'));
+        fireEvent.click(screen.getByRole('button', { name: 'Select Bothan' }));
+        expect(screen.getByRole('dialog', { name: 'Confirm species change' })).toHaveTextContent(
+            'Remove all 5 free career ranks (One, Two, Three, Four, Five), because you now get 4. You can choose again on the Careers page.');
+        fireEvent.click(screen.getByRole('button', { name: 'Apply change' }));
+        const { character } = useCharacterStore.getState();
+        expect(character.species).toBe('BOTH');
+        expect(character.skills.filter(skill => skill.rank.careerRanks)).toEqual([]);
+    });
+
     it('lets a Human pick non-career skills only', () => {
         useCharacterStore.getState().updateCharacter({ specializations: [] });
         render(<SpeciesPage />);

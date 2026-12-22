@@ -2,6 +2,7 @@ import type { Character, CharacteristicKey, CharacterSkill, SpeciesChoices } fro
 import type { Species } from '@/types/species';
 import { CHARACTERISTIC_KEYS, deriveCharacteristicStats } from './derivedStats';
 import { getExperienceSummary } from './experience';
+import { getFreeSkillAllowance, type FreeSkillSource } from './careerChoices';
 import { resolveCareerSkillKeys } from './careerSkills';
 import { getSkillPurchaseValue, type SkillDefinitions } from './skills';
 import {
@@ -23,7 +24,10 @@ export type SpeciesDefinitions = Required<Pick<SkillDefinitions, 'skills' | 'car
 export interface SpeciesChangeConsequences {
     characteristicsRefunded: { key: CharacteristicKey; ranks: number; xp: number }[];
     skillsRefunded: { skillKey: string; ranks: number; xp: number }[];
-    freeRanksRemoved: { skillKey: string; source: 'career' | 'starting-specialization' }[];
+    /** Free ranks that would leave a skill above rank 2. */
+    freeRanksRemoved: { skillKey: string; source: FreeSkillSource }[];
+    /** Sources with more free picks than they now allow. All their picks are removed, so the player chooses again. */
+    freePicksReset: { source: FreeSkillSource; allowance: number; skillKeys: string[] }[];
     speciesSkillsRemoved: string[];
 }
 
@@ -91,10 +95,11 @@ function validatePick(character: Character, choices: SpeciesChoices, species: Sp
  * Plan a species edit: choosing a species or sub-species, an option, or a free skill pick.
  * Purchases priced on something the change moves are refunded: bought ranks of a characteristic whose species
  * value changes, and purchased ranks of a skill whose species ranks change. Free career and specialization
- * picks that would leave a skill above rank 2 are removed. Nothing is mutated.
+ * picks that would leave a skill above rank 2 are removed. When the species allows fewer career or specialization
+ * picks than were made (a Droid's six and three), all picks of that source are removed. Nothing is mutated.
  */
 export function planSpeciesChange(character: Character, change: SpeciesChange, definitions: SpeciesDefinitions): SpeciesChangeResult {
-    const consequences: SpeciesChangeConsequences = { characteristicsRefunded: [], skillsRefunded: [], freeRanksRemoved: [], speciesSkillsRemoved: [] };
+    const consequences: SpeciesChangeConsequences = { characteristicsRefunded: [], skillsRefunded: [], freeRanksRemoved: [], freePicksReset: [], speciesSkillsRemoved: [] };
     const unchanged = (): SpeciesChangeResult => ({ ok: true, character, xpChange: 0, consequences, requiresConfirmation: false });
 
     const speciesKey = change.type === 'species' ? change.key : character.species;
@@ -161,6 +166,18 @@ export function planSpeciesChange(character: Character, change: SpeciesChange, d
         characteristics[key] = { ...value, species: base, bought: 0 };
     }
 
+    // The order of the picks isn't stored, so a surplus can't be traced to the last ones: the whole source starts over.
+    if (change.type !== 'skill') {
+        for (const source of ['career', 'starting-specialization'] as const) {
+            const { allowance, remaining } = getFreeSkillAllowance({ ...character, species: definition.key, speciesChoices: choices }, source, definitions);
+            if (remaining >= 0) continue;
+            const field = source === 'career' ? 'careerRanks' : 'specializationRanks';
+            consequences.freePicksReset.push({ source, allowance, skillKeys: character.skills.filter(skill => skill.rank[field]).map(skill => skill.key) });
+        }
+    }
+    const isReset = (source: FreeSkillSource, key: string) =>
+        consequences.freePicksReset.some(item => item.source === source && item.skillKeys.includes(key));
+
     // Skills: species ranks are recalculated; purchases above changed free ranks are refunded.
     const grants = getSpeciesSkillGrants(species, choices, definitions.skills);
     const keys = new Set([...character.skills.map(skill => skill.key), ...grants.ranks.keys()]);
@@ -168,13 +185,17 @@ export function planSpeciesChange(character: Character, change: SpeciesChange, d
     for (const key of keys) {
         const before = character.skills.find(skill => skill.key === key);
         const speciesRanks = grants.ranks.get(key) ?? 0;
-        if ((before?.rank.speciesRanks ?? 0) === speciesRanks) {
+        const resetCareer = isReset('career', key);
+        const resetSpecialization = isReset('starting-specialization', key);
+        if ((before?.rank.speciesRanks ?? 0) === speciesRanks && !resetCareer && !resetSpecialization) {
             if (before) skills.push(before);
             continue;
         }
         const rank = { ...before?.rank };
         if (speciesRanks > 0) rank.speciesRanks = speciesRanks;
         else delete rank.speciesRanks;
+        if (resetCareer) rank.careerRanks = 0;
+        if (resetSpecialization) rank.specializationRanks = 0;
         const purchased = rank.purchasedRanks ?? 0;
         if (purchased > 0) {
             const xp = getSkillPurchaseValue(before);
@@ -220,6 +241,7 @@ export function planSpeciesChange(character: Character, change: SpeciesChange, d
         xpChange: -refund,
         consequences,
         requiresConfirmation: consequences.characteristicsRefunded.length > 0 || consequences.skillsRefunded.length > 0
-            || consequences.freeRanksRemoved.length > 0 || (change.type !== 'skill' && consequences.speciesSkillsRemoved.length > 0),
+            || consequences.freeRanksRemoved.length > 0 || consequences.freePicksReset.length > 0
+            || (change.type !== 'skill' && consequences.speciesSkillsRemoved.length > 0),
     };
 }
