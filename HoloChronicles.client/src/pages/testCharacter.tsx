@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { readSetting } from '@/lib/browserSettings';
+import { CHARACTER_KEY } from '@/stores/characterStorage';
 
 export default function CharacterJsonPage() {
     const [characterJson, setCharacterJson] = useState<string | null>(null);
 
     useEffect(() => {
-        const storedCharacter = localStorage.getItem('swrpg-character');
+        const storedCharacter = readSetting(CHARACTER_KEY);
         if (storedCharacter) {
             try {
                 const parsed = JSON.parse(storedCharacter);

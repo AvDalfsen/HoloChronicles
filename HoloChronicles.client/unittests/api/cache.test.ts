@@ -8,7 +8,9 @@ async function openPage() {
     return import('@/api/cache');
 }
 
-beforeEach(() => vi.stubGlobal('indexedDB', new IDBFactory()));
+beforeEach(() => {
+    Object.defineProperty(globalThis, 'indexedDB', { value: new IDBFactory(), configurable: true });
+});
 
 describe('game data cache', () => {
     it('is usable at once in this tab', async () => {
@@ -43,9 +45,13 @@ describe('game data cache', () => {
         expect(await next.getCachedData('Skills.v2')).toEqual([2]);
     });
 
-    it('works for this tab when the browser refuses its database', async () => {
+    const refuse = () => { throw new DOMException('Refused', 'SecurityError'); };
+    it.each([
+        ['to open its database', { value: { open: refuse } }],
+        ['any access to it', { get: refuse }],
+    ])('works for this tab when the browser refuses %s', async (_, property) => {
         vi.spyOn(console, 'warn').mockImplementation(() => { });
-        vi.stubGlobal('indexedDB', { open: () => { throw new DOMException('Refused', 'SecurityError'); } });
+        Object.defineProperty(globalThis, 'indexedDB', { ...property, configurable: true });
         const page = await openPage();
         await page.setCachedData('Skills', [1]);
         expect(await page.getCachedData('Skills')).toEqual([1]);

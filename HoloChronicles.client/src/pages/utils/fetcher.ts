@@ -20,8 +20,12 @@ export const TALENTS_CACHE_KEY = versionedCacheKey('Talents');
 
 /** Drop game data cached under an older version, and all of it from localStorage, where it was kept before IndexedDB. */
 export async function removeOutdatedDataCaches(): Promise<void> {
-    for (const key of Object.keys(localStorage)) {
-        if (/^HoloChronicles\w+Cache(\.v\d+)?$/.test(key)) localStorage.removeItem(key);
+    try {
+        for (const key of Object.keys(localStorage)) {
+            if (/^HoloChronicles\w+Cache(\.v\d+)?$/.test(key)) localStorage.removeItem(key);
+        }
+    } catch {
+        // The browser blocks localStorage, so there are no old copies to remove.
     }
     await removeCachedData(key => key.endsWith(`.v${DATA_CACHE_VERSION}`));
 }

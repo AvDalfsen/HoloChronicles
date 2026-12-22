@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { saveCharacterAgain } from '@/stores/characterStore';
-import { useSaveStatus } from '@/stores/saveStatus';
+import { useSaveStatus } from '@/stores/characterStorage';
 
 /** Shown while the character on the screen is ahead of the saved one. Every later change tries to save it again too. */
 export function SaveWarning() {

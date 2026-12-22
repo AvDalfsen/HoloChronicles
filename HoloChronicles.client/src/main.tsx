@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import './index.css';
 import App from './App';
+import { ErrorBoundary } from './components/ui/errorBoundary';
 import { ThemeProvider } from './components/ui/theme-context';
 import { removeOutdatedDataCaches } from './pages/utils/fetcher';
 
@@ -14,7 +15,9 @@ if (rootElement) {
         <StrictMode>
             <ThemeProvider>
                 <BrowserRouter>
-                    <App />
+                    <ErrorBoundary>
+                        <App />
+                    </ErrorBoundary>
                 </BrowserRouter>
             </ThemeProvider>
         </StrictMode>

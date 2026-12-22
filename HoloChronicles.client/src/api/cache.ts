@@ -28,8 +28,8 @@ function openDatabase(): Promise<IDBDatabase> {
 
 /** Run one request in its own transaction. Answers undefined when the browser refuses, since the app works without it. */
 async function runRequest<T>(mode: IDBTransactionMode, start: (store: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> {
-    if (typeof indexedDB === 'undefined') return undefined;
     try {
+        if (typeof indexedDB === 'undefined') return undefined; // inside the try, since a blocked one can throw here already
         const connection = await openDatabase();
         return await new Promise<T>((resolve, reject) => {
             const transaction = connection.transaction(STORE, mode);

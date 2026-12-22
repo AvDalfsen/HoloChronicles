@@ -1,10 +1,12 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
 import type { Character, CharacteristicKey } from '@/types/character';
 import type { Species } from '@/types/species';
 import { createDefaultCharacter } from '@/types/defaultCharacter';
 import { applyDerivedStats } from '@/lib/derivedStats';
-import { reportingStorage, useSaveStatus } from './saveStatus';
+import { readCharacter, type ReadCharacterResult } from '@/domain/character/validation';
+import { downloadJson } from '@/lib/download';
+import { CHARACTER_KEY, characterStorage, SAVE_VERSION, useSaveStatus } from './characterStorage';
 import { planCharacteristicPurchaseChange, type CharacteristicPurchaseResult } from '@/domain/character/characteristics';
 import { getExperienceSummary, grantExperience, type GrantExperienceResult } from '@/domain/character/experience';
 import { planSkillPurchaseChange, type SkillPurchaseResult, type SkillDefinitions } from '@/domain/character/skills';
@@ -25,11 +27,8 @@ export interface CharacterState {
     grantExperience: (amount: number) => GrantExperienceResult;
     resetCharacter: (name?: string) => void;
     saveToFile: () => void;
-    importCharacter: (json: string) => void;
+    importCharacter: (json: string) => ReadCharacterResult;
 }
-
-/** The localStorage key that holds the saved character. */
-const STORAGE_KEY = 'swrpg-character';
 
 export const useCharacterStore = create<CharacterState>()(
     persist(
@@ -97,28 +96,25 @@ export const useCharacterStore = create<CharacterState>()(
                     })),
                 saveToFile: () => {
                     const character = get().character;
-                    const json = JSON.stringify(character, null, 2);
-                    const blob = new Blob([json], { type: 'application/json' });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `${character.name || 'character'}.json`;
-                    a.click();
-                    URL.revokeObjectURL(url);
+                    downloadJson(`${character.name || 'character'}.json`, JSON.stringify(character, null, 2));
                 },
                 importCharacter: (json: string) => {
+                    let parsed: unknown;
                     try {
-                        const parsed = JSON.parse(json) as Character;
-                        set({ character: parsed });
+                        parsed = JSON.parse(json);
                     } catch (error) {
                         console.error("Invalid character file", error);
                     }
+                    const result = readCharacter(parsed);
+                    if (result.ok) set({ character: result.character });
+                    return result;
                 },
             };
         },
         {
-            name: STORAGE_KEY,
-            storage: createJSONStorage(() => reportingStorage),
+            name: CHARACTER_KEY,
+            version: SAVE_VERSION,
+            storage: characterStorage,
             partialize: (state) => ({ character: state.character }),
         }
     )
@@ -127,7 +123,7 @@ export const useCharacterStore = create<CharacterState>()(
 // Every tab holds its own copy of the character. The browser sends this event to the other tabs when one of them saves,
 // so they load the new character instead of overwriting it with an older one at their next change.
 window.addEventListener('storage', event => {
-    if (event.key !== STORAGE_KEY || !event.newValue) return;
+    if (event.key !== CHARACTER_KEY || !event.newValue) return;
     void useCharacterStore.persist.rehydrate();
     useSaveStatus.setState({ failed: false }); // this tab now shows the saved character
 });
@@ -135,6 +131,12 @@ window.addEventListener('storage', event => {
 /** Save the character as it is now, after an earlier save failed. */
 export function saveCharacterAgain(): void {
     useCharacterStore.setState({}); // any update saves, also one without changes
+}
+
+/** Permanently replace a saved character that can't be opened with a new one. Only for when the player asks for it. */
+export function replaceUnreadableCharacter(): void {
+    useSaveStatus.setState({ unreadable: null });
+    useCharacterStore.getState().resetCharacter('New Character');
 }
 
 function checkUpdates(state: CharacterState, changes: Partial<Character>, updatedCharacter: Character, originalCharacter: Character): Character {

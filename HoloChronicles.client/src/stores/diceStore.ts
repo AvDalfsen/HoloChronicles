@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { DICE_SURFACES, type DiceSurface } from '@/components/dice/diceSound';
+import { readSetting, writeSetting } from '@/lib/browserSettings';
 import { changeDice, createPool, rollPool, upgradePool, type DicePool, type DieType, type RolledDie } from '@/domain/dice/dice';
 
 export interface RollRequest {
@@ -23,7 +24,7 @@ export const CUSTOM_ROLL: RollRequest = { label: 'Custom roll', pool: createPool
 const DICE_3D_KEY = 'dice3d', SOUND_KEY = 'diceSound', SURFACE_KEY = 'diceSurface';
 
 function savedSurface(): DiceSurface {
-    const saved = localStorage.getItem(SURFACE_KEY);
+    const saved = readSetting(SURFACE_KEY);
     return saved && saved in DICE_SURFACES ? saved as DiceSurface : 'felt';
 }
 
@@ -76,8 +77,8 @@ export const useDiceStore = create<DiceState>()((set, get) => ({
     pool: createPool(),
     dice: null,
     rolling: false,
-    use3d: localStorage.getItem(DICE_3D_KEY) === 'true',
-    sound: localStorage.getItem(SOUND_KEY) === 'true',
+    use3d: readSetting(DICE_3D_KEY) === 'true',
+    sound: readSetting(SOUND_KEY) === 'true',
     surface: savedSurface(),
     rollCount: 0,
     history: [],
@@ -95,16 +96,16 @@ export const useDiceStore = create<DiceState>()((set, get) => ({
     },
     land: () => set({ rolling: false }),
     setUse3d: use3d => {
-        localStorage.setItem(DICE_3D_KEY, String(use3d));
+        writeSetting(DICE_3D_KEY, String(use3d));
         // Dice in the air go away with the tray, so their result shows right away.
         set({ use3d, rolling: false });
     },
     setSound: sound => {
-        localStorage.setItem(SOUND_KEY, String(sound));
+        writeSetting(SOUND_KEY, String(sound));
         set({ sound });
     },
     setSurface: surface => {
-        localStorage.setItem(SURFACE_KEY, surface);
+        writeSetting(SURFACE_KEY, surface);
         set({ surface });
     },
 }));
