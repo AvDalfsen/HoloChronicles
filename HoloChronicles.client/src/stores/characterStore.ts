@@ -27,6 +27,9 @@ export interface CharacterState {
     importCharacter: (json: string) => void;
 }
 
+/** The localStorage key that holds the saved character. */
+const STORAGE_KEY = 'swrpg-character';
+
 export const useCharacterStore = create<CharacterState>()(
     persist(
         (set, get) => {
@@ -113,11 +116,17 @@ export const useCharacterStore = create<CharacterState>()(
             };
         },
         {
-            name: 'swrpg-character',
+            name: STORAGE_KEY,
             partialize: (state) => ({ character: state.character }),
         }
     )
 );
+
+// Every tab holds its own copy of the character. The browser sends this event to the other tabs when one of them saves,
+// so they load the new character instead of overwriting it with an older one at their next change.
+window.addEventListener('storage', event => {
+    if (event.key === STORAGE_KEY && event.newValue) void useCharacterStore.persist.rehydrate();
+});
 
 function checkUpdates(state: CharacterState, changes: Partial<Character>, updatedCharacter: Character, originalCharacter: Character): Character {
     if ('characteristics' in changes && changes.characteristics) {
