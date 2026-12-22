@@ -208,7 +208,7 @@ export default function SpeciesPage() {
                             >
                                 <td className="table-cell w-[20%] font-medium">
                                     {s.name ?? 'Unnamed'}{' '}
-                                    {s.key === character.species && <span className="ml-1 text-xs font-normal text-primary">(yours)</span>}
+                                    {s.key === character.species && <span className="ml-1 text-xs font-normal text-primary">(chosen)</span>}
                                     {(s.subSpeciesList?.length ?? 0) > 0 && <span className="block text-xs font-normal hint">{s.subSpeciesList!.length} sub-species</span>}
                                 </td>
                                 <td className="table-cell w-[60px]">{s.startingAttrs?.experience ?? '-'}</td>
@@ -345,15 +345,6 @@ function SpeciesHeader({ species, isCurrent, starting, choices, onChoose }: {
             <div className="space-y-1">
                 <h2 className="card-title">{species.name}</h2>
                 {!isCurrent && <Button size="sm" className="mt-1" onClick={onChoose}>Choose {species.name}</Button>}
-                {isCurrent
-                    ? <p className="text-sm text-primary font-medium">Your species</p>
-                    : <div className="text-sm hint flex flex-wrap items-center gap-1.5">
-                        Not your species
-                        <InfoToggle topic="choosing a species">
-                            Choose it with the button above or the <PlusSquare aria-hidden className="inline w-3.5 h-3.5 icon-button" /> in its table row
-                            (with the sub-species picked below, if it has any), then make its choices here.
-                        </InfoToggle>
-                    </div>}
             </div>
             <div className="w-64 max-w-full">
                 <StatStrip label="Starting values" columns={3} tiles={[
