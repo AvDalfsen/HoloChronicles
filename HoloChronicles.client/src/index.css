@@ -602,6 +602,11 @@
   /* Always in view, also when a result makes the panel taller than the window */
   .roll-actions { @apply sticky -bottom-4 z-10 -mx-4 -mb-4 p-4 pt-2 flex gap-2 bg-popover; }
   .roll-result { @apply rounded-md bg-background/60 p-3 space-y-2; }
+  .roll-history-toggle {
+    @apply flex items-center gap-1 rounded text-sm text-muted-foreground cursor-pointer outline-none
+           hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring;
+  }
+  .roll-history { @apply mt-1 scroll-mb-16 max-h-36 overflow-y-auto rounded-md bg-background/60 py-1 text-sm; }
   .roll-outcome { @apply font-display text-3xl font-semibold uppercase tracking-wide leading-none; }
   .roll-symbol { @apply inline-flex items-center gap-1 font-medium; }
   .roll-symbol-rare { @apply font-display text-xl font-semibold uppercase tracking-wide; }

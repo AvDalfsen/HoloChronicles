@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { ArrowUp, Dices, Minus, Plus, RotateCcw, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUp, ChevronDown, ChevronRight, Dices, Minus, Plus, RotateCcw, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Die, SymbolIcon } from '@/components/dice/die';
 import { FACES, getRollResult, poolSize, type DieSymbol, type DieType, type RolledDie } from '@/domain/dice/dice';
@@ -81,6 +81,7 @@ function RollPanel({ label }: { label: string }) {
             <Button variant="outline" size="sm" title="Turns a Difficulty die into a Challenge die, or adds a Difficulty die if there is none"
                 onClick={() => upgrade('difficulty')}><ArrowUp /> Upgrade difficulty</Button>
         </div>
+        <History />
         <div className="roll-actions">
             <Button className="flex-1" disabled={poolSize(pool) === 0 || rolling} onClick={() => { if (!trayRef.current?.roll()) roll(); }}>
                 <Dices /> {rolling ? 'Rolling…' : dice ? 'Roll again' : 'Roll'}
@@ -90,12 +91,54 @@ function RollPanel({ label }: { label: string }) {
     </section>;
 }
 
+/** What a roll comes down to, for showing it. */
+function readRoll(dice: RolledDie[]) {
+    const result = getRollResult(dice);
+    return {
+        result,
+        shown: RESULT_ORDER.filter(symbol => result[symbol] > 0),
+        // Force dice alone generate points; they don't succeed or fail.
+        isCheck: dice.some(die => die.type !== 'force'),
+        nameOf: (symbol: DieSymbol) => SYMBOL_NAMES[symbol][result[symbol] === 1 ? 0 : 1],
+    };
+}
+
+/** The rolls before the one that is shown, so a result isn't lost when the dice change. Kept until the page is reloaded. */
+function History() {
+    const history = useDiceStore(state => state.history);
+    const isCurrentShown = useDiceStore(state => state.dice !== null);
+    const [open, setOpen] = useState(false);
+    const listRef = useRef<HTMLUListElement>(null);
+    useEffect(() => { if (open) listRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [open]);
+    const earlier = isCurrentShown ? history.slice(1) : history;
+    if (earlier.length === 0) return null;
+    return <div>
+        <button type="button" className="roll-history-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? <ChevronDown aria-hidden className="w-4 h-4" /> : <ChevronRight aria-hidden className="w-4 h-4" />}
+            Earlier rolls ({earlier.length})
+        </button>
+        {open && <ul ref={listRef} aria-label="Earlier rolls" className="roll-history">
+            {earlier.map(({ id, label, dice }) => <PastResult key={id} label={label} dice={dice} />)}
+        </ul>}
+    </div>;
+}
+
+function PastResult({ label, dice }: { label: string; dice: RolledDie[] }) {
+    const { result, shown, isCheck, nameOf } = readRoll(dice);
+    return <li className="flex items-center gap-2 px-2 py-1">
+        <span className="flex-1 truncate" title={label}>{label}</span>
+        {shown.map(symbol => <span key={symbol} title={`${result[symbol]} ${nameOf(symbol)}`} className="inline-flex items-center gap-0.5 tabular-nums">
+            {result[symbol]}<SymbolIcon symbol={symbol} className="w-4 h-4" /><span className="sr-only">{nameOf(symbol)}</span>
+        </span>)}
+        {isCheck && <span className={result.success > 0 ? 'w-14 text-right text-success' : 'w-14 text-right text-destructive-text'}>
+            {result.success > 0 ? 'Success' : 'Failure'}
+        </span>}
+    </li>;
+}
+
 /** The outcome first, in words and symbols, then every die it came from. */
 function Result({ dice }: { dice: RolledDie[] }) {
-    const result = getRollResult(dice);
-    const shown = RESULT_ORDER.filter(symbol => result[symbol] > 0);
-    // Force dice alone generate points; they don't succeed or fail.
-    const isCheck = dice.some(die => die.type !== 'force');
+    const { result, shown, isCheck, nameOf } = readRoll(dice);
     return <div className="roll-result">
         {isCheck && <p className={result.success > 0 ? 'roll-outcome text-success' : 'roll-outcome text-destructive-text'}>
             {result.success > 0 ? 'Success' : 'Failure'}
@@ -103,7 +146,7 @@ function Result({ dice }: { dice: RolledDie[] }) {
         <ul className="flex flex-wrap gap-x-4 gap-y-1">
             {shown.map(symbol => <li key={symbol} className={symbol === 'triumph' || symbol === 'despair' ? 'roll-symbol roll-symbol-rare' : 'roll-symbol'}>
                 <SymbolIcon symbol={symbol} className="w-6 h-6" />
-                {result[symbol]} {SYMBOL_NAMES[symbol][result[symbol] === 1 ? 0 : 1]}
+                {result[symbol]} {nameOf(symbol)}
             </li>)}
             {shown.length === 0 && <li className="hint">Everything cancelled out</li>}
         </ul>

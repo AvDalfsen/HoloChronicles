@@ -100,7 +100,7 @@ Repeated pieces have a class name in `@layer components`, so restyling one of th
 - Skills page: `skills-page` (grows with the window by enlarging `--spacing` and the text sizes together, so it fills large screens), `skill-columns` (two equal columns when the main area is at least 80rem wide) with `skill-notes`, `skill-row` (with `skill-row-highlight` for the skills of the hovered characteristic), `char-strip` with `char-tile`, `char-medallion` and `char-banner` for the characteristics strip (`char-tile-sm` for the smaller read-only version on the species card) (with `char-medallion-cyber` and `char-cyber-badge` when cybernetics raise it), `rank-pip` (with `rank-pip-free`, `rank-pip-bought`, and `rank-pip-cyber` for an extra box only when cybernetics add a rank); long
   hover text such as a skill's description uses `info-popover-wide`; the box opens upwards (`info-popover-above`)
   or leftwards when it would not fit
-- Dice: `dice-bubble` (custom roll, bottom right), `roll-panel` with `roll-actions` (the buttons, always in view), `roll-result`, `roll-outcome` and `roll-symbol`, `die` with
+- Dice: `dice-bubble` (custom roll, bottom right), `roll-panel` with `roll-actions` (the buttons, always in view), `roll-result`, `roll-outcome` and `roll-symbol`, `roll-history` with `roll-history-toggle`, `die` with
   `die-<type>` for its colour (as large as its font size), `die-rolled` and `die-rare` (Triumph and Despair) for the
   animation, which is skipped when the system asks for reduced motion, `dice-pool-button` for a pool that can be rolled,
   and `dice-tray` for the 3D dice, which are drawn on `dice-canvas` over the whole window

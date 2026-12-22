@@ -9,6 +9,14 @@ export interface RollRequest {
     pool: DicePool;
 }
 
+export interface PastRoll {
+    id: number;
+    label: string;
+    dice: RolledDie[];
+}
+
+const MAX_HISTORY = 10;
+
 export const CUSTOM_ROLL: RollRequest = { label: 'Custom roll', pool: createPool() };
 
 /** These choices are kept in this browser, like the theme. */
@@ -33,6 +41,8 @@ interface DiceState {
     surface: DiceSurface;
     /** Goes up with every roll, so an identical result still shows as a new one. */
     rollCount: number;
+    /** The last rolls, newest first, the one in `dice` included. */
+    history: PastRoll[];
     /** Opens the roll panel. Any screen can call this with its own pool. */
     openRoll: (request: RollRequest) => void;
     close: () => void;
@@ -54,6 +64,12 @@ interface DiceState {
 
 const NOT_ROLLED = { dice: null, rolling: false };
 
+/** A roll counts from the moment it is made: dice that are taken away in the air still end up in the history. */
+function newRoll({ pool, request, rollCount, history }: DiceState, rolling: boolean) {
+    const dice = rollPool(pool), id = rollCount + 1;
+    return { dice, rolling, rollCount: id, history: [{ id, label: request?.label ?? CUSTOM_ROLL.label, dice }, ...history].slice(0, MAX_HISTORY) };
+}
+
 /** The roll in progress. Not saved: it belongs to the moment, not to the character. */
 export const useDiceStore = create<DiceState>()((set, get) => ({
     request: null,
@@ -64,17 +80,18 @@ export const useDiceStore = create<DiceState>()((set, get) => ({
     sound: localStorage.getItem(SOUND_KEY) === 'true',
     surface: savedSurface(),
     rollCount: 0,
+    history: [],
     openRoll: request => set({ request, pool: request.pool, ...NOT_ROLLED }),
     close: () => set({ request: null, ...NOT_ROLLED }),
     change: (type, delta) => set(state => ({ pool: changeDice(state.pool, type, delta), ...NOT_ROLLED })),
     upgrade: type => set(state => ({ pool: upgradePool(state.pool, type), ...NOT_ROLLED })),
     setDifficulty: difficulty => set(state => ({ pool: { ...state.pool, difficulty, challenge: 0 }, ...NOT_ROLLED })),
     reset: () => set(state => ({ pool: state.request?.pool ?? createPool(), ...NOT_ROLLED })),
-    roll: () => set(state => ({ dice: rollPool(state.pool), rolling: false, rollCount: state.rollCount + 1 })),
+    roll: () => set(state => newRoll(state, false)),
     throwDice: () => {
-        const dice = rollPool(get().pool);
-        set(state => ({ dice, rolling: true, rollCount: state.rollCount + 1 }));
-        return dice;
+        const roll = newRoll(get(), true);
+        set(roll);
+        return roll.dice;
     },
     land: () => set({ rolling: false }),
     setUse3d: use3d => {
