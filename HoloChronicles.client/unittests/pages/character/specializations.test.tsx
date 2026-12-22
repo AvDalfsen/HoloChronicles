@@ -25,6 +25,8 @@ const slicer: Specialization = { ...scout, key: 'SLICER', name: 'Slicer', career
 const exile: Specialization = { ...scout, key: 'EXILE', name: 'Force Exile', careerSkills: [], universal: true, attributes: { forceRating: 1 } };
 const explorer: Career = { key: 'EXPLORER', name: 'Explorer', description: '', careerSkills: ['ATHL'], specializations: ['SCOUT'] };
 const hacker: Career = { key: 'HACKER', name: 'Hacker', description: '', careerSkills: ['STEALTH'], specializations: ['SLICER'] };
+const careers = [explorer, hacker];
+const specializations = [scout, slicer, exile];
 const talents = [
     { key: 'GRIT', name: 'Grit', description: 'Gain +1 strain threshold.', activationValue: 'taPassive', ranked: true, forceTalent: false },
     { key: 'RAPID', name: 'Rapid Recovery', description: 'Heal strain faster.', activationValue: 'taPassive', ranked: true, forceTalent: false },
@@ -40,9 +42,9 @@ beforeEach(() => {
     useCharacterStore.getState().updateCharacter({ career: 'EXPLORER', specializations: [] });
     vi.mocked(useCachedData).mockImplementation(<T,>(url: string) => ({
         data: ({
-            [CAREERS_API_KEY]: [explorer, hacker],
+            [CAREERS_API_KEY]: careers,
             [SKILLS_API_KEY]: skillDefinitions.skills,
-            [SPECIALIZATIONS_API_KEY]: [scout, slicer, exile],
+            [SPECIALIZATIONS_API_KEY]: specializations,
             [SPECIES_API_KEY]: species,
             [TALENTS_API_KEY]: talents,
         } as Record<string, unknown>)[url] as T,
@@ -72,6 +74,25 @@ describe('specializations page', () => {
         expect(within(card()).getByText('Your starting specialization')).toBeInTheDocument();
         fireEvent.click(within(card()).getByRole('checkbox', { name: 'Free starting-specialization rank in Athletics' }));
         expect(within(card()).getByText('1 of 2 free ranks left to pick')).toBeInTheDocument();
+    });
+
+    it('asks before a purchase removes a free species pick that becomes a career skill', () => {
+        useCharacterStore.getState().updateCharacter({ specializations: ['EXILE'],
+            speciesChoices: { options: [], nonCareerSkills: ['STEALTH'], optionSkills: [] },
+            skills: [{ key: 'STEALTH', rank: { speciesRanks: 1 } }] });
+        render(<Specializations />);
+        show('Slicer');
+        fireEvent.click(within(card()).getByRole('button', { name: 'Buy Slicer' }));
+        const dialog = screen.getByRole('dialog', { name: 'Buy specialization' });
+        expect(dialog).toHaveTextContent('This removes the free species rank in Stealth, because it becomes a career skill.');
+        expect(dialog).toHaveTextContent('Slicer costs 30 XP.');
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+        expect(useCharacterStore.getState().character.specializations).toEqual(['EXILE']);
+
+        fireEvent.click(within(card()).getByRole('button', { name: 'Buy Slicer' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Yes, buy it' }));
+        expect(useCharacterStore.getState().character).toMatchObject({ specializations: ['EXILE', 'SLICER'],
+            speciesChoices: { nonCareerSkills: [] }, experience: { usedExperience: 30 } });
     });
 
     it('groups other careers\' specializations by career and explains their extra cost', () => {

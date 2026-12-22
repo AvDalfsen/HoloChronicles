@@ -33,8 +33,9 @@ export type SpeciesChangeResult =
 
 const reject = (code: Extract<SpeciesChangeResult, { ok: false }>['code'], message: string): SpeciesChangeResult => ({ ok: false, code, message });
 
-/** Drop picks the species no longer allows: more picks than its options grant, or a skill outside every skill-type pool. */
-function trimSkillPicks(choices: SpeciesChoices, species: Species, definitions: SpeciesDefinitions, removed: string[]): SpeciesChoices {
+/** Drop picks the species no longer allows: more picks than its options grant, a non-career pick in a career skill,
+ * or a skill outside every skill-type pool. */
+function trimSkillPicks(choices: SpeciesChoices, species: Species, definitions: SpeciesDefinitions, careerSkillKeys: ReadonlySet<string>, removed: string[]): SpeciesChoices {
     const training = getSpeciesSkillTraining(species, choices);
     const keep = (keys: string[], allowed: number, fits: (key: string) => boolean) => keys.filter(key => {
         if (allowed > 0 && fits(key)) {
@@ -51,7 +52,7 @@ function trimSkillPicks(choices: SpeciesChoices, species: Species, definitions: 
     };
     return {
         ...choices,
-        nonCareerSkills: keep(choices.nonCareerSkills, training.nonCareer, () => true),
+        nonCareerSkills: keep(choices.nonCareerSkills, training.nonCareer, key => !careerSkillKeys.has(key)),
         optionSkills: keep(choices.optionSkills, skillTypeCount, fitsSkillType),
     };
 }
@@ -138,7 +139,11 @@ export function planSpeciesChange(character: Character, change: SpeciesChange, d
         // Options of the old sub-species no longer apply.
         choices = { ...choices, options: choices.options.filter(item => species.optionChoices?.some(choice => choice.key === item.choiceKey)) };
     }
-    if (change.type !== 'species' && change.type !== 'skill') choices = trimSkillPicks(choices, species, definitions, consequences.speciesSkillsRemoved);
+    if (change.type !== 'species' && change.type !== 'skill') {
+        const membership = resolveCareerSkillKeys({ ...character, speciesChoices: choices }, definitions);
+        if (!membership.ok) return reject('missing-definition', membership.message);
+        choices = trimSkillPicks(choices, species, definitions, membership.keys, consequences.speciesSkillsRemoved);
+    }
 
     // Characteristics: a bought rank's price depends on the species value beneath it.
     let refund = 0;

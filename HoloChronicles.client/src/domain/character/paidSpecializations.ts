@@ -3,6 +3,8 @@ import type { SkillDefinitions } from './skills';
 import { resolveCareerSkillKeys } from './careerSkills';
 import { getExperienceSummary } from './experience';
 import { getTalentRefund } from './talents';
+import { getUpdatedForceRating } from './forceRating';
+import { removeCareerSkillPicks, type SkillRefund } from './nonCareerPicks';
 import { getOwnedSpecializationKeys, getPaidSpecializationKeys, getSpecializationPurchaseCost, getSpecializationSaleRefund, getSpecializationSurcharge, getStartingSpecializationKey } from './specializationSelections';
 
 export type PaidSpecializationDefinitions = Pick<SkillDefinitions, 'careers' | 'specializations'> & Partial<Pick<SkillDefinitions, 'species' | 'skills'>>;
@@ -12,7 +14,11 @@ export interface PaidSpecializationChange {
 }
 
 export type PaidSpecializationResult =
-    | { ok: true; character: Character; xpChange: number; talentRefund: number; removedTalents: readonly storedTalent[] }
+    | {
+        ok: true; character: Character; xpChange: number; talentRefund: number; removedTalents: readonly storedTalent[];
+        /** Free non-career species picks in skills that become career skills, and the ranks bought on top of them. */
+        speciesPicksRemoved: readonly string[]; skillsRefunded: readonly SkillRefund[]; requiresConfirmation: boolean;
+    }
     | { ok: false; code: 'invalid-choice' | 'invalid-character' | 'missing-definition' | 'invalid-definition' | 'insufficient-xp' | 'stale-plan'; message: string };
 
 const reject = (code: Extract<PaidSpecializationResult, { ok: false }>['code'], message: string): PaidSpecializationResult =>
@@ -56,8 +62,7 @@ export function planPaidSpecializationChange(
     if (!refund.ok) return refund;
     const talentRefund = refund.xp;
 
-    const xpChange = specializationXP - talentRefund;
-    const spent = xp.spent + xpChange;
+    const spent = xp.spent + specializationXP - talentRefund;
     if (!Number.isSafeInteger(spent) || spent < 0) {
         return reject('invalid-character', 'The specialization change would leave an invalid spent XP balance.');
     }
@@ -68,7 +73,7 @@ export function planPaidSpecializationChange(
     const membership = resolveCareerSkillKeys({ ...character, specializations }, definitions);
     if (!membership.ok) return reject('missing-definition', membership.message);
 
-    const next: Character = {
+    let next: Character = {
         ...character,
         specializations,
         skills: character.skills.map(skill => ({ ...skill, isCareer: membership.keys.has(skill.key) })),
@@ -78,11 +83,20 @@ export function planPaidSpecializationChange(
     };
     if (nonCareer.length) next.nonCareerSpecializations = nonCareer;
     else delete next.nonCareerSpecializations;
+    const forceRating = getUpdatedForceRating(character, next, definitions);
+    if (forceRating === null) return reject('invalid-character', 'The Force rating of the character, career or specialization is invalid and needs correction.');
+    next.forceRating = forceRating;
+    const picks = removeCareerSkillPicks(next, membership.keys);
+    if (!picks.ok) return reject('invalid-character', picks.message);
+    next = picks.character;
     return {
         ok: true,
-        xpChange,
+        xpChange: specializationXP - talentRefund + picks.xpChange,
         talentRefund,
         removedTalents,
+        speciesPicksRemoved: picks.removed,
+        skillsRefunded: picks.refunds,
+        requiresConfirmation: removedTalents.length > 0 || picks.removed.length > 0,
         character: next,
     };
 }

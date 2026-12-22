@@ -4,6 +4,8 @@ import { getExperienceSummary } from './experience';
 import { getSkillPurchaseValue, planSkillPurchaseReset, type SkillDefinitions } from './skills';
 import { resolveCareerSkillKeys } from './careerSkills';
 import { getTalentRefund } from './talents';
+import { careerForceRating, getUpdatedForceRating } from './forceRating';
+import { removeCareerSkillPicks } from './nonCareerPicks';
 import { getCharacterSpecies, getSpeciesChoices, getSpeciesSkillTraining } from './species';
 import { getOwnedSpecializationKeys, getStartingSpecializationKey, replaceStartingSpecialization } from './specializationSelections';
 
@@ -15,6 +17,8 @@ export type CharacterChoice =
 
 export interface ChoiceConsequences {
     freeRanksRemoved: { skillKey: string; source: FreeSkillSource }[];
+    /** Free non-career species picks in skills that become career skills. */
+    speciesPicksRemoved: string[];
     skillsRefunded: { skillKey: string; ranks: number; xp: number }[];
     specializationsRemoved: string[];
     talentsRefunded: { specializationKey: string; talentKey: string; xp: number }[];
@@ -28,7 +32,6 @@ export type CharacterChoiceResult =
 const reject = (code: Extract<CharacterChoiceResult, { ok: false }>['code'], message: string): CharacterChoiceResult =>
     ({ ok: false, code, message });
 const freeRankField = (source: FreeSkillSource) => source === 'career' ? 'careerRanks' : 'specializationRanks';
-const careerForceRating = (career: Career | undefined) => career?.attributes?.forceRating ?? career?.forceRating ?? 0;
 
 export function getFreeSkillAllowance(character: Character, source: FreeSkillSource, definitions: SkillDefinitions) {
     const sourceKey = source === 'career' ? character.career : getStartingSpecializationKey(character);
@@ -52,12 +55,13 @@ export function planCharacterChoice(character: Character, choice: CharacterChoic
         return reject('invalid-choice', 'The requested character choice is invalid.');
     }
     const consequences: ChoiceConsequences = {
-        freeRanksRemoved: [], skillsRefunded: [], specializationsRemoved: [],
+        freeRanksRemoved: [], speciesPicksRemoved: [], skillsRefunded: [], specializationsRemoved: [],
         talentsRefunded: [],
     };
     const success = (next: Character, xpChange = 0): CharacterChoiceResult => ({
         ok: true, character: next, xpChange, consequences,
         requiresConfirmation: consequences.skillsRefunded.length > 0 || consequences.talentsRefunded.length > 0
+            || consequences.speciesPicksRemoved.length > 0
             || (choice.type !== 'free-skill' && (consequences.freeRanksRemoved.length > 0 || consequences.specializationsRemoved.length > 0)),
     });
     const originalMembership = resolveCareerSkillKeys(character, definitions);
@@ -89,15 +93,10 @@ export function planCharacterChoice(character: Character, choice: CharacterChoic
         if (!career) return reject('missing-definition', 'The chosen career definition is missing.');
         if (choice.key === character.career) return success(character);
         const previous = definitions.careers.find(item => item.key === character.career);
-        const oldForce = careerForceRating(previous);
-        const newForce = careerForceRating(career);
-        const forceRating = character.forceRating - oldForce + newForce;
-        if (![character.forceRating, oldForce, newForce, forceRating].every(value => Number.isSafeInteger(value) && value >= 0)
-            || character.forceRating < oldForce) {
+        if (character.forceRating < careerForceRating(previous)) {
             return reject('invalid-character', 'The saved Force rating does not match its career contribution and needs correction.');
         }
         next.career = career.key;
-        next.forceRating = forceRating;
         // Paid specializations keep the surcharge recorded at purchase (OggDude's isCareerSpec).
         clearFreeRanks('career');
         if (oldStartingKey && !career.specializations.includes(oldStartingKey)) setStartingKey(null);
@@ -159,6 +158,12 @@ export function planCharacterChoice(character: Character, choice: CharacterChoic
             careerRanks: item.rank.careerRanks, specializationRanks: item.rank.specializationRanks } } : item);
     }
 
+    if (choice.type !== 'free-skill') {
+        const forceRating = getUpdatedForceRating(character, next, definitions);
+        if (forceRating === null) return reject('invalid-character', 'The Force rating of the character, career or specialization is invalid and needs correction.');
+        next.forceRating = forceRating;
+    }
+
     let talentRefund = 0;
     for (const key of consequences.specializationsRemoved) {
         const blocks = character.talents.filter(block => block.specializationKey === key);
@@ -178,7 +183,15 @@ export function planCharacterChoice(character: Character, choice: CharacterChoic
     const membership = resolveCareerSkillKeys(next, definitions);
     if (!membership.ok) return reject('missing-definition', membership.message);
     next.skills = next.skills.map(skill => ({ ...skill, isCareer: membership.keys.has(skill.key) }));
-    const xpChange = reset.xpChange - talentRefund;
+    let xpChange = reset.xpChange - talentRefund;
+    if (choice.type !== 'free-skill') {
+        const picks = removeCareerSkillPicks(next, membership.keys);
+        if (!picks.ok) return reject('invalid-character', picks.message);
+        next = picks.character;
+        consequences.speciesPicksRemoved.push(...picks.removed);
+        consequences.skillsRefunded.push(...picks.refunds);
+        xpChange += picks.xpChange;
+    }
     const spent = character.experience.usedExperience + xpChange;
     if (!Number.isSafeInteger(spent) || spent < 0) return reject('invalid-character', 'The change would leave an invalid spent XP balance.');
     next = { ...next, experience: { ...character.experience, usedExperience: spent } };

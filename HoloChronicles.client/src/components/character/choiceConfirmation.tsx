@@ -26,6 +26,9 @@ export function CharacterChoiceFeedback({ action }: { action: CharacterChoiceAct
                         {effects.freeRanksRemoved.map(item => <li key={item.source + item.skillKey}>
                             Remove the free {item.source === 'career' ? 'career' : 'starting-specialization'} rank in {skillName(item.skillKey)}.
                         </li>)}
+                        {effects.speciesPicksRemoved.map(key => <li key={'species' + key}>
+                            Remove the free species rank in {skillName(key)}, because it becomes a career skill. You can pick another skill on the Species page.
+                        </li>)}
                         {effects.skillsRefunded.map(item => <li key={item.skillKey}>
                             Undo {item.ranks} purchased {skillName(item.skillKey)} {item.ranks === 1 ? 'rank' : 'ranks'} and refund {item.xp} XP.
                         </li>)}

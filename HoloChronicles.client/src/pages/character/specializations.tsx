@@ -41,7 +41,9 @@ interface Definitions {
     species: Species[];
 }
 
-interface PendingSale {
+/** A purchase or sale of a paid specialization that waits for confirmation. */
+interface PendingChange {
+    type: 'purchase' | 'sell';
     spec: Specialization;
     before: Character;
     definitions: PaidSpecializationDefinitions;
@@ -56,7 +58,7 @@ export default function Specializations() {
     const changePaidSpecialization = useCharacterStore(state => state.changePaidSpecialization);
     const [selectedKey, setSelectedKey] = useState<string | null>(null);
     const [actionError, setActionError] = useState<string | null>(null);
-    const [pendingSale, setPendingSale] = useState<PendingSale | null>(null);
+    const [pending, setPending] = useState<PendingChange | null>(null);
     const [search, setSearch] = useState('');
     const filters = usePersistentFilters('specializations');
     const [filtersOpen, setFiltersOpen] = useState(false);
@@ -100,29 +102,32 @@ export default function Specializations() {
     const offered = specializationGroups(character, specs.data, careers.data, career, () => true);
     const count = (list: typeof groups) => new Set(list.flatMap(group => group.specs.map(spec => spec.key))).size;
 
-    const purchaseAdditional = (key: string) => {
-        const result = changePaidSpecialization({ type: 'purchase', key }, definitions);
+    const commitAdditional = (type: PendingChange['type'], key: string, before: Character) => {
+        const result = changePaidSpecialization({ type, key }, definitions, before);
         setActionError(result.ok ? null : result.message);
+        setPending(null);
     };
-    const sellAdditional = (key: string, before: Character) => {
-        const result = changePaidSpecialization({ type: 'sell', key }, definitions, before);
-        setActionError(result.ok ? null : result.message);
-        setPendingSale(null);
+    const requestAdditional = (type: PendingChange['type'], spec: Specialization) => {
+        const before = useCharacterStore.getState().character;
+        const plan = planPaidSpecializationChange(before, { type, key: spec.key }, definitions);
+        if (!plan.ok) setActionError(plan.message);
+        else if (plan.requiresConfirmation) setPending({ type, spec, before, definitions, plan });
+        else commitAdditional(type, spec.key, before);
     };
     const choose = (spec: Specialization) => {
         setActionError(null);
-        if (startingKey) purchaseAdditional(spec.key);
+        if (startingKey) requestAdditional('purchase', spec);
         else action.request({ type: 'starting-specialization', key: spec.key });
     };
-    const confirmSale = () => {
-        if (!pendingSale) return;
-        if (pendingSale.definitions.careers !== definitions.careers
-            || pendingSale.definitions.specializations !== definitions.specializations) {
-            setPendingSale(null);
-            setActionError('The definitions changed while this confirmation was open. Review the sale again.');
+    const confirmPending = () => {
+        if (!pending) return;
+        if (pending.definitions.careers !== definitions.careers
+            || pending.definitions.specializations !== definitions.specializations) {
+            setPending(null);
+            setActionError(`The definitions changed while this confirmation was open. Review the ${pending.type === 'sell' ? 'sale' : 'purchase'} again.`);
             return;
         }
-        sellAdditional(pendingSale.spec.key, pendingSale.before);
+        commitAdditional(pending.type, pending.spec.key, pending.before);
     };
     const remove = (spec: Specialization) => {
         setActionError(null);
@@ -130,11 +135,7 @@ export default function Specializations() {
             action.request({ type: 'starting-specialization', key: null });
             return;
         }
-        const before = useCharacterStore.getState().character;
-        const plan = planPaidSpecializationChange(before, { type: 'sell', key: spec.key }, definitions);
-        if (!plan.ok) setActionError(plan.message);
-        else if (plan.removedTalents.length > 0) setPendingSale({ spec, before, definitions, plan });
-        else sellAdditional(spec.key, before);
+        requestAdditional('sell', spec);
     };
 
     return <div className="page-split justify-center">
@@ -227,17 +228,36 @@ export default function Specializations() {
             shown={count(groups)} total={count(offered)} hasSavedDefault={filters.hasSavedDefault}
             onSaveDefault={() => filters.saveDefault(filterState)} onForgetSavedDefault={filters.forgetSavedDefault}
             onResetToDefault={filters.resetToDefault} />}
-        {pendingSale && <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Sell specialization">
-            <div className="dialog max-w-sm">
-                <h3 className="dialog-title">Sell {pendingSale.spec.name}?</h3>
-                <p>This also removes {pendingSale.plan.removedTalents.length} talent {pendingSale.plan.removedTalents.length === 1 ? 'purchase' : 'purchases'} from the tree.</p>
-                <p>Refund {Math.abs(pendingSale.plan.xpChange)} XP, including {pendingSale.plan.talentRefund} XP for talents.</p>
-                <div className="dialog-actions">
-                    <Button variant="outline" onClick={() => setPendingSale(null)}>Cancel</Button>
-                    <Button onClick={confirmSale}>Yes, sell it</Button>
-                </div>
+        {pending && <SpecializationConfirmation pending={pending} skills={definitions.skills} onConfirm={confirmPending} onCancel={() => setPending(null)} />}
+    </div>;
+}
+
+/** Lists what buying or selling a specialization also removes and refunds. */
+function SpecializationConfirmation({ pending: { type, spec, plan }, skills, onConfirm, onCancel }: {
+    pending: PendingChange; skills: readonly Skill[]; onConfirm: () => void; onCancel: () => void;
+}) {
+    const selling = type === 'sell';
+    const skillName = (key: string) => skills.find(skill => skill.key === key)?.name ?? key;
+    const skillRefund = plan.skillsRefunded.reduce((sum, item) => sum + item.xp, 0);
+    return <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={selling ? 'Sell specialization' : 'Buy specialization'}>
+        <div className="dialog max-w-sm">
+            <h3 className="dialog-title">{selling ? 'Sell' : 'Buy'} {spec.name}?</h3>
+            {plan.removedTalents.length > 0
+                && <p>This also removes {plan.removedTalents.length} talent {plan.removedTalents.length === 1 ? 'purchase' : 'purchases'} from the tree.</p>}
+            {plan.speciesPicksRemoved.map(key => <p key={key}>
+                This removes the free species rank in {skillName(key)}, because it {selling ? 'is' : 'becomes'} a career skill. You can pick another skill on the Species page.
+            </p>)}
+            {plan.skillsRefunded.map(item => <p key={item.skillKey}>
+                This undoes {item.ranks} purchased {skillName(item.skillKey)} {item.ranks === 1 ? 'rank' : 'ranks'} and refunds {item.xp} XP.
+            </p>)}
+            {selling
+                ? <p>Refund {Math.abs(plan.xpChange)} XP, including {plan.talentRefund} XP for talents.</p>
+                : <p>{spec.name} costs {plan.xpChange + skillRefund} XP.</p>}
+            <div className="dialog-actions">
+                <Button variant="outline" onClick={onCancel}>Cancel</Button>
+                <Button onClick={onConfirm}>{selling ? 'Yes, sell it' : 'Yes, buy it'}</Button>
             </div>
-        </div>}
+        </div>
     </div>;
 }
 
