@@ -590,6 +590,17 @@
            p-4 space-y-3 outline-none;
     max-height: calc(100vh - 3.5rem - 2rem);
   }
+  /* The 3D dice wait here. They are drawn on .dice-canvas, over the whole window, so the tray stays put while the panel scrolls. */
+  .dice-tray {
+    @apply sticky -top-4 z-10 h-32 rounded-md border bg-muted p-3 flex items-center justify-center text-center text-sm
+           select-none touch-none;
+    box-shadow: inset 0 2px 8px rgb(0 0 0 / 0.25);
+  }
+  @media (max-height: 800px) { .dice-tray { @apply h-24; } }
+  .dice-tray-ready { @apply cursor-grab active:cursor-grabbing; }
+  .dice-canvas { @apply fixed inset-0 z-60 pointer-events-none; }
+  /* Always in view, also when a result makes the panel taller than the window */
+  .roll-actions { @apply sticky -bottom-4 z-10 -mx-4 -mb-4 p-4 pt-2 flex gap-2 bg-popover; }
   .roll-result { @apply rounded-md bg-background/60 p-3 space-y-2; }
   .roll-outcome { @apply font-display text-3xl font-semibold uppercase tracking-wide leading-none; }
   .roll-symbol { @apply inline-flex items-center gap-1 font-medium; }
@@ -602,6 +613,7 @@
   /* The eight-sided dice are drawn as a narrow diamond */
   :is(.die-ability, .die-difficulty) .die-symbols svg { width: 44%; height: 44%; }
   :is(.die-ability, .die-difficulty) .die-symbols-two svg { width: 31%; height: 31%; }
+  .die-force .die-symbols svg { width: 36%; height: 36%; } /* one Force pip is as large as each of two */
   .die-boost { fill: #a0d9f5; }
   .die-ability { fill: #52b849; }
   .die-proficiency { fill: #fee800; }

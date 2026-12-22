@@ -3,6 +3,7 @@ import { ArrowUp, Dices, Minus, Plus, RotateCcw, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Die, SymbolIcon } from '@/components/dice/die';
 import { FACES, getRollResult, poolSize, type DieSymbol, type DieType, type RolledDie } from '@/domain/dice/dice';
+import { DiceSoundSettings, DiceTray3d, type DiceTrayHandle } from '@/components/dice/diceTray3d';
 import { CUSTOM_ROLL, useDiceStore } from '@/stores/diceStore';
 
 const DIE_NAMES: Record<DieType, string> = {
@@ -35,7 +36,8 @@ export function DiceTray() {
 
 /** Stays in its corner and leaves the page usable, so another skill can be picked while it is open. */
 function RollPanel({ label }: { label: string }) {
-    const { pool, dice, rollCount, request, close, change, upgrade, setDifficulty, reset, roll } = useDiceStore();
+    const { pool, dice, rolling, rollCount, request, use3d, close, change, upgrade, setDifficulty, reset, roll, setUse3d } = useDiceStore();
+    const trayRef = useRef<DiceTrayHandle>(null);
     const panelRef = useRef<HTMLElement>(null);
     // Also when another skill is picked while the panel is open: the keyboard is then ready to set up that roll.
     useEffect(() => panelRef.current?.focus(), [request]);
@@ -43,11 +45,17 @@ function RollPanel({ label }: { label: string }) {
     return <section ref={panelRef} tabIndex={-1} role="dialog" aria-label={`Roll: ${label}`} className="roll-panel"
         onKeyDown={event => { if (event.key === 'Escape') close(); }}>
         <div className="flex items-center justify-between gap-2">
-            <h2 className="card-title">{label}</h2>
+            <h2 className="card-title flex-1">{label}</h2>
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <input type="checkbox" className="w-4 h-4 accent-primary" checked={use3d} onChange={event => setUse3d(event.target.checked)} />
+                3D dice
+            </label>
             <Button variant="ghost" size="icon" aria-label="Close" onClick={close}><X /></Button>
         </div>
+        {use3d && <DiceTray3d ref={trayRef} />}
+        {use3d && <DiceSoundSettings />}
         {/* The panel hangs from the bottom of the window, so a result grows upwards and the buttons stay under the pointer. */}
-        <div aria-live="polite">{dice && <Result key={rollCount} dice={dice} />}</div>
+        <div aria-live="polite">{dice && !rolling && <Result key={rollCount} dice={dice} />}</div>
         <label className="flex items-center justify-between gap-2 text-sm">
             Difficulty
             <select className="input py-1.5" value={pool.challenge === 0 && pool.difficulty < DIFFICULTIES.length ? pool.difficulty : 'other'}
@@ -73,8 +81,10 @@ function RollPanel({ label }: { label: string }) {
             <Button variant="outline" size="sm" title="Turns a Difficulty die into a Challenge die, or adds a Difficulty die if there is none"
                 onClick={() => upgrade('difficulty')}><ArrowUp /> Upgrade difficulty</Button>
         </div>
-        <div className="flex gap-2">
-            <Button className="flex-1" disabled={poolSize(pool) === 0} onClick={roll}><Dices /> {dice ? 'Roll again' : 'Roll'}</Button>
+        <div className="roll-actions">
+            <Button className="flex-1" disabled={poolSize(pool) === 0 || rolling} onClick={() => { if (!trayRef.current?.roll()) roll(); }}>
+                <Dices /> {rolling ? 'Rolling…' : dice ? 'Roll again' : 'Roll'}
+            </Button>
             <Button variant="outline" onClick={reset}><RotateCcw /> Reset</Button>
         </div>
     </section>;

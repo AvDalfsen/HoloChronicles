@@ -3,12 +3,12 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 
-// Mock global `URL` object with `createObjectURL` and `revokeObjectURL`
+// Stub the two object URL functions, which jsdom lacks. The rest of `URL` stays real: jsdom itself uses it.
 // Pure domain tests also run in Node, where there is no browser to stub.
 if (typeof window !== 'undefined') {
-    vi.stubGlobal('URL', {
+    Object.assign(URL, {
         createObjectURL: vi.fn().mockReturnValue('blob:url'),
-        revokeObjectURL: vi.fn().mockImplementation(() => { }),
+        revokeObjectURL: vi.fn(),
     });
 
     // jsdom has no layout, so nothing ever changes size.

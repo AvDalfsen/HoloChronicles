@@ -60,10 +60,14 @@ export function upgradePool(pool: DicePool, type: keyof typeof UPGRADES): DicePo
     return pool[type] > 0 ? changeDice(changeDice(pool, type, -1), UPGRADES[type], 1) : changeDice(pool, type, 1);
 }
 
+/** The dice of a pool one by one, in the order that `rollPool` rolls them. */
+export function listDice(pool: DicePool): DieType[] {
+    return DIE_TYPES.flatMap(type => Array.from({ length: pool[type] }, () => type));
+}
+
 /** `random` returns a number from 0 up to 1, like Math.random; tests pass their own. */
 export function rollPool(pool: DicePool, random: () => number = Math.random): RolledDie[] {
-    return DIE_TYPES.flatMap(type => Array.from({ length: pool[type] },
-        () => ({ type, face: Math.floor(random() * FACES[type].length) })));
+    return listDice(pool).map(type => ({ type, face: Math.floor(random() * FACES[type].length) }));
 }
 
 /** Cancels opposite symbols. A Triumph also counts as a success and a Despair as a failure; neither cancels the other. */
