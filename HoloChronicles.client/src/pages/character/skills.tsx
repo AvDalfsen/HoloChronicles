@@ -71,7 +71,7 @@ export default function Skills() {
         .sort((a, b) => a.name.localeCompare(b.name));
 
     return (
-        <div className="page">
+        <div className="page skills-page">
             {(careers.error || specializations.error) && (
                 <p role="alert" className="error-text">{careers.error || specializations.error}</p>
             )}
@@ -84,8 +84,7 @@ export default function Skills() {
                 definitions={Array.isArray(characteristics.data) ? characteristics.data : []} />
             {/* Both columns hold the same number of skills, but the right one has two more headings. The notes above
                 General take up that space, so the columns end on the same line with every row the same height.
-                The grid is as wide as its content, and its two equal 1fr columns both take the width of the widest table,
-                so the longest skill name in any language sets the width of both. */}
+                Side by side, the two equal columns share the page width; on a narrow window there is one, as wide as its content. */}
             <div className="skill-columns">
                 {COLUMNS.map((column, index) => <div key={column.join()} className="flex flex-col gap-4">
                     {index === 0 && <SkillNotes careerOnly={careerOnly} onCareerOnly={setCareerOnly} />}
@@ -102,7 +101,7 @@ export default function Skills() {
  * column spends on headings.
  */
 function SkillNotes({ careerOnly, onCareerOnly }: { careerOnly: boolean; onCareerOnly: (value: boolean) => void }) {
-    return <section aria-label="Notes" className="panel skill-notes p-3 flex flex-col justify-center gap-2 text-xs">
+    return <section aria-label="Notes" className="panel skill-notes px-4 py-2 flex flex-col justify-center gap-2 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
             {/* The sidebar already names the page, so the heading is there for screen readers only. */}
             <h1 className="sr-only">Skills and characteristics</h1>
@@ -118,6 +117,8 @@ function SkillNotes({ careerOnly, onCareerOnly }: { careerOnly: boolean; onCaree
                     <span className="font-semibold">Skills</span>
                     <span>Each rank costs 5 XP times the new rank: rank 1 costs 5 XP, rank 2 costs 10 XP, and so on. Skills that
                         aren't career skills cost 5 XP more per rank.</span>
+                    <span>Some species can train a skill further during character creation: Corellian Humans can take Piloting to
+                        rank 3, for instance.</span>
                     <span>The dice show the pool for a check: the higher of skill rank and characteristic sets the number of dice,
                         and the lower one sets how many of them are upgraded to proficiency dice.</span>
                     <span>On both, the minus button undoes the highest bought rank and refunds what it cost, and the ⓘ next to a
@@ -134,9 +135,8 @@ function SkillNotes({ careerOnly, onCareerOnly }: { careerOnly: boolean; onCaree
             <span className="flex items-center gap-1"><span className="rank-pip rank-pip-bought" /> bought rank</span>
             <span className="flex items-center gap-1"><span className="rank-pip rank-pip-cyber" /> raised by cybernetics</span>
         </p>
-        <p className="hint">During character creation no skill can be trained above rank 2, unless a species ability allows more (Corellian
-            Humans can train Piloting to rank 3, for instance). After creation, the limit is rank 5, or 6 when a cybernetic
-            implant adds the last rank.</p>
+        <p className="hint">During character creation no skill can be trained above rank 2, unless a species ability allows more.
+            Afterwards the limit is rank 5, or 6 with a cybernetic implant.</p>
     </section>;
 }
 
@@ -151,10 +151,10 @@ function SkillTable({ group, skills, character, definitions, careerKeys, onChang
         <table className="data-table" aria-label={`${group} skills`}>
             <thead className="table-header"><tr>
                 <th className="table-cell-small text-left">{group}</th>
-                <th className="table-cell-small w-14 text-center" title="Career skills cost 5 XP less per rank">Career</th>
-                <th className="table-cell-small w-44 text-center">Rank</th>
-                <th className="table-cell-small w-28 text-center whitespace-nowrap">Next rank</th>
-                <th className="table-cell-small w-40 text-left">Dice pool</th>
+                <th className="table-cell-small w-14 text-center px-1" title="Career skills cost 5 XP less per rank">Career</th>
+                <th className="table-cell-small w-35 text-center">Rank</th>
+                <th className="table-cell-small w-24 text-center px-1 whitespace-nowrap">Next rank</th>
+                <th className="table-cell-small w-36 text-left">Dice pool</th>
             </tr></thead>
             <tbody>{skills.map(skill => <SkillRow key={skill.key} skill={skill} character={character} definitions={definitions}
                 isCareer={careerKeys.has(skill.key)} onChange={onChange} highlight={highlight} />)}</tbody>
@@ -195,7 +195,7 @@ function SkillRow({ skill, character, definitions, isCareer, onChange, highlight
                     disabled={!increase.ok} onClick={() => onChange(skill.key, 1)}><Plus className="w-3.5 h-3.5" /></Button>
             </div>
         </td>
-        <td className="table-cell-small text-xs text-center">
+        <td className="table-cell-small text-xs text-center px-1 whitespace-nowrap">
             {increase.ok
                 ? <span>{increase.xpChange} XP</span>
                 : increase.code === 'insufficient-xp'
@@ -204,7 +204,7 @@ function SkillRow({ skill, character, definitions, isCareer, onChange, highlight
         </td>
         <td className="table-cell-small text-left">
             {pool.ok ? (
-                <span className="inline-flex" role="img" aria-label={`${skill.name} dice pool: ${pool.proficiency} proficiency, ${pool.ability} ability`}>
+                <span className="flex items-center dice-pool" role="img" aria-label={`${skill.name} dice pool: ${pool.proficiency} proficiency, ${pool.ability} ability`}>
                     {Array.from({ length: pool.proficiency }, (_, index) => <diceIcons.proficiencyIcon key={'p' + index} />)}
                     {Array.from({ length: pool.ability }, (_, index) => <diceIcons.abilityIcon key={'a' + index} />)}
                 </span>

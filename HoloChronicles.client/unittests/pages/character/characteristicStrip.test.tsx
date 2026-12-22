@@ -44,12 +44,12 @@ describe('characteristics strip and sidebar', () => {
         expect(within(strip()).getAllByText('Next: 30 XP')).toHaveLength(6);
         fireEvent.click(screen.getByRole('button', { name: 'Increase Brawn' }));
         expect(screen.getByLabelText('Brawn total')).toHaveTextContent('3');
-        expect(screen.getByRole('complementary')).toHaveTextContent(/spent\s*30; rem\s*80/);
+        expect(screen.getByRole('complementary')).toHaveTextContent(/80\s*of 110 XP left/);
         expect(screen.getByRole('button', { name: 'Undo Brawn purchase' })).toHaveAttribute('title', 'Refund 30 XP');
 
         fireEvent.click(screen.getByRole('button', { name: 'Undo Brawn purchase' }));
         expect(screen.getByLabelText('Brawn total')).toHaveTextContent('2');
-        expect(screen.getByRole('complementary')).toHaveTextContent(/spent\s*0; rem\s*110/);
+        expect(screen.getByRole('complementary')).toHaveTextContent(/110\s*of 110 XP left/);
     });
 
     it('explains an unaffordable increase and leaves it disabled', () => {
@@ -63,7 +63,7 @@ describe('characteristics strip and sidebar', () => {
         expect(screen.getByRole('button', { name: 'Increase Brawn' })).toBeDisabled();
         const brawn = within(strip()).getByRole('group', { name: 'Brawn' });
         expect(within(brawn).getByText('Not enough XP')).toHaveAttribute('title', 'This increase costs 30 XP; 20 XP is available.');
-        expect(screen.getByRole('complementary')).toHaveTextContent(/spent\s*90; rem\s*20/);
+        expect(screen.getByRole('complementary')).toHaveTextContent(/20\s*of 110 XP left/);
     });
 
     it('uses a definition key even when the display name changes', () => {

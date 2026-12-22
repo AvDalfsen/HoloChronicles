@@ -1,13 +1,11 @@
-import { useTheme } from '@/components/ui/theme-context';
-import { Sun, Moon, X } from 'lucide-react';
+import { ThemeMenu } from '@/components/ui/themeMenu';
+import { X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { login, signup } from '@/api/authentication';
 import { Button } from '@/components/ui/button';
 
 const TopBar = () => {
-    const { theme, toggleTheme } = useTheme();
-
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [email, setEmail] = useState('');
@@ -77,13 +75,11 @@ const TopBar = () => {
                             </Button>
                         </div>
                     ) : (
-                        <Button variant="secondary" size="sm" onClick={() => { setModalOpen(true); setIsSignup(false); }}>
+                        <Button variant="onPrimary" size="sm" className="btn-bar" onClick={() => { setModalOpen(true); setIsSignup(false); }}>
                             Login
                         </Button>
                     )}
-                    <Button variant="onPrimary" size="icon" onClick={toggleTheme} aria-label="Toggle dark mode">
-                        {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-                    </Button>
+                    <ThemeMenu />
                 </div>
             </header>
 

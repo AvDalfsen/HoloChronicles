@@ -98,13 +98,20 @@ export interface StatTile {
     note?: string;
 }
 
+/** How many free ranks are still to pick, or that all of them are. */
+export function FreeRanksLeft({ remaining, total }: { remaining: number; total: number }) {
+    return remaining > 0
+        ? <p className="todo">{remaining} of {total} free {total === 1 ? 'rank' : 'ranks'} left to pick</p>
+        : <p className="text-sm hint">All {total} free ranks picked</p>;
+}
+
 /** The key numbers of a choice, side by side across the top of its detail card. */
 export function StatStrip({ label, tiles, columns }: { label: string; tiles: StatTile[]; columns: number }) {
-    return <dl className="grid gap-1.5 text-center items-start" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }} aria-label={label}>
+    return <dl className="grid gap-1.5 text-center" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }} aria-label={label}>
         {tiles.map(tile => <div key={tile.label} className="stat-tile" title={tile.note}>
             <dt className="stat-label">{tile.label}</dt>
             <dd className="text-lg font-semibold leading-tight">{tile.value}</dd>
-            {tile.note && <dd className="text-[10px] hint">{tile.note}</dd>}
+            {tile.note && <dd className="text-xs hint">{tile.note}</dd>}
         </div>)}
     </dl>;
 }

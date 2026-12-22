@@ -1,11 +1,17 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* Fonts ship with the app (Open Font License, see assets/fonts), so nothing is fetched from another site. */
+@font-face { font-family: "Inter Variable"; font-weight: 100 900; font-display: swap; src: url("./assets/fonts/inter-latin-ext-wght-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 500; font-display: swap; src: url("./assets/fonts/barlow-condensed-latin-ext-500-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url("./assets/fonts/barlow-condensed-latin-ext-600-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Inter Variable"; font-weight: 100 900; font-display: swap; src: url("./assets/fonts/inter-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 500; font-display: swap; src: url("./assets/fonts/barlow-condensed-latin-500-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url("./assets/fonts/barlow-condensed-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  /* Wide enough for the two skill columns beside the sidebar */
-  --breakpoint-3xl: 110rem;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -50,137 +56,247 @@
   --color-force: var(--force);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
+  --color-bar: var(--bar);
+  --color-bar-foreground: var(--bar-foreground);
+  --color-bar-muted: var(--bar-muted);
+  --color-bar-brand: var(--bar-brand);
+  --color-todo: var(--todo);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Inter Variable", sans-serif;
   --color-overlay: var(--overlay);
   --color-destructive-text: var(--destructive-text);
 }
 
-:root {
+/*
+ * Themes. The values below are the light base (Hoth Ice) and the dark base (Holo Blue); each other theme changes only
+ * what differs. The theme list and its names are in components/ui/themes.ts. The selectors work on any element, not
+ * only <html>: the theme menu shows each entry in its own theme's colours that way.
+ */
+:root, [data-theme] {
+  color-scheme: light;
   --radius: 0.4rem;
-  --background: hsl(210 30% 95%);
-  --foreground: hsl(210 30% 10%);
-  --card: hsl(210 30% 100%);
+  --background: hsl(205 32% 93.5%);
+  --foreground: hsl(214 32% 12%);
+  --card: hsl(0 0% 100%);
   --card-foreground: hsl(210 30% 10%);
-  --popover: hsl(210 30% 97%);
+  --popover: hsl(0 0% 100%);
   --popover-foreground: hsl(210 30% 10%);
-  --primary: hsl(204 100% 42%);
+  --primary: hsl(201 96% 27%);
   --primary-foreground: hsl(0 0% 100%);
   --secondary: hsl(30 100% 50%);
   --secondary-foreground: hsl(0 0% 100%);
-  --muted: hsl(210 30% 90%);
-  --muted-foreground: hsl(210 15% 40%);
+  --muted: hsl(204 32% 91%);
+  --muted-foreground: hsl(208 20% 34%);
   --accent: hsl(320 100% 50%);
   --accent-foreground: hsl(0 0% 100%);
-  --destructive: hsl(360 100% 50%);
-  --border: hsl(210 30% 80%);
-  --input: hsl(210 30% 100%);
-  --ring: hsl(204 100% 50%);
+  --destructive: hsl(0 80% 43%);
+  --border: hsl(205 22% 78%);
+  --input: hsl(207 14% 46%);
+  --ring: hsl(201 92% 34%);
   --chart-1: hsl(204 100% 42%);
   --chart-2: hsl(30 100% 50%);
   --chart-3: hsl(320 100% 50%);
   --chart-4: hsl(60 100% 50%);
   --chart-5: hsl(0 100% 50%);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
   --sidebar-primary: oklch(0.205 0 0);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-accent: var(--muted);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
   --sidebar-ring: oklch(0.708 0 0);
   --destructive-foreground: hsl(0 0% 100%);
   /* Gains, such as what a species adds compared with the character's current species. */
-  --success: hsl(142 70% 30%);
+  --success: hsl(142 72% 24%);
   --success-foreground: hsl(0 0% 100%);
-  --cyber: hsl(28 95% 52%);
+  --cyber: hsl(328 65% 42%);
   --talent-active: hsl(4 58% 42%);
   --talent-passive: hsl(220 16% 34%);
   --force: hsl(265 60% 52%);
   /* Second-rank highlights, such as filter chips that aren't books. */
-  --info: hsl(199 89% 45%);
+  --info: hsl(212 16% 42%);
   --info-foreground: hsl(0 0% 100%);
   /* Dims the page behind dialogs and hover overlays. */
   --overlay: hsl(210 30% 5% / 0.55);
   /* Error and loss text, readable on the page background. */
   --destructive-text: hsl(0 75% 42%);
+  --todo: hsl(27 96% 31%);
+  --bar: hsl(205 62% 15%);
+  --bar-foreground: hsl(204 40% 96%);
+  --bar-muted: hsl(204 28% 78%);
+  --bar-brand: hsl(197 85% 72%);
 }
 
 .dark {
-  --background: hsl(210 30% 10%);
-  --foreground: hsl(210 30% 95%);
-  --card: hsl(210 30% 15%);
-  --card-foreground: hsl(210 30% 95%);
-  --popover: hsl(210 30% 12%);
+  color-scheme: dark;
+  --background: hsl(216 30% 7.5%);
+  --foreground: hsl(206 26% 92%);
+  --card: hsl(214 25% 12%);
+  --card-foreground: hsl(206 26% 92%);
+  --popover: hsl(213 22% 17%);
   --popover-foreground: hsl(210 30% 95%);
-  --primary: hsl(204 100% 50%);
-  --primary-foreground: hsl(0 0% 100%);
+  --primary: hsl(197 82% 63%);
+  --primary-foreground: hsl(214 45% 9%);
   --secondary: hsl(30 100% 60%);
   --secondary-foreground: hsl(0 0% 10%);
-  --muted: hsl(210 30% 20%);
-  --muted-foreground: hsl(210 20% 70%);
+  --muted: hsl(213 21% 17.5%);
+  --muted-foreground: hsl(210 15% 69%);
   --accent: hsl(320 100% 60%);
   --accent-foreground: hsl(0 0% 100%);
   --destructive: hsl(360 100% 40%);
-  --border: hsl(210 30% 30%);
-  --input: hsl(210 30% 15%);
-  --ring: hsl(204 100% 50%);
+  --border: hsl(212 18% 26%);
+  --input: hsl(212 14% 45%);
+  --ring: hsl(197 82% 63%);
   --chart-1: hsl(204 100% 70%);
   --chart-2: hsl(30 100% 70%);
   --chart-3: hsl(320 100% 70%);
   --chart-4: hsl(60 100% 70%);
   --chart-5: hsl(0 100% 70%);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
   --sidebar-primary: oklch(0.488 0.243 264.376);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-accent: var(--muted);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
   --sidebar-ring: oklch(0.556 0 0);
   --destructive-foreground: hsl(0 0% 100%);
-  --success: hsl(142 60% 55%);
+  --success: hsl(150 48% 60%);
   --success-foreground: hsl(210 30% 10%);
-  --cyber: hsl(28 95% 58%);
+  --cyber: hsl(328 78% 72%);
   --talent-active: hsl(4 55% 45%);
   --talent-passive: hsl(220 14% 40%);
   --force: hsl(265 70% 66%);
-  --info: hsl(199 89% 55%);
+  --info: hsl(210 15% 69%);
   --info-foreground: hsl(210 30% 10%);
   --overlay: hsl(210 30% 2% / 0.7);
   --destructive-text: hsl(0 90% 72%);
+  --todo: hsl(40 90% 64%);
+  --bar: var(--card);
+  --bar-foreground: var(--foreground);
+  --bar-muted: var(--muted-foreground);
+  --bar-brand: var(--primary);
+}
+
+[data-theme="datapad"] {
+  --background: hsl(30 12% 7%); --card: hsl(32 11% 11.5%); --popover: hsl(32 11% 16%); --muted: hsl(33 10% 17%);
+  --border: hsl(34 10% 26%); --input: hsl(34 10% 45%);
+  --foreground: hsl(38 28% 91%); --card-foreground: hsl(38 28% 91%); --popover-foreground: hsl(38 28% 94%);
+  --muted-foreground: hsl(36 12% 68%);
+  --primary: hsl(38 88% 60%); --primary-foreground: hsl(30 40% 9%); --ring: hsl(38 88% 60%);
+  --todo: hsl(195 70% 66%); /* amber is taken by the theme colour */
+}
+
+[data-theme="endor"] {
+  --background: hsl(140 14% 6.5%); --card: hsl(138 12% 11%); --popover: hsl(138 12% 15.5%); --muted: hsl(136 11% 16.5%);
+  --border: hsl(134 10% 26%); --input: hsl(134 9% 45%);
+  --foreground: hsl(100 16% 91%); --card-foreground: hsl(100 16% 91%); --popover-foreground: hsl(100 16% 94%);
+  --muted-foreground: hsl(110 9% 68%);
+  --primary: hsl(94 54% 60%); --primary-foreground: hsl(130 40% 8%); --ring: hsl(94 54% 60%);
+  --success: hsl(168 52% 58%); /* gains lean to teal, apart from the theme colour */
+}
+
+[data-theme="sith"] {
+  --background: hsl(350 14% 6.5%); --card: hsl(350 11% 11%); --popover: hsl(350 11% 15.5%); --muted: hsl(350 10% 16.5%);
+  --border: hsl(350 9% 27%); --input: hsl(350 8% 46%);
+  --foreground: hsl(10 18% 92%); --card-foreground: hsl(10 18% 92%); --popover-foreground: hsl(10 18% 95%);
+  --muted-foreground: hsl(0 9% 69%);
+  --primary: hsl(354 88% 70%); --primary-foreground: hsl(350 50% 8%); --ring: hsl(354 88% 70%);
+  --destructive: hsl(20 95% 34%); --destructive-text: hsl(24 95% 66%); /* losses and errors turn orange, apart from the theme colour */
+}
+
+[data-theme="tatooine"] {
+  --background: hsl(38 30% 92%); --card: hsl(40 50% 99%); --popover: hsl(40 50% 99%); --muted: hsl(38 26% 88%);
+  --border: hsl(36 18% 75%); --input: hsl(34 14% 44%);
+  --foreground: hsl(28 25% 13%); --card-foreground: hsl(28 25% 13%); --popover-foreground: hsl(28 25% 13%);
+  --muted-foreground: hsl(30 14% 33%);
+  --primary: hsl(27 90% 30%); --ring: hsl(28 88% 36%);
+  --todo: hsl(200 88% 27%); /* amber is taken by the theme colour */
+  --bar: hsl(28 22% 14%); --bar-foreground: hsl(38 30% 94%); --bar-muted: hsl(36 16% 76%); --bar-brand: hsl(38 90% 64%);
+}
+
+[data-theme="naboo"] {
+  --background: hsl(100 20% 92%); --card: hsl(90 40% 99%); --popover: hsl(90 40% 99%); --muted: hsl(100 18% 88.5%);
+  --border: hsl(105 13% 75%); --input: hsl(110 9% 43%);
+  --foreground: hsl(130 24% 11%); --card-foreground: hsl(130 24% 11%); --popover-foreground: hsl(130 24% 11%);
+  --muted-foreground: hsl(125 11% 32%);
+  --primary: hsl(98 66% 20%); --ring: hsl(98 60% 28%);
+  --success: hsl(172 80% 24%); /* gains lean to teal, apart from the theme colour */
+  --bar: hsl(130 34% 12%); --bar-foreground: hsl(95 24% 94%); --bar-muted: hsl(100 14% 76%); --bar-brand: hsl(92 56% 70%);
 }
 
 /*
  * Named building blocks. Pages use these class names instead of repeating utility lists, so the look of each piece
- * can be changed here in one place. Colours come from the theme variables above, so dark mode follows automatically.
+ * can be changed here in one place. Colours come from the theme variables above, so every theme follows automatically.
  * Layout that belongs to one spot only (a width, a gap) stays as Tailwind utilities in the markup. See STYLING.md.
  */
 @layer components {
   /* App shell: top bar, side menu and the main area */
   .app-shell { @apply flex flex-col min-h-screen bg-background text-foreground; }
   .app-body { @apply flex flex-1 mt-14; } /* mt-14 = top bar height */
-  .main-content { @apply flex-1 p-4 overflow-y-auto; }
-  .topbar { @apply fixed top-0 left-0 w-full h-14 bg-primary text-primary-foreground flex items-center justify-between px-4 z-50 shadow; }
-  .topbar-brand { @apply text-lg font-semibold tracking-wide hover:underline; }
-  .topbar-nav { @apply flex gap-4 text-sm; }
-  .nav-link { @apply hover:underline; }
-  .sidebar { @apply w-52 bg-sidebar text-sidebar-foreground p-4 shadow-md h-full flex flex-col justify-between; }
-  .sidebar-link { @apply block hover:underline hover:text-sidebar-accent-foreground transition; }
-  .sidebar-link-disabled { @apply block opacity-40 cursor-not-allowed; }
-  .sidebar-summary { @apply mt-8 rounded border border-sidebar-accent/30 bg-sidebar/40 p-3 text-xs leading-relaxed space-y-1; }
+  .main-content { @apply flex-1 min-w-0 p-4 min-[1700px]:p-6; container: main / inline-size; }
+  .topbar { @apply fixed top-0 left-0 w-full h-14 bg-bar text-bar-foreground border-b flex items-center justify-between px-4 z-50; }
+  .topbar-brand { @apply font-display text-2xl font-semibold tracking-wide text-bar-brand; }
+  .topbar-nav { @apply flex gap-5 text-sm text-bar-muted; }
+  .btn-bar { @apply border border-bar-muted/50; } /* an outlined button on the top bar, such as Login */
+  .nav-link { @apply hover:text-bar-foreground; }
+  .sidebar { @apply w-44 min-[1200px]:w-52 min-[1700px]:w-56 shrink-0 bg-sidebar text-sidebar-foreground border-r p-3 sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto flex flex-col gap-4; }
+  .sidebar-link { @apply flex items-center gap-2 rounded-md px-3 py-2 text-sm border-l-2 border-transparent hover:bg-muted transition; }
+  .sidebar-link-current { @apply bg-primary/12 border-primary font-medium; }
+  .sidebar-link-disabled { @apply flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground/60 border-l-2 border-transparent cursor-not-allowed; }
+  .sidebar-summary { @apply rounded-md bg-muted/60 p-3 text-sm; }
 
   /* Pages */
-  .page { @apply p-6 space-y-4; }
+  .page { @apply space-y-4; }
   .landing { @apply flex flex-col items-center justify-center min-h-screen gap-4 p-8; } /* centred start pages */
-  .page-split { @apply z-20 p-5 w-full flex items-start space-x-6; } /* a list on the left, details on the right */
-  .page-title { @apply text-3xl font-bold; }
+  .page-split { @apply w-full flex items-start justify-center gap-4 min-[1700px]:gap-6; } /* a list on the left, details on the right */
+  .page-title { @apply font-display text-3xl font-semibold tracking-wide; }
   .subheading { @apply text-xl font-semibold; }
-  .card-title { @apply text-lg font-semibold; }
-  .section-title { @apply text-sm font-semibold uppercase tracking-wide text-muted-foreground border-b pb-1; }
+  .card-title { @apply font-display text-3xl font-semibold tracking-wide leading-none; }
+  .section-title { @apply font-display text-base font-semibold uppercase tracking-wider text-foreground border-b pb-1; }
+
+  /* List and details share the room; neither can push the other off the screen */
+  .split-list { @apply min-w-0 flex flex-col; flex: 5 1 0; max-width: 46rem; height: calc(100vh - 3.5rem - 2rem); container: list / inline-size; }
+  .split-detail { @apply min-w-0 overflow-auto space-y-4; flex: 6 1 0; max-width: 62rem; height: calc(100vh - 3.5rem - 2rem); container: detail / inline-size; }
+  @media (min-width: 1700px) { .split-list, .split-detail { height: calc(100vh - 3.5rem - 3rem); } }
+  .split-detail p { max-width: 80ch; }
+  @container list (max-width: 33rem) { .col-source { display: none; } .long-label { display: none; } .short-label { display: inline; } .data-table .table-cell, .data-table .table-cell-small { @apply px-2; } }
+  @container list (min-width: 33.01rem) { .short-label { display: none; } }
+  /* Species header: picture and name on top, characteristics always six across */
+  .species-head { @apply grid gap-x-4 gap-y-3 items-start; grid-template-columns: auto minmax(0, 1fr); }
+  .species-chars { @apply grid grid-cols-6 gap-1.5; grid-column: 1 / -1; }
+  @container detail (min-width: 44rem) { .species-pic { grid-row: 1 / span 3; } .species-chars, .species-extra { grid-column: 2; } }
+  .species-chars .char-tile-sm { width: auto; }
+  @container detail (max-width: 28rem) { .species-chars { gap: 3px; } .species-chars .char-banner { letter-spacing: 0; } .talent-preview .hint { display: none; } }
+  .talent-preview { overflow-wrap: anywhere; }
+  .dice-pool svg { width: calc(var(--spacing) * 5) !important; height: calc(var(--spacing) * 5) !important; margin: 0 1px !important; }
+  /* Talents: the list steps aside when the tree needs the room */
+  .tree-list { @apply w-60 shrink-0 flex flex-col sticky top-18; height: calc(100vh - 3.5rem - 2rem); }
+  .btn.tree-switch { display: none; }
+  .tree-area { @apply flex-1 min-w-0 space-y-4; max-width: 100rem; }
+  @container main (max-width: 72rem) {
+    .tree-page { flex-direction: column; gap: 0.75rem; }
+    .btn.tree-switch { display: inline-flex; }
+    .tree-list { display: none; }
+    .tree-list-open { display: flex; position: static; width: 100%; height: 20rem; }
+    .tree-area { width: 100%; }
+  }
+
+  /* Theme menu in the top bar: each entry is painted in its own theme's colours */
+  .theme-menu { @apply absolute right-0 top-full mt-2 w-52 p-1.5 rounded-lg border bg-popover text-popover-foreground shadow-xl space-y-1; }
+  .theme-menu-heading { @apply px-1 pt-1 text-xs text-muted-foreground; }
+  .theme-option {
+    @apply w-full flex items-center gap-2.5 rounded-md border bg-card text-primary px-2.5 py-1.5 text-sm font-medium text-left
+           outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring;
+  }
+  .theme-option[aria-checked="true"] { @apply border-primary; }
+  .theme-swatch { @apply w-4 h-4 shrink-0 rounded-full bg-primary; }
 
   /* Containers */
-  .card { @apply bg-card text-card-foreground border rounded-lg shadow-md p-6; }
-  .panel { @apply bg-card text-card-foreground border rounded-lg shadow-md; }
-  .panel-bar { @apply flex items-center gap-2 p-2 border-b; }
+  .card { @apply bg-card text-card-foreground border rounded-lg shadow-sm p-4 min-[1500px]:p-6; }
+  .panel { @apply bg-card text-card-foreground border rounded-lg shadow-sm; }
+  .panel-bar { @apply flex flex-wrap items-center gap-2 p-2 border-b [&_label]:min-w-28; }
   .callout { @apply border rounded p-2 bg-muted/50; }
   .code-block { @apply bg-muted p-4 rounded overflow-x-auto text-sm; }
 
@@ -193,7 +309,8 @@
 
   /* Tables and lists */
   .data-table { @apply w-full table-fixed text-sm text-left border-collapse; }
-  .table-header { @apply sticky top-0 z-10 bg-muted border-b text-xs uppercase tracking-wide; }
+  .table-header { @apply sticky top-0 z-10 bg-muted border-b text-xs text-muted-foreground; }
+  .table-header th { @apply text-xs; }
   .table-group-row { @apply bg-muted; }
   /* Separates what the character has from what can only be browsed */
   .table-spacer > td { @apply h-4 p-0 border-t-2 border-b bg-background; }
@@ -228,11 +345,11 @@
   }
   .btn-primary { @apply bg-primary text-primary-foreground shadow-xs hover:bg-primary/90; }
   .btn-destructive { @apply bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90; }
-  .btn-outline { @apply border bg-background shadow-xs hover:bg-muted; }
+  .btn-outline { @apply border text-foreground bg-background shadow-xs hover:bg-muted; }
   .btn-secondary { @apply bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80; }
   .btn-ghost { @apply hover:bg-muted; }
   .btn-link { @apply underline text-muted-foreground hover:text-foreground font-normal; }
-  .btn-on-primary { @apply hover:bg-primary-foreground/15; } /* buttons on the top bar */
+  .btn-on-primary { @apply text-bar-foreground hover:bg-white/10; } /* buttons on the top bar */
   /* The round −/+ that buy and refund ranks: the controls used most, so they stand out from the text around them */
   .btn-step {
     @apply rounded-full border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground [&_svg]:stroke-[3];
@@ -250,20 +367,21 @@
   /* A marked chip, such as a Force talent: the same star as on the talent tree */
   .chip-tag { @apply ml-1 text-force; }
   .chip-off { @apply border-border bg-card text-card-foreground hover:bg-muted; }
-  .chip-include { @apply border-primary bg-primary text-primary-foreground; }
+  .chip-include { @apply border-primary/50 bg-primary/15 text-foreground; }
   .chip-include-secondary { @apply border-info bg-info text-info-foreground; }
   .chip-exclude { @apply border-destructive bg-destructive text-destructive-foreground line-through; }
   .chip-remove-overlay { @apply absolute inset-0 flex items-center justify-center rounded bg-overlay text-white; }
 
   /* Species card */
-  .stat-tile { @apply border rounded py-1 px-1; }
+  .stat-tile { @apply rounded bg-muted/60 py-1.5 px-1; }
+  /* What is still to pick or spend: always the todo colour, with a dot */
+  .todo { @apply inline-flex items-center gap-1.5 text-sm font-medium text-todo; }
+  .todo::before { content: ""; @apply w-2 h-2 rounded-full bg-todo; }
   .stat-label { @apply text-xs text-muted-foreground; }
   .choice-card { @apply flex gap-3 border rounded p-3 cursor-pointer; }
   .choice-card-selected { @apply border-primary bg-primary/10; }
   .change-gain { @apply rounded px-2 py-0.5 border bg-success/10 border-success/40 text-success; }
   .change-loss { @apply rounded px-2 py-0.5 border bg-destructive/10 border-destructive/40 text-destructive-text; }
-
-  /* Characteristics */
 
   /* Talent tree (pages/utils/talentSheet.tsx) */
   .talent-sheet {
@@ -272,6 +390,7 @@
 
   .talent-grid {
       display: grid;
+      gap: 1rem clamp(0.5rem, 1.2vw, 1.25rem);
       position: relative;
       z-index: 1;
   }
@@ -312,8 +431,8 @@
   .talent-check { @apply w-4 h-4 shrink-0 rounded-sm border-2 border-white/80 flex items-center justify-center; }
   .talent-box.purchased .talent-check { @apply bg-white text-talent-active; }
   .talent-box.purchased:not(.active) .talent-check { @apply text-talent-passive; }
-  .talent-activation { @apply px-3 pt-1 text-[11px] font-semibold uppercase tracking-wide text-talent-passive; }
-  .talent-box.active .talent-activation { @apply text-talent-active; }
+  .talent-activation { @apply px-3 pt-1 text-xs font-semibold uppercase tracking-wide text-talent-passive; }
+  
   .dark .talent-activation { @apply text-muted-foreground; }
   /* Force talents: a star badge on the top-left corner */
   .talent-force {
@@ -327,7 +446,8 @@
              bg-talent-passive shadow whitespace-nowrap pointer-events-none;
   }
   .talent-box.active .talent-cost-tab { @apply bg-talent-active; }
-  .talent-box.unavailable .talent-head, .talent-box.unavailable .talent-cost-tab { @apply opacity-60; }
+  .talent-box.unavailable .talent-head, .talent-box.unavailable .talent-cost-tab { background-color: color-mix(in oklab, var(--talent-passive) 40%, hsl(214 12% 38%)); }
+  .talent-box.unavailable.active .talent-head, .talent-box.unavailable.active .talent-cost-tab { background-color: color-mix(in oklab, var(--talent-active) 40%, hsl(214 12% 38%)); }
 
   .talent-box.unavailable {
       background-color: var(--muted);
@@ -372,9 +492,9 @@
       outline-offset: 2px;
   }
 
-  .talent-name { @apply flex-1 min-w-0 font-bold text-sm uppercase tracking-wide leading-tight; }
+  .talent-name { @apply flex-1 min-w-0 font-display font-semibold text-base uppercase tracking-wide leading-tight; }
   .talent-rank { @apply shrink-0 text-xs font-bold; }
-  .talent-desc { @apply px-3 pt-1 text-[0.85rem] leading-tight text-muted-foreground; }
+  .talent-desc { @apply px-3 pt-1 text-sm leading-tight text-muted-foreground; }
 
   /* Talent tree preview (components/character/talentTreePreview.tsx): read-only, small enough to sit in a detail card */
   .talent-preview { @apply rounded-md border bg-card px-1.5 py-1 text-xs leading-tight flex flex-col gap-0.5; }
@@ -385,7 +505,31 @@
   .talent-link-down { @apply justify-self-center w-0.5 h-full bg-muted-foreground/40; }
 
   /* Skills (pages/character/skills.tsx) */
-  .skill-columns { @apply grid gap-x-8 gap-y-4 lg:w-fit lg:max-w-full lg:mx-auto 3xl:grid-cols-2; }
+  /*
+   * The whole page grows with the window, so it fills a large screen instead of sitting small in the middle. Tailwind's
+   * sizes are multiples of --spacing, so one length scales the text, rows, buttons and dice together. It is 0.25rem (the
+   * normal size) until both the height (the page is 228 units tall, below a top bar and padding of 6.5rem) and the width
+   * leave room for more.
+   */
+  .skills-page {
+    --spacing: clamp(0.25rem, min((100vh - 6.5rem) / 228, 100cqw / 344), 0.4rem);
+    --text-xs: calc(var(--spacing) * 3);
+    --text-sm: calc(var(--spacing) * 3.5);
+    --text-base: calc(var(--spacing) * 4);
+    --text-4xl: calc(var(--spacing) * 9);
+  }
+  .skill-columns { @apply grid gap-x-4 gap-y-4 w-fit max-w-full mx-auto; }
+  @container main (min-width: 80rem) {
+    .skill-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .skill-columns { width: 100%; max-width: calc(var(--spacing) * 340); }
+  }
+  .skill-columns th, .skill-columns td { @apply px-1.5; }
+  .skill-columns th:first-child { @apply pl-4; }
+  /* Two columns only just fit here, so the room at the edges goes to the content */
+  @container main (80rem <= width < 86rem) {
+    .skill-columns { @apply gap-x-3; }
+    .skill-columns th:first-child { @apply pl-2; }
+  }
   /* A full-width table would claim all the room it is offered; sized to its content it can set the column width */
   .skill-columns .data-table { @apply lg:w-max lg:min-w-full; }
   /* Tall enough that the three headings on the right outgrow the notes on the left, so the notes fill the gap and the
@@ -396,11 +540,12 @@
   .skill-row > th, .skill-row > td { @apply py-1; }
   .skill-row-highlight > th, .skill-row-highlight > td { @apply bg-primary/15; }
   /* Characteristics strip: the rating in a ringed medallion resting on a name banner, as on the printed sheet */
-  .char-strip { @apply flex flex-wrap justify-center gap-x-8 gap-y-4; }
-  .char-tile { @apply w-36 flex flex-col items-center gap-1; }
+  /* Six tiles (36 units each) and the gaps between them, kept together in the middle; they shrink on a narrow window */
+  .char-strip { @apply grid grid-cols-6 gap-x-2 min-[1200px]:gap-x-5 mx-auto max-w-241 justify-items-center; }
+  .char-tile { @apply w-full max-w-36 flex flex-col items-center gap-1; }
   .char-medallion {
     @apply relative z-10 w-16 h-16 rounded-full border-4 border-primary bg-background text-foreground shadow-md
-           flex items-center justify-center text-3xl font-bold tabular-nums transition-colors;
+           flex items-center justify-center font-display text-4xl font-semibold tabular-nums transition-colors;
     box-shadow: inset 0 0 0 2px var(--color-card), inset 0 0 0 3px var(--color-border);
   }
   /* Cybernetics raise the rating: an orange ring with a chip badge, so the cue never rests on colour alone */
@@ -409,17 +554,20 @@
     @apply absolute z-20 -top-0.5 -right-0.5 w-5 h-5 rounded-full bg-cyber text-white ring-2 ring-background
            flex items-center justify-center;
   }
-  .char-tile:hover .char-medallion, .char-tile:focus-within .char-medallion { @apply bg-primary/15; }
+  /* A solid tint: a see-through one would show the banner behind the medallion */
+  .char-tile:hover .char-medallion, .char-tile:focus-within .char-medallion {
+    background-color: color-mix(in oklab, var(--primary) 18%, var(--background));
+  }
   .char-banner {
     @apply -mt-5 pt-4 pb-1 w-full rounded-md border border-primary bg-primary/15 text-center
-           text-xs font-semibold uppercase tracking-widest;
+           font-display text-sm font-semibold uppercase tracking-wider;
   }
   /* The same medallion at a smaller size, read-only, as on the species card */
-  .char-tile-sm { @apply w-20 gap-0; }
-  .char-tile-sm .char-medallion { @apply w-11 h-11 border-[3px] text-xl shadow-sm; }
-  .char-tile-sm .char-banner { @apply -mt-3 pt-3 pb-0.5 rounded text-[9px] tracking-wide; }
+  .char-tile-sm { @apply gap-0 max-w-none min-w-0; }
+  .char-tile-sm .char-medallion { @apply w-11 h-11 border-[3px] text-2xl shadow-sm; }
+  .char-tile-sm .char-banner { @apply -mt-3 pt-3 pb-0.5 rounded text-xs font-display tracking-wide; }
   .rank-pip { @apply inline-block w-3 h-3 rounded-sm border border-muted-foreground/50; }
-  .rank-pip-free { @apply bg-info/40 border-info; }
+  .rank-pip-free { @apply bg-muted-foreground border-muted-foreground; }
   .rank-pip-bought { @apply bg-primary border-primary; }
   /* Cybernetics: their own box, filled when an implant raises the skill or characteristic. Read-only. */
   .rank-pip-cyber { @apply bg-cyber border-cyber; }
@@ -435,5 +583,6 @@
   }
   body {
     @apply bg-background text-foreground;
+    accent-color: var(--primary); /* radio buttons and checkboxes */
   }
 }

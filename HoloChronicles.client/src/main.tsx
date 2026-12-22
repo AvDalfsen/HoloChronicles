@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import './index.css';
 import App from './App';
+import { ThemeProvider } from './components/ui/theme-context';
 import { removeOutdatedDataCaches } from './pages/utils/fetcher';
 
 removeOutdatedDataCaches();
@@ -11,9 +12,11 @@ const rootElement = document.getElementById('root');
 if (rootElement) {
     createRoot(rootElement).render(
         <StrictMode>
-            <BrowserRouter>
-                <App />
-            </BrowserRouter>
+            <ThemeProvider>
+                <BrowserRouter>
+                    <App />
+                </BrowserRouter>
+            </ThemeProvider>
         </StrictMode>
     );
 } else {

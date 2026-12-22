@@ -61,13 +61,13 @@ describe('skill screen and sidebar', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Increase Athletics' }));
         expect(useCharacterStore.getState().character.skills[0].rank.purchasedRanks).toBe(2);
         expect(screen.getByLabelText('Athletics total ranks')).toHaveTextContent('6');
-        expect(screen.getByRole('complementary')).toHaveTextContent(/spent\s*45; rem\s*65/);
+        expect(screen.getByRole('complementary')).toHaveTextContent(/65\s*of 110 XP left/);
         expect(screen.getByRole('button', { name: 'Increase Athletics' })).toBeDisabled();
 
         fireEvent.click(screen.getByRole('button', { name: 'Undo Athletics purchase' }));
         expect(useCharacterStore.getState().character.skills[0].rank.purchasedRanks).toBe(1);
         expect(screen.getByLabelText('Athletics total ranks')).toHaveTextContent('6');
-        expect(screen.getByRole('complementary')).toHaveTextContent(/spent\s*20; rem\s*90/);
+        expect(screen.getByRole('complementary')).toHaveTextContent(/90\s*of 110 XP left/);
     });
 
     it('shows quotes, updates ranks/dice/XP, and undoes the recorded purchase', () => {
@@ -77,11 +77,11 @@ describe('skill screen and sidebar', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Increase Athletics' }));
         expect(screen.getByLabelText('Athletics total ranks')).toHaveTextContent('1');
         expect(screen.getByRole('img', { name: 'Athletics dice pool: 1 proficiency, 1 ability' })).toBeInTheDocument();
-        expect(screen.getByRole('complementary')).toHaveTextContent(/spent\s*10; rem\s*100/);
+        expect(screen.getByRole('complementary')).toHaveTextContent(/100\s*of 110 XP left/);
         expect(screen.getByRole('button', { name: 'Undo Athletics purchase' })).toHaveAttribute('title', 'Refund 10 XP');
         fireEvent.click(screen.getByRole('button', { name: 'Undo Athletics purchase' }));
         expect(screen.getByLabelText('Athletics total ranks')).toHaveTextContent('0');
-        expect(screen.getByRole('complementary')).toHaveTextContent(/spent\s*0; rem\s*110/);
+        expect(screen.getByRole('complementary')).toHaveTextContent(/110\s*of 110 XP left/);
     });
 
     it('uses current grants for the quote and keeps the non-career refund when career status changes', () => {
@@ -102,7 +102,7 @@ describe('skill screen and sidebar', () => {
         renderEditor();
         expect(screen.getByRole('button', { name: 'Increase Athletics' })).toBeDisabled();
         expect(within(nextRank('Athletics')).getByText('Not enough XP')).toHaveAttribute('title', 'This increase costs 10 XP; 5 XP is available.');
-        expect(screen.getByRole('complementary')).toHaveTextContent(/spent\s*105; rem\s*5/);
+        expect(screen.getByRole('complementary')).toHaveTextContent(/5\s*of 110 XP left/);
     });
 
     it('refunds an imported rank without purchase history at its recalculated price', () => {

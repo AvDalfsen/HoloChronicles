@@ -71,7 +71,7 @@ describe('specializations page', () => {
         render(<Specializations />);
         expect(within(card()).getByText('Your starting specialization')).toBeInTheDocument();
         fireEvent.click(within(card()).getByRole('checkbox', { name: 'Free starting-specialization rank in Athletics' }));
-        expect(within(card()).getByText('Remaining free specialization skills: 1')).toBeInTheDocument();
+        expect(within(card()).getByText('1 of 2 free ranks left to pick')).toBeInTheDocument();
     });
 
     it('groups other careers\' specializations by career and explains their extra cost', () => {

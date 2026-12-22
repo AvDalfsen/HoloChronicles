@@ -11,6 +11,13 @@ if (typeof window !== 'undefined') {
         revokeObjectURL: vi.fn().mockImplementation(() => { }),
     });
 
+    // jsdom has no layout, so nothing ever changes size.
+    vi.stubGlobal('ResizeObserver', class {
+        observe() { }
+        unobserve() { }
+        disconnect() { }
+    });
+
     // Optionally mock matchMedia for components that depend on it (like responsive UIs)
     Object.defineProperty(window, 'matchMedia', {
         writable: true,

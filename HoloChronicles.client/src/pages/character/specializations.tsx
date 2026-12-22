@@ -22,7 +22,7 @@ import {
 } from '@/domain/character/specializationSelections';
 import { useCharacterChoiceAction, type CharacterChoiceAction } from '@/features/character/useCharacterChoiceAction';
 import { CharacterChoiceFeedback } from '@/components/character/choiceConfirmation';
-import { InfoToggle, Section, StatStrip, type StatTile } from '@/components/character/detailCard';
+import { FreeRanksLeft, InfoToggle, Section, StatStrip, type StatTile } from '@/components/character/detailCard';
 import { ForceWarning } from '@/components/character/forceWarning';
 import { TalentTreePreview } from '@/components/character/talentTreePreview';
 import { Button } from '@/components/ui/button';
@@ -109,6 +109,11 @@ export default function Specializations() {
         setActionError(result.ok ? null : result.message);
         setPendingSale(null);
     };
+    const choose = (spec: Specialization) => {
+        setActionError(null);
+        if (startingKey) purchaseAdditional(spec.key);
+        else action.request({ type: 'starting-specialization', key: spec.key });
+    };
     const confirmSale = () => {
         if (!pendingSale) return;
         if (pendingSale.definitions.careers !== definitions.careers
@@ -134,7 +139,7 @@ export default function Specializations() {
 
     return <div className="page-split justify-center">
         <CharacterChoiceFeedback action={action} />
-        <div className="panel h-[calc(100vh-130px)] max-w-xl flex flex-col">
+        <div className="panel split-list">
             <div className="panel-bar">
                 <Button variant="outline" size="sm" onClick={() => setFiltersOpen(true)}>Filter</Button>
                 <label className="flex-1">
@@ -172,10 +177,8 @@ export default function Specializations() {
                                     disabled={selection?.ok === false}
                                     onClick={event => {
                                         event.stopPropagation();
-                                        setActionError(null);
-                                        if (standing !== 'available') remove(spec);
-                                        else if (!startingKey) action.request({ type: 'starting-specialization', key: spec.key });
-                                        else purchaseAdditional(spec.key);
+                                        if (standing === 'available') choose(spec);
+                                        else remove(spec);
                                     }}>
                                     {standing === 'available' ? <PlusSquare className="w-5 h-5" /> : <MinusSquare className="w-5 h-5" />}
                                 </button>}</td>
@@ -189,8 +192,9 @@ export default function Specializations() {
             {selection && !selection.ok && <p role="alert" className="error-text p-3">{selection.message}</p>}
         </div>
         {shown ? (
-            <div ref={cardRef} aria-label="Specialization details" className="card flex-1 min-w-[22rem] max-w-3xl h-[calc(100vh-130px)] overflow-auto space-y-4">
-                <SpecializationHeader spec={shown} standing={standingOf(shown)} hasStarting={!!startingKey} careers={definitions.careers} career={career} />
+            <div ref={cardRef} aria-label="Specialization details" className="card split-detail">
+                <SpecializationHeader spec={shown} standing={standingOf(shown)} hasStarting={!!startingKey} careers={definitions.careers} career={career}
+                    selection={selection} onChoose={() => choose(shown)} />
                 <StatStrip label="Specialization at a glance" columns={4} tiles={[
                     costTile(character, shown, standingOf(shown), career),
                     { label: 'New career skills', value: newCareerSkills(character, shown, definitions).length },
@@ -286,7 +290,9 @@ function ownedTalents(character: Character, spec: Specialization): Set<string> {
     return new Set(sheet?.talents.map(talent => `${talent.row},${talent.col}`) ?? []);
 }
 
-function SpecializationHeader({ spec, standing, hasStarting, careers, career }: {
+function SpecializationHeader({ spec, standing, hasStarting, careers, career, selection, onChoose }: {
+    /** Whether it can be chosen or bought now, and if not, why. */
+    selection: { ok: true } | { ok: false; message: string } | null; onChoose: () => void;
     spec: Specialization; standing: Standing; hasStarting: boolean; careers: readonly Career[]; career?: Career;
 }) {
     const homes = careers.filter(item => item.specializations.includes(spec.key)).map(item => item.name).sort();
@@ -295,18 +301,22 @@ function SpecializationHeader({ spec, standing, hasStarting, careers, career }: 
         : career?.specializations.includes(spec.key) ? `One of the ${career.name} specializations.`
             : homes.length > 0 ? `From the ${homes.join(' and ')} ${homes.length === 1 ? 'career' : 'careers'}.` : null;
     return <header className="space-y-1">
-        <h2 className="text-lg font-semibold">{spec.name}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="card-title">{spec.name}</h2>
+            {standing === 'available' && <Button size="sm" disabled={!selection?.ok} title={selection && !selection.ok ? selection.message : undefined}
+                onClick={onChoose}>{hasStarting ? 'Buy' : 'Choose'} {spec.name}</Button>}
+        </div>
         {standing === 'starting' && <p className="text-sm text-primary font-medium">Your starting specialization</p>}
         {standing === 'purchased' && <p className="text-sm text-primary font-medium">Yours, bought with XP</p>}
         {standing === 'available' && <div className="text-sm hint flex flex-wrap items-center gap-1.5">
             Not yours
             <InfoToggle topic="choosing a specialization">
                 {hasStarting ? <>
-                    <span>Buy it with the <PlusSquare aria-hidden className="inline w-3.5 h-3.5 icon-button" /> button in its table row.</span>
+                    <span>Buy it with the button above or the <PlusSquare aria-hidden className="inline w-3.5 h-3.5 icon-button" /> in its table row.</span>
                     <span>Each specialization costs 10 XP times the number of specializations you would then have, plus 10 XP if it
                         isn't from your career. Universal specializations count as part of every career.</span>
                 </> : <>
-                    <span>Choose it as your starting specialization with the <PlusSquare aria-hidden className="inline w-3.5 h-3.5 icon-button" /> button
+                    <span>Choose it as your starting specialization with the button above or the <PlusSquare aria-hidden className="inline w-3.5 h-3.5 icon-button" />
                         in its table row. It's free, and you then pick free ranks in its skills here.</span>
                     <span>More specializations, from any career, can be bought with XP afterwards.</span>
                 </>}
@@ -337,7 +347,7 @@ function SpecializationSkills({ spec, standing, character, career, definitions, 
         .map(key => ({ key, skill: definitions.skills.find(item => item.key === key) }))
         .sort((a, b) => (a.skill?.name ?? a.key).localeCompare(b.skill?.name ?? b.key));
     return <Section title="Career skills" help={help}>
-        {standing === 'starting' && <p className="text-sm">Pick {allowance.allowance} for a free rank.</p>}
+        {standing === 'starting' && <FreeRanksLeft remaining={allowance.remaining} total={allowance.allowance} />}
         {picks && standing !== 'starting' && <p className="text-sm hint">{preview.allowance} free ranks once chosen.</p>}
         <ul className="grid grid-cols-2 gap-x-6 text-sm">
             {rows.map(({ key, skill }) => {
@@ -364,6 +374,6 @@ function SpecializationSkills({ spec, standing, character, career, definitions, 
                 </li>;
             })}
         </ul>
-        {picks && <p className="font-medium">{startingKey ? `Remaining free specialization skills: ${allowance.remaining}` : 'Please choose your starting specialization.'}</p>}
+        {picks && !startingKey && <p className="font-medium">Please choose your starting specialization.</p>}
     </Section>;
 }

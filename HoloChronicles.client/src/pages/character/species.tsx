@@ -165,7 +165,7 @@ export default function SpeciesPage() {
     return (
         <div className="page-split justify-center">
             {/* Species Table */}
-            <div className="panel h-[calc(100vh-130px)] max-w-2xl flex flex-col">
+            <div className="panel split-list">
                 <div className="panel-bar">
                     <Button variant="outline" size="sm" onClick={() => setFiltersOpen(true)}>Filter</Button>
                     <label className="flex-1">
@@ -184,19 +184,19 @@ export default function SpeciesPage() {
                 <table className="data-table" aria-label="Species">
                     <thead className="table-header">
                         <tr>
-                            <th className="table-cell w-[20%] min-w-[150px]">
+                            <th className="table-cell w-[30%]">
                                 <button onClick={() => sortBy('name')}>Name {sortKey === 'name' && (sortAsc ? '▲' : '▼')}</button>
                             </th>
-                            <th className="table-cell w-[60px] whitespace-nowrap">
-                                <button onClick={() => sortBy('experience')}>Starting XP {sortKey === 'experience' && (sortAsc ? '▲' : '▼')}</button>
+                            <th className="table-cell w-[17%] whitespace-nowrap">
+                                <button onClick={() => sortBy('experience')}><span className="long-label">Starting </span>XP {sortKey === 'experience' && (sortAsc ? '▲' : '▼')}</button>
                             </th>
                             {CHAR_ORDER.map(([key, label]) => (
-                                <th key={key} className="table-cell-small w-[15px]">
+                                <th key={key} className="table-cell-small px-0 text-center">
                                     <button title={CHAR_NAMES[key]} onClick={() => sortBy(key)}>{label} {sortKey === key && (sortAsc ? '▲' : '▼')}</button>
                                 </th>
                             ))}
-                            <th className="table-cell-small w-[40px] normal-case">Source</th>
-                            <th className="table-cell-small w-[30px]"><span className="sr-only">Select</span></th>
+                            <th className="table-cell-small col-source w-[13%] normal-case">Source</th>
+                            <th className="table-cell-small w-9"><span className="sr-only">Select</span></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -207,20 +207,20 @@ export default function SpeciesPage() {
                                 onClick={() => setSelectedKey(s.key)}
                             >
                                 <td className="table-cell w-[20%] font-medium">
-                                    {s.name ?? 'Unnamed'}
-                                    {s.key === character.species && <span className="ml-2 text-xs font-normal text-primary">(yours)</span>}
+                                    {s.name ?? 'Unnamed'}{' '}
+                                    {s.key === character.species && <span className="ml-1 text-xs font-normal text-primary">(yours)</span>}
                                     {(s.subSpeciesList?.length ?? 0) > 0 && <span className="block text-xs font-normal hint">{s.subSpeciesList!.length} sub-species</span>}
                                 </td>
                                 <td className="table-cell w-[60px]">{s.startingAttrs?.experience ?? '-'}</td>
                                 {CHAR_ORDER.map(([key]) => (
-                                    <td key={key} className="border-t px-2 py-2 w-[15px]">
+                                    <td key={key} className="border-t py-2 text-center tabular-nums">
                                         {s.startingChars?.[key] ?? '—'}
                                     </td>
                                 ))}
-                                <td className="border-t px-2 py-2 text-xs hint" title={s.sources?.join('; ')}>
+                                <td className="border-t px-2 py-2 text-xs hint col-source" title={s.sources?.join('; ')}>
                                     {[...new Set((s.sources ?? []).map(source => bookAbbreviation(sourceBook(source))))].join(', ')}
                                 </td>
-                                <td className="border-t px-2 py-2 w-[30px]">
+                                <td className="border-t px-1 py-2 w-9">
                                     {selectedSpecies?.key === s.key && s.key !== character.species && (
                                         <button className="icon-button" title={selectLabel(s)} aria-label={selectLabel(s)}
                                             onClick={event => { event.stopPropagation(); request({ type: 'species', key: s.key, subSpeciesKey: shownSubKey(s) }); }}>
@@ -238,8 +238,9 @@ export default function SpeciesPage() {
 
             {/* Selected Species Info Card */}
             {selectedSpecies ? (
-                <div ref={cardRef} aria-label="Species details" className="card flex-1 min-w-[22rem] max-w-3xl h-[calc(100vh-130px)] overflow-auto space-y-4">
+                <div ref={cardRef} aria-label="Species details" className="card split-detail">
                     <SpeciesHeader species={selectedSpecies} isCurrent={isCurrent}
+                        onChoose={() => request({ type: 'species', key: selectedSpecies.key, subSpeciesKey: shownSubKey(selectedSpecies) })}
                         starting={completeSpecies(selectedSpecies, shownSubKey(selectedSpecies))}
                         choices={isCurrent ? getSpeciesChoices(character) : { ...NO_SPECIES_CHOICES, subSpeciesKey: shownSubKey(selectedSpecies) }} />
                     {!isCurrent && currentSpecies && <SpeciesComparison
@@ -323,8 +324,8 @@ function backgroundColour(image: HTMLImageElement): string | undefined {
  * strain beside the name, the six characteristics as small sheet medallions below it, and anything else the species
  * changes after them. `starting` is the species with the shown sub-species applied.
  */
-function SpeciesHeader({ species, isCurrent, starting, choices }: {
-    species: Species; isCurrent: boolean; starting: Species; choices: SpeciesChoices;
+function SpeciesHeader({ species, isCurrent, starting, choices, onChoose }: {
+    species: Species; isCurrent: boolean; starting: Species; choices: SpeciesChoices; onChoose: () => void;
 }) {
     const [failedKey, setFailedKey] = useState<string | null>(null);
     const [frame, setFrame] = useState<{ key: string; colour?: string } | null>(null);
@@ -333,43 +334,42 @@ function SpeciesHeader({ species, isCurrent, starting, choices }: {
     const willpower = starting.startingChars?.willpower ?? 0;
     const extras = startingExtras(starting);
     // OggDude's pictures are small (125 pixels tall), so they show at their own size, in a frame of their background colour.
-    return <header className="flex gap-4 items-start">
-        {failedKey !== species.key && <div className="rounded p-2 shrink-0"
+    return <header className="species-head">
+        {failedKey !== species.key && <div className="rounded p-2 species-pic"
             style={{ backgroundColor: frame?.key === species.key ? frame.colour : undefined }}>
             <img key={species.key} src={`${SPECIES_API_KEY}/${encodeURIComponent(species.key)}/image`} alt={species.name}
                 className="block max-w-none" onError={() => setFailedKey(species.key)}
                 onLoad={event => setFrame({ key: species.key, colour: backgroundColour(event.currentTarget) })} />
         </div>}
-        <div className="flex-1 min-w-0 space-y-3">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="space-y-1">
-                    <h2 className="card-title">{species.name}</h2>
-                    {isCurrent
-                        ? <p className="text-sm text-primary font-medium">Your species</p>
-                        : <div className="text-sm hint flex flex-wrap items-center gap-1.5">
-                            Not your species
-                            <InfoToggle topic="choosing a species">
-                                Choose it with the <PlusSquare aria-hidden className="inline w-3.5 h-3.5 icon-button" /> button in its table row
-                                (with the sub-species picked below, if it has any), then make its choices here.
-                            </InfoToggle>
-                        </div>}
-                </div>
-                <div className="w-64">
-                    <StatStrip label="Starting values" columns={3} tiles={[
-                        { label: 'Starting XP', value: getSpeciesExperience(starting, choices) },
-                        { label: 'Wounds', value: (attrs?.woundThreshold ?? 0) + brawn, note: `${attrs?.woundThreshold ?? 0} + Br` },
-                        { label: 'Strain', value: (attrs?.strainThreshold ?? 0) + willpower, note: `${attrs?.strainThreshold ?? 0} + Wil` },
-                    ]} />
-                </div>
+        <div className="min-w-0 flex flex-wrap items-start justify-between gap-3 col-end-[-1]">
+            <div className="space-y-1">
+                <h2 className="card-title">{species.name}</h2>
+                {!isCurrent && <Button size="sm" className="mt-1" onClick={onChoose}>Choose {species.name}</Button>}
+                {isCurrent
+                    ? <p className="text-sm text-primary font-medium">Your species</p>
+                    : <div className="text-sm hint flex flex-wrap items-center gap-1.5">
+                        Not your species
+                        <InfoToggle topic="choosing a species">
+                            Choose it with the button above or the <PlusSquare aria-hidden className="inline w-3.5 h-3.5 icon-button" /> in its table row
+                            (with the sub-species picked below, if it has any), then make its choices here.
+                        </InfoToggle>
+                    </div>}
             </div>
-            <ul aria-label="Starting characteristics" className="flex flex-wrap gap-2">
-                {CHAR_ORDER.map(([key]) => <li key={key} className="char-tile char-tile-sm">
-                    <span className="char-medallion">{starting.startingChars?.[key] ?? '—'}</span>
-                    <span className="char-banner">{CHAR_NAMES[key]}</span>
-                </li>)}
-            </ul>
-            {extras.length > 0 && <p className="text-sm hint">{extras.join(' · ')}</p>}
+            <div className="w-64 max-w-full">
+                <StatStrip label="Starting values" columns={3} tiles={[
+                    { label: 'Starting XP', value: getSpeciesExperience(starting, choices) },
+                    { label: 'Wounds', value: (attrs?.woundThreshold ?? 0) + brawn, note: `${attrs?.woundThreshold ?? 0} + Br` },
+                    { label: 'Strain', value: (attrs?.strainThreshold ?? 0) + willpower, note: `${attrs?.strainThreshold ?? 0} + Wil` },
+                ]} />
+            </div>
         </div>
+        <ul aria-label="Starting characteristics" className="species-chars">
+            {CHAR_ORDER.map(([key]) => <li key={key} className="char-tile char-tile-sm">
+                <span className="char-medallion">{starting.startingChars?.[key] ?? '—'}</span>
+                <span className="char-banner">{CHAR_NAMES[key]}</span>
+            </li>)}
+        </ul>
+        {extras.length > 0 && <p className="text-sm hint species-extra">{extras.join(' · ')}</p>}
     </header>;
 }
 

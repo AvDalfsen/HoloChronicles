@@ -15,7 +15,7 @@ import { matchesFilters } from '@/lib/filters';
 import { careerFilterGroups } from './careerFilters';
 import { CharacterChoiceFeedback } from '@/components/character/choiceConfirmation';
 import { ForceWarning } from '@/components/character/forceWarning';
-import { Comparison, InfoToggle, Section, signed, StatStrip, type Change } from '@/components/character/detailCard';
+import { Comparison, FreeRanksLeft, InfoToggle, Section, signed, StatStrip, type Change } from '@/components/character/detailCard';
 import { useCharacterChoiceAction, type CharacterChoiceAction } from '@/features/character/useCharacterChoiceAction';
 import { getFreeSkillAllowance, planCharacterChoice } from '@/domain/character/careerChoices';
 import { getStartingSpecializationKey } from '@/domain/character/specializationSelections';
@@ -78,7 +78,7 @@ export default function Careers() {
     return (
         <div className="page-split justify-center">
             <CharacterChoiceFeedback action={action} />
-            <div className="panel h-[calc(100vh-130px)] max-w-xl flex flex-col">
+            <div className="panel split-list">
                 <div className="panel-bar">
                     <Button variant="outline" size="sm" onClick={() => setFiltersOpen(true)}>Filter</Button>
                     <label className="flex-1">
@@ -134,15 +134,19 @@ export default function Careers() {
                 onSaveDefault={() => filters.saveDefault(filterState)} onForgetSavedDefault={filters.forgetSavedDefault}
                 onResetToDefault={filters.resetToDefault} />}
             {selected ? (
-                <div ref={cardRef} aria-label="Career details" className="card flex-1 min-w-[22rem] max-w-3xl h-[calc(100vh-130px)] overflow-auto space-y-4">
+                <div ref={cardRef} aria-label="Career details" className="card split-detail">
                     <header className="space-y-1">
-                        <h2 className="text-lg font-semibold">{selected.name}</h2>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <h2 className="card-title">{selected.name}</h2>
+                            {!isCurrent && <Button size="sm" disabled={!selection?.ok} title={selection && !selection.ok ? selection.message : undefined}
+                                onClick={() => action.request({ type: 'career', key: selected.key })}>Choose {selected.name}</Button>}
+                        </div>
                         {isCurrent
                             ? <p className="text-sm text-primary font-medium">Your career</p>
                             : <div className="text-sm hint flex flex-wrap items-center gap-1.5">
                                 Not your career
                                 <InfoToggle topic="choosing a career">
-                                    Choose it with the <PlusSquare aria-hidden className="inline w-3.5 h-3.5 icon-button" /> button in its table row,
+                                    Choose it with the button above or the <PlusSquare aria-hidden className="inline w-3.5 h-3.5 icon-button" /> in its table row,
                                     then pick its free skill ranks here.
                                 </InfoToggle>
                             </div>}
@@ -200,7 +204,7 @@ function CareerSkills({ career, character, isCurrent, definitions, action }: {
         <span>Free ranks from your species, career and specialization together can't take a skill above rank 2.</span>
     </>}>
         {isCurrent
-            ? <p className="text-sm">Pick {allowance.allowance} for a free rank.</p>
+            ? <FreeRanksLeft remaining={allowance.remaining} total={allowance.allowance} />
             : <p className="text-sm hint">{freeRanksOf(career)} free ranks once chosen.</p>}
         <ul className="grid grid-cols-2 gap-x-6 text-sm">
             {skills.map(({ key, skill }) => {
@@ -225,7 +229,6 @@ function CareerSkills({ career, character, isCurrent, definitions, action }: {
                 </li>;
             })}
         </ul>
-        {isCurrent && <p className="font-medium">Remaining free career skills: {allowance.remaining}</p>}
     </Section>;
 }
 

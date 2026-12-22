@@ -21,6 +21,8 @@ const OWNED_GROUPS = ['Starting Specialization', 'Purchased Specializations'];
 
 export default function Talents() {
     const [selectedKey, setSelectedKey] = useState<string | null>(null);
+    // On a narrow window the list folds away behind a button, so the tree keeps its room.
+    const [listOpen, setListOpen] = useState(false);
     const [search, setSearch] = useState('');
     const filters = usePersistentFilters('talents');
     const [filtersOpen, setFiltersOpen] = useState(false);
@@ -54,13 +56,16 @@ export default function Talents() {
     const browseTotal = groups.filter(group => !OWNED_GROUPS.includes(group.label)).reduce((sum, group) => sum + group.specs.length, 0);
     const browseShown = browse.reduce((sum, group) => sum + group.specs.length, 0);
 
-    const row = (spec: Specialization) => <tr key={spec.key} onClick={() => setSelectedKey(spec.key)}
+    const row = (spec: Specialization) => <tr key={spec.key} onClick={() => { setSelectedKey(spec.key); setListOpen(false); }}
         className={`table-row ${selected?.key === spec.key ? 'table-row-selected' : ''}`}>
         <td className="table-cell font-medium">{spec.name}</td>
     </tr>;
 
-    return <div className="page-split">
-        <div className="panel h-[calc(100vh-130px)] w-80 shrink-0 flex flex-col sticky top-0">
+    return <div className="page-split tree-page">
+        <Button variant="outline" size="sm" className="tree-switch" aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)}>
+            {listOpen ? 'Hide list' : `${selected?.name ?? 'No tree chosen'} · Change specialization`}
+        </Button>
+        <div className={`panel tree-list ${listOpen ? 'tree-list-open' : ''}`}>
             <div className="panel-bar flex-wrap">
                 <Button variant="outline" size="sm" onClick={() => setFiltersOpen(true)}>Filter</Button>
                 <label className="flex-1 min-w-0">
@@ -89,7 +94,7 @@ export default function Talents() {
                 {browseShown === 0 && <p className="hint p-4">No other specializations match your search and filters.</p>}
             </div>
         </div>
-        <div className="space-y-4">
+        <div className="tree-area">
             {speciesTalents.length > 0 && <section aria-label="Species talents">
                 <h2 className="card-title">Species talents</h2>
                 <ul>{speciesTalents.map(talent => <li key={talent.key}>

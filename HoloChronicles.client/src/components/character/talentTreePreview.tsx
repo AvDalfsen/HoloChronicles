@@ -41,7 +41,7 @@ export function TalentTreePreview({ specialization, talents, owned }: {
                     <span className="font-semibold">{name}</span>
                     {talent?.description ? <FormattedDescription description={talent.description} /> : <span className="hint">No description.</span>}
                 </HoverTip>
-                {details && <span className="hint text-[10px]">{details}</span>}
+                {details && <span className="hint text-xs">{details}</span>}
             </div>);
             const right = rows[r].directions[c]?.right || rows[r].directions[c + 1]?.left;
             if (right && c + 1 < row.talents.length) {

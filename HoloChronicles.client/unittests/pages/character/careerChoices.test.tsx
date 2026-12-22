@@ -33,10 +33,10 @@ describe('career choice screens', () => {
     it('derives remaining choices from an explicit allowance and enables a choice again after deselection', () => {
         render(<Careers />);
         for (const name of ['Athletics', 'COOL', 'VIGIL']) fireEvent.click(screen.getByRole('checkbox', { name: `Free career rank in ${name}` }));
-        expect(screen.getByText('Remaining free career skills: 0')).toBeInTheDocument();
+        expect(screen.getByText('All 3 free ranks picked')).toBeInTheDocument();
         expect(screen.getByRole('checkbox', { name: 'Free career rank in Stealth' })).toBeDisabled();
         fireEvent.click(screen.getByRole('checkbox', { name: 'Free career rank in Athletics' }));
-        expect(screen.getByText('Remaining free career skills: 1')).toBeInTheDocument();
+        expect(screen.getByText('1 of 3 free ranks left to pick')).toBeInTheDocument();
         expect(screen.getByRole('checkbox', { name: 'Free career rank in Stealth' })).toBeEnabled();
     });
 
@@ -94,7 +94,7 @@ describe('career choice screens', () => {
         expect(checkbox).toBeEnabled();
         fireEvent.click(checkbox);
         expect(checkbox).toBeChecked();
-        expect(screen.getByText('Remaining free specialization skills: 1')).toBeInTheDocument();
+        expect(screen.getByText('1 of 2 free ranks left to pick')).toBeInTheDocument();
         expect(before.specializations).toEqual([]);
     });
 

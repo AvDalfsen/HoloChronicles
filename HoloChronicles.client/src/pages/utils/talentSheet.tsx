@@ -76,6 +76,14 @@ export default function TalentSheet({ specialization, talents, speciesRanks }: T
     const containerRef = useRef<HTMLDivElement>(null);
     const boxRefs = useRef<Array<Array<HTMLDivElement | null>>>([]);
     const [lines, setLines] = useState<Line[]>([]);
+    // The columns follow the window and the text follows the font, so the links are measured again whenever the sheet changes size.
+    const [resizes, setResizes] = useState(0);
+    useLayoutEffect(() => {
+        if (!containerRef.current) return;
+        const observer = new ResizeObserver(() => setResizes(count => count + 1));
+        observer.observe(containerRef.current);
+        return () => observer.disconnect();
+    }, []);
     const [saleError, setSaleError] = useState<{ specializationKey: string; message: string } | null>(null);
     const { character, updateCharacter } = useCharacterStore();
     const purchaseCounts = useMemo(() => {
@@ -331,7 +339,7 @@ export default function TalentSheet({ specialization, talents, speciesRanks }: T
         });
 
         setLines(newLines);
-    }, [rows, cols, talents]);
+    }, [rows, cols, talents, resizes]);
 
     //Render
     return (<>
@@ -340,9 +348,8 @@ export default function TalentSheet({ specialization, talents, speciesRanks }: T
             <div
                 className="talent-grid"
                 style={{
-                    gridTemplateColumns: `repeat(${cols}, 300px)`,
+                    gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
                     gridAutoRows: 'minmax(100px, auto)',
-                    gap: '16px',
                 }}
             >
                 {rows.map((row, rowIdx) => {

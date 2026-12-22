@@ -67,6 +67,9 @@ function chipName<T>(group: FilterGroup<T>, label: string): string {
     return group.layout === 'row' ? `${group.label} ${label}` : label;
 }
 
+/** More required books than this are shown as one count. */
+const MAX_BOOK_CHIPS = 6;
+
 /** The active chips in one row. A click removes a chip. */
 export function FilterSummary<T>({ groups, state, onChange }: { groups: readonly FilterGroup<T>[]; state: FilterState; onChange: (state: FilterState) => void }) {
     const current = pruneState(state, groups);
@@ -78,9 +81,15 @@ export function FilterSummary<T>({ groups, state, onChange }: { groups: readonly
         const range = groupState(current, group.key).range;
         return group.range && range ? [{ group, range }] : [];
     });
+    // Many required books say more as a count than as a wall of chips; ruled-out ones always show.
+    const includedCount = (group: FilterGroup<T>) => chips.filter(item => item.group === group && item.chip === 'include').length;
+    const summarised = groups.filter(group => group.primary && includedCount(group) > MAX_BOOK_CHIPS);
     if (chips.length === 0 && ranges.length === 0) return null;
     return <div className="flex flex-wrap gap-1 p-2 border-b" role="list" aria-label="Active filters">
-        {chips.map(({ group, option, chip }) => {
+        {summarised.map(group => <span key={group.key} role="listitem" className="text-xs hint px-1 py-0.5">
+            {includedCount(group)} of {group.options.length} books
+        </span>)}
+        {chips.filter(item => item.chip === 'exclude' || !summarised.includes(item.group)).map(({ group, option, chip }) => {
             const description = `${group.label}: ${option.label} (${chip === 'include' ? 'required' : 'ruled out'})`;
             return <span key={group.key + option.value} role="listitem">
                 <button type="button" title={`${description}. Click to remove.`} aria-label={`Remove ${description}`}

@@ -1,37 +1,29 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-
-type Theme = 'light' | 'dark';
+import { createContext, useContext, useLayoutEffect, useState } from 'react';
+import { DEFAULT_THEME, isDarkTheme, themeFrom, type ThemeKey } from './themes';
 
 interface ThemeContextType {
-    theme: Theme;
-    toggleTheme: () => void;
+    theme: ThemeKey;
+    setTheme: (theme: ThemeKey) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType>({
-    theme: 'light',
-    toggleTheme: () => { },
+    theme: DEFAULT_THEME,
+    setTheme: () => { },
 });
 
 export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
-    const [theme, setTheme] = useState<Theme>(() => {
-        if (typeof window !== 'undefined') {
-            return localStorage.getItem('theme') as Theme || 'light';
-        }
-        return 'light';
-    });
+    const [theme, setTheme] = useState<ThemeKey>(() => themeFrom(localStorage.getItem('theme')));
 
-    useEffect(() => {
+    // Before the first paint, so the page never flashes in another theme.
+    useLayoutEffect(() => {
         const root = window.document.documentElement;
-        root.classList.remove('light', 'dark');
-        root.classList.add(theme);
+        root.dataset.theme = theme;
+        root.classList.toggle('dark', isDarkTheme(theme));
         localStorage.setItem('theme', theme);
     }, [theme]);
 
-    const toggleTheme = () =>
-        setTheme(prev => (prev === 'light' ? 'dark' : 'light'));
-
     return (
-        <ThemeContext.Provider value={{ theme, toggleTheme }}>
+        <ThemeContext.Provider value={{ theme, setTheme }}>
             {children}
         </ThemeContext.Provider>
     );

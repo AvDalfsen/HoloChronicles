@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useCharacterStore } from '@/stores/characterStore';
 import { getExperienceSummary } from '@/domain/character/experience';
 import { getStartingSpecializationKey } from '@/domain/character/specializationSelections';
@@ -8,6 +8,7 @@ export default function Sidebar() {
     const experience = getExperienceSummary(character);
     const hasStartingSpecialization = Boolean(character.career && getStartingSpecializationKey(character));
 
+    const { pathname } = useLocation();
     const links = [
         {
             label: 'Overview',
@@ -57,14 +58,15 @@ export default function Sidebar() {
     // Shamelessly AI-generated UI stuff
     return (
         <aside className="sidebar">
-            <ul className="space-y-4">
+            <ul className="space-y-0.5 order-2">
                 {links.map(link =>
                     link.enabled ? (
                         /* –– enabled: regular <Link> –– */
                         <li key={link.to}>
                             <Link
                                 to={link.to}
-                                className="sidebar-link"
+                                className={`sidebar-link ${pathname === link.to ? 'sidebar-link-current' : ''}`}
+                                aria-current={pathname === link.to ? 'page' : undefined}
                             >
                                 {link.label}
                             </Link>
@@ -88,35 +90,18 @@ export default function Sidebar() {
                 )}
             </ul>
             {character && (
-                <div className="sidebar-summary">
-                    <div className="font-semibold text-sm">{character.name}</div>
-
-                    <div>
-                        <span className="font-medium">XP&nbsp;</span>
-                        {experience.total} &nbsp;
-                        <span className="opacity-70">(spent&nbsp;{experience.spent}; rem&nbsp;{experience.available})</span>
+                <div className="sidebar-summary order-1 space-y-2">
+                    <div className="font-display text-lg font-semibold leading-tight">{character.name || 'New character'}</div>
+                    <div className="flex items-baseline gap-2">
+                        <span className="font-display text-3xl font-semibold tabular-nums text-todo">{experience.available}</span>
+                        <span className="text-xs hint">of {experience.total} XP left</span>
                     </div>
-
-                    <div>
-                        <span className="font-medium">Wounds&nbsp;</span>
-                        {character.wounds.current}/{character.wounds.threshold}
-                    </div>
-
-                    <div>
-                        <span className="font-medium">Strain&nbsp;</span>
-                        {character.strain.current}/{character.strain.threshold}
-                    </div>
-
-                    <div>
-                        <span className="font-medium">Soak&nbsp;</span>
-                        {character.soak}
-                    </div>
-
-                    <div>
-                        <span className="font-medium">Defense&nbsp;</span>
-                        melee&nbsp;{character.defense.melee}&nbsp;/&nbsp;ranged&nbsp;
-                        {character.defense.ranged}
-                    </div>
+                    <dl className="grid min-[1200px]:grid-cols-2 gap-x-3 gap-y-1 text-xs tabular-nums [&_dt]:text-muted-foreground [&>div]:flex [&>div]:justify-between">
+                        <div><dt>Wounds</dt><dd>{character.wounds.threshold}</dd></div>
+                        <div><dt>Strain</dt><dd>{character.strain.threshold}</dd></div>
+                        <div><dt>Soak</dt><dd>{character.soak}</dd></div>
+                        <div><dt>Defense</dt><dd>{character.defense.melee}/{character.defense.ranged}</dd></div>
+                    </dl>
                 </div>
             )}
         </aside>

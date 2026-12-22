@@ -14,11 +14,14 @@ type IconProps = {
     size?: number;
 };
 
+/** Outlines black dice, which would vanish on a dark card. */
+const BLACK_DIE_OUTLINE = '#8A97A6';
+
 const Icon = ({ SvgIcon, fill, size = 24 }: IconProps) => {
     const style: React.CSSProperties = {
-        fill,
-        stroke: 'black',
-        strokeWidth: .1,
+        fill: fill ?? 'currentColor',
+        stroke: fill === '#000000' ? BLACK_DIE_OUTLINE : 'black',
+        strokeWidth: fill === '#000000' ? 1.5 : .1,
         width: size,
         height: size,
         display: 'inline-block',
@@ -109,7 +112,7 @@ export function forcePointIcon() {
 /** Remove a setback die: a setback die with a white bar. */
 export function removeSetbackIcon() {
     return <Drawn label="Remove setback">
-        <rect x="3" y="3" width="18" height="18" fill="#000000" />
+        <rect x="3" y="3" width="18" height="18" fill="#000000" stroke={BLACK_DIE_OUTLINE} strokeWidth="1.5" />
         <rect x="6" y="10.5" width="12" height="3" fill="#FFFFFF" />
     </Drawn>;
 }
