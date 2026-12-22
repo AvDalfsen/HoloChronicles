@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { useCharacterStore } from '../../src/stores/characterStore';
 import { SPECIES_API_KEY, SPECIES_CACHE_KEY } from '../../src/pages/utils/fetcher';
 import { fetchDataWithRetryAndCache } from '../../src/api/dataFetcher';
+import { setCachedData } from '../../src/api/cache';
 import { Species } from '../../src/types/species';
 
 let store: ReturnType<typeof useCharacterStore.getState>;
@@ -9,7 +10,7 @@ let currentSpecies: Species | null | undefined = null;
 let data: Species[] | null | undefined = null;
 
 beforeEach(async () => {
-    localStorage.setItem(SPECIES_CACHE_KEY, JSON.stringify(mockSpecies));
+    void setCachedData(SPECIES_CACHE_KEY, mockSpecies);
 
     useCharacterStore.getState().resetCharacter();
     store = useCharacterStore.getState();

@@ -3,6 +3,7 @@ import { Species } from '@/types/species';
 import { CharacterState } from '@/stores/characterStore';
 import { deriveCharacteristicStats } from '@/domain/character/derivedStats';
 import { deriveEffectsFromTalents } from '@/lib/derivedStatsFunctions/talentEffects'
+import { getLoadedData } from '@/api/cache';
 import { SPECIES_CACHE_KEY } from '@/pages/utils/fetcher';
 import { getCharacterSpecies } from '@/domain/character/species';
 
@@ -25,14 +26,7 @@ export function applyDerivedStats(state: CharacterState, changes: Partial<Charac
 }
 
 export function getSelectedSpeciesFromCache(character: Character): Species | null {
-    const cached = localStorage.getItem(SPECIES_CACHE_KEY);
-    if (!cached) return null;
-
-    try {
-        const speciesArray: Species[] = JSON.parse(cached);
-        return getCharacterSpecies(character, speciesArray) ?? null;
-    } catch (error) {
-        console.error('Invalid species cache:', error);
-        return null;
-    }
+    // The pages that change talents or characteristics load the species first.
+    const species = getLoadedData<Species[]>(SPECIES_CACHE_KEY);
+    return species && (getCharacterSpecies(character, species) ?? null);
 }

@@ -298,6 +298,7 @@
   .panel { @apply bg-card text-card-foreground border rounded-lg shadow-sm; }
   .panel-bar { @apply flex flex-wrap items-center gap-2 p-2 border-b [&_label]:min-w-28; }
   .callout { @apply border rounded p-2 bg-muted/50; }
+  .save-warning { @apply sticky top-16 z-40 mb-4 flex flex-wrap items-center justify-between gap-3 rounded border border-destructive-text bg-background p-3 text-sm shadow-md; }
   .code-block { @apply bg-muted p-4 rounded overflow-x-auto text-sm; }
 
   /* Dialogs */

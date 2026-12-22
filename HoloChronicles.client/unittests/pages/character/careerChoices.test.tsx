@@ -5,6 +5,7 @@ import Specializations from '@/pages/character/specializations';
 import TalentSheet from '@/pages/utils/talentSheet';
 import { useCharacterStore } from '@/stores/characterStore';
 import { useCachedData, SKILLS_API_KEY, CAREERS_API_KEY, SPECIES_CACHE_KEY } from '@/pages/utils/fetcher';
+import { setCachedData } from '@/api/cache';
 import { choiceCharacter, choiceDefinitions } from '../../fixtures/characterChoices';
 import { humanSpecies } from '../../fixtures/character';
 
@@ -14,7 +15,7 @@ vi.mock('@/pages/utils/fetcher', async importOriginal => ({
 let definitions = choiceDefinitions();
 beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem(SPECIES_CACHE_KEY, JSON.stringify([humanSpecies]));
+    void setCachedData(SPECIES_CACHE_KEY, [humanSpecies]);
     useCharacterStore.setState({ character: choiceCharacter() });
     definitions = choiceDefinitions();
     vi.mocked(useCachedData).mockImplementation(<T,>(url: string) => ({

@@ -1,15 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getLoadedData } from '@/api/cache';
 import { fetchDataWithRetryAndCache } from '@/api/dataFetcher';
 
 const fetchMock = vi.fn();
 const answer = (status: number, body = '[{"key":"A"}]') => new Response(body, { status });
-const load = () => fetchDataWithRetryAndCache('/api/things', 'ThingsCache');
+// Loaded data stays available in this tab, so every test uses its own cache key.
+let cacheKey = 0;
+const load = () => fetchDataWithRetryAndCache('/api/things', `ThingsCache${cacheKey}`);
 
 beforeEach(() => {
+    cacheKey++;
     vi.useFakeTimers();
     vi.stubGlobal('fetch', fetchMock.mockReset());
     vi.spyOn(console, 'error').mockImplementation(() => { });
-    localStorage.clear();
     sessionStorage.clear();
 });
 afterEach(() => {
@@ -56,7 +59,7 @@ describe('loading game data', () => {
         fetchMock.mockResolvedValue(response());
         await expect(load()).rejects.toThrow(message);
         expect(fetchMock).toHaveBeenCalledTimes(1);
-        expect(localStorage).toHaveLength(0);
+        expect(getLoadedData(`ThingsCache${cacheKey}`)).toBeNull();
     });
 
     it('shares one request between callers that need the same data', async () => {

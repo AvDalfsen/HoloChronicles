@@ -1,4 +1,4 @@
-import { getCachedData, setCachedData } from './cache';
+import { getCachedData, getLoadedData, setCachedData } from './cache';
 
 /** Waits before the second and later attempts, in milliseconds. */
 const RETRY_DELAYS = [500, 1000, 2000, 4000];
@@ -53,14 +53,16 @@ const running = new Map<string, Promise<unknown>>();
  * with a message for the player when the data can't be loaded.
  */
 export async function fetchDataWithRetryAndCache<T>(url: string, cacheKey: string): Promise<T> {
-    const cached = getCachedData<T>(cacheKey);
-    if (cached) return cached;
+    const loaded = getLoadedData<T>(cacheKey);
+    if (loaded) return loaded;
 
     let request = running.get(cacheKey) as Promise<T> | undefined;
     if (!request) {
-        request = requestWithRetry<T>(url)
-            .then(data => {
-                setCachedData<T>(cacheKey, data);
+        request = getCachedData<T>(cacheKey)
+            .then(async cached => {
+                if (cached) return cached;
+                const data = await requestWithRetry<T>(url);
+                void setCachedData(cacheKey, data); // storing it needn't delay the page
                 return data;
             })
             .finally(() => running.delete(cacheKey));

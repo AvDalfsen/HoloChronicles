@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { removeCachedData } from '@/api/cache';
 import { fetchDataWithRetryAndCache } from '@/api/dataFetcher';
 
 /**
- * Game data is cached in localStorage with no expiry. Raise this whenever the server sends the data in a new shape
+ * Game data is cached in IndexedDB with no expiry. Raise this whenever the server sends the data in a new shape
  * (a parser reads more of OggDude's XML, a field changes type), so browsers fetch it again instead of using old copies.
  * 2: species parser reads sub-species modifiers and options, isCareer, talent ranks and boolean requirements.
  * 3: Karkarodon description written out.
@@ -17,13 +18,12 @@ export const SPECIALIZATIONS_CACHE_KEY = versionedCacheKey('Specializations');
 export const SPECIES_CACHE_KEY = versionedCacheKey('Species');
 export const TALENTS_CACHE_KEY = versionedCacheKey('Talents');
 
-/** Drop game data cached under an older version. */
-export function removeOutdatedDataCaches(storage: Storage = localStorage): void {
-    const current = `.v${DATA_CACHE_VERSION}`;
-    for (let index = storage.length - 1; index >= 0; index--) {
-        const key = storage.key(index);
-        if (key && /^HoloChronicles\w+Cache(\.v\d+)?$/.test(key) && !key.endsWith(current)) storage.removeItem(key);
+/** Drop game data cached under an older version, and all of it from localStorage, where it was kept before IndexedDB. */
+export async function removeOutdatedDataCaches(): Promise<void> {
+    for (const key of Object.keys(localStorage)) {
+        if (/^HoloChronicles\w+Cache(\.v\d+)?$/.test(key)) localStorage.removeItem(key);
     }
+    await removeCachedData(key => key.endsWith(`.v${DATA_CACHE_VERSION}`));
 }
 
 export const CAREERS_API_KEY = '/api/careers';

@@ -1,9 +1,10 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Character, CharacteristicKey } from '@/types/character';
 import type { Species } from '@/types/species';
 import { createDefaultCharacter } from '@/types/defaultCharacter';
 import { applyDerivedStats } from '@/lib/derivedStats';
+import { reportingStorage, useSaveStatus } from './saveStatus';
 import { planCharacteristicPurchaseChange, type CharacteristicPurchaseResult } from '@/domain/character/characteristics';
 import { getExperienceSummary, grantExperience, type GrantExperienceResult } from '@/domain/character/experience';
 import { planSkillPurchaseChange, type SkillPurchaseResult, type SkillDefinitions } from '@/domain/character/skills';
@@ -117,6 +118,7 @@ export const useCharacterStore = create<CharacterState>()(
         },
         {
             name: STORAGE_KEY,
+            storage: createJSONStorage(() => reportingStorage),
             partialize: (state) => ({ character: state.character }),
         }
     )
@@ -125,8 +127,15 @@ export const useCharacterStore = create<CharacterState>()(
 // Every tab holds its own copy of the character. The browser sends this event to the other tabs when one of them saves,
 // so they load the new character instead of overwriting it with an older one at their next change.
 window.addEventListener('storage', event => {
-    if (event.key === STORAGE_KEY && event.newValue) void useCharacterStore.persist.rehydrate();
+    if (event.key !== STORAGE_KEY || !event.newValue) return;
+    void useCharacterStore.persist.rehydrate();
+    useSaveStatus.setState({ failed: false }); // this tab now shows the saved character
 });
+
+/** Save the character as it is now, after an earlier save failed. */
+export function saveCharacterAgain(): void {
+    useCharacterStore.setState({}); // any update saves, also one without changes
+}
 
 function checkUpdates(state: CharacterState, changes: Partial<Character>, updatedCharacter: Character, originalCharacter: Character): Character {
     if ('characteristics' in changes && changes.characteristics) {

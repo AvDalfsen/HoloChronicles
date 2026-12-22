@@ -5,6 +5,7 @@ import Specializations from '@/pages/character/specializations';
 import { useCharacterStore } from '@/stores/characterStore';
 import { getSkillTotalRanks } from '@/domain/character/skills';
 import { useCachedData, SKILLS_API_KEY, CAREERS_API_KEY, SPECIES_CACHE_KEY } from '@/pages/utils/fetcher';
+import { setCachedData } from '@/api/cache';
 import { humanSpecies, skillDefinitions } from '../../fixtures/character';
 
 vi.mock('@/pages/utils/fetcher', async importOriginal => ({
@@ -14,7 +15,7 @@ vi.mock('@/pages/utils/fetcher', async importOriginal => ({
 
 beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem(SPECIES_CACHE_KEY, JSON.stringify([humanSpecies]));
+    void setCachedData(SPECIES_CACHE_KEY, [humanSpecies]);
     useCharacterStore.getState().resetCharacter();
     vi.mocked(useCachedData).mockImplementation(<T,>(url: string) => ({
         data: (url === SKILLS_API_KEY ? skillDefinitions.skills

@@ -5,6 +5,7 @@ import type { Specialization } from '@/types/specialization';
 import type { Direction, Talent } from '@/types/talent';
 import { useCharacterStore } from '@/stores/characterStore';
 import { SPECIES_CACHE_KEY } from '@/pages/utils/fetcher';
+import { setCachedData } from '@/api/cache';
 import { humanSpecies } from '../../fixtures/character';
 
 const direction = (overrides: Partial<Direction> = {}): Direction => ({ up: false, down: false, left: false, right: false, ...overrides });
@@ -21,7 +22,7 @@ let heights: number[];
 
 beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem(SPECIES_CACHE_KEY, JSON.stringify([humanSpecies]));
+    void setCachedData(SPECIES_CACHE_KEY, [humanSpecies]);
     useCharacterStore.getState().resetCharacter();
     heights = [100, 180, 400, 240, 80, 160];
     // jsdom has no layout: give visible cards distinct heights and their cells

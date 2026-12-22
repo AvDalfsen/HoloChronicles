@@ -6,7 +6,7 @@ import App from './App';
 import { ThemeProvider } from './components/ui/theme-context';
 import { removeOutdatedDataCaches } from './pages/utils/fetcher';
 
-removeOutdatedDataCaches();
+void removeOutdatedDataCaches();
 
 const rootElement = document.getElementById('root');
 if (rootElement) {
