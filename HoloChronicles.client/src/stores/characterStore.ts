@@ -13,6 +13,8 @@ import { planSkillPurchaseChange, type SkillPurchaseResult, type SkillDefinition
 import { planCharacterChoice, type CharacterChoice, type CharacterChoiceResult } from '@/domain/character/careerChoices';
 import { planSpeciesChange, type SpeciesChange, type SpeciesChangeResult, type SpeciesDefinitions } from '@/domain/character/speciesChoices';
 import { planPaidSpecializationChange, type PaidSpecializationChange, type PaidSpecializationDefinitions, type PaidSpecializationResult } from '@/domain/character/paidSpecializations';
+import { planTalentChange, type TalentChange, type TalentChangeResult } from '@/domain/character/talents';
+import type { Specialization } from '@/types/specialization';
 
 export interface CharacterState {
     character: Character;
@@ -23,6 +25,7 @@ export interface CharacterState {
     setStartingSpecialization: (key: string | null, definitions: SkillDefinitions, expectedCharacter?: Character) => CharacterChoiceResult;
     changePaidSpecialization: (change: PaidSpecializationChange, definitions: PaidSpecializationDefinitions, expectedCharacter?: Character) => PaidSpecializationResult;
     setFreeSkillChoice: (choice: Omit<Extract<CharacterChoice, { type: 'free-skill' }>, 'type'>, definitions: SkillDefinitions, expectedCharacter?: Character) => CharacterChoiceResult;
+    changeTalent: (change: TalentChange, specialization: Specialization) => TalentChangeResult;
     changeSpecies: (change: SpeciesChange, definitions: SpeciesDefinitions, expectedCharacter?: Character) => SpeciesChangeResult;
     grantExperience: (amount: number) => GrantExperienceResult;
     resetCharacter: (name?: string) => void;
@@ -76,6 +79,11 @@ export const useCharacterStore = create<CharacterState>()(
                     return result;
                 },
                 setFreeSkillChoice: (choice, definitions, expectedCharacter) => commitChoice({ type: 'free-skill', ...choice }, definitions, expectedCharacter),
+                changeTalent: (change, specialization) => {
+                    const result = planTalentChange(get().character, change, specialization);
+                    if (result.ok) set({ character: result.character });
+                    return result;
+                },
                 changeSpecies: (change, definitions, expectedCharacter) => {
                     const before = get().character;
                     if (expectedCharacter && before !== expectedCharacter) {

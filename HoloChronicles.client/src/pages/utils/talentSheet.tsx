@@ -3,14 +3,12 @@ import {
     useRef,
     useLayoutEffect,
     useState,
-    useCallback,
 } from 'react';
 import { Specialization } from '@/types/specialization';
-import { storedTalent } from '@/types/character';
 import { Talent } from '@/types/talent';
 import { useCharacterStore } from '@/stores/characterStore';
 import { FormattedDescription } from '@/lib/descriptionFormatter';
-import { getTalentPurchaseCounts, getTalentPurchaseQuote, getTalentRefund } from '@/domain/character/talents';
+import { getTalentPurchaseCounts, getTalentPurchaseQuote, isTalentAvailable, isTalentPurchased } from '@/domain/character/talents';
 import { Check, Sparkles } from 'lucide-react';
 
 /**
@@ -84,192 +82,13 @@ export default function TalentSheet({ specialization, talents, speciesRanks }: T
         observer.observe(containerRef.current);
         return () => observer.disconnect();
     }, []);
-    const [saleError, setSaleError] = useState<{ specializationKey: string; message: string } | null>(null);
-    const { character, updateCharacter } = useCharacterStore();
+    const [changeError, setChangeError] = useState<{ specializationKey: string; message: string } | null>(null);
+    const { character, changeTalent } = useCharacterStore();
     const purchaseCounts = useMemo(() => {
         const counts = new Map(getTalentPurchaseCounts(character.talents));
         speciesRanks?.forEach((ranks, key) => counts.set(key, (counts.get(key) ?? 0) + ranks));
         return counts;
     }, [character.talents, speciesRanks]);
-
-    // Check if a talent at [row, col] has been purchased
-    const hasPurchased = useCallback(
-        (row: number, col: number) => {
-            const specTalents = character.talents.find(
-                (s) => s.specializationKey === specKey
-            );
-            return specTalents?.talents.some(
-                (t) => t.row === row && t.col === col
-            ) ?? false;
-        },
-        [character.talents, specKey]
-    );
-
-    // Check if a talent at [row, col] is unlocked (available to buy)
-    const isAvailable = useCallback(
-        (row: number, col: number) => {
-            if (!character.specializations.includes(specialization.key)) {
-                return false; // Selected specialization not purchased
-            }
-
-            if (row === 0) {
-                return true;
-            }
-
-            // Use the Direction type for keys
-            type DirectionKey = keyof typeof specialization.talentRows[number]['directions'][number];
-            const neighbors: [number, number, DirectionKey][] = [
-                [row - 1, col, 'down'],
-                [row, col - 1, 'right'],
-                [row, col + 1, 'left'],
-                [row + 1, col, 'up'],
-            ];
-
-            return neighbors.some(([r, c, dir]) => {
-                if (r < 0 || r >= rows.length) return false;
-                const rowObj = rows[r];
-                if (c < 0 || c >= rowObj.directions.length) return false;
-                // Check directional flag
-                if (!rowObj.directions[c][dir]) return false;
-                return hasPurchased(r, c);
-            });
-        },
-        [rows, hasPurchased, specialization]
-    );
-
-    // Purchase a talent: update character store and add XP cost
-    const buyTalent = useCallback(
-        (row: number, col: number) => {
-            // A click can arrive before another XP update has rendered.
-            const current = useCharacterStore.getState().character;
-            const newStored: storedTalent = { key: rows[row].talents[col], row, col };
-            const quote = getTalentPurchaseQuote(current, specialization, newStored);
-            if (!quote.ok || !quote.canAfford || !current.specializations.includes(specKey)
-                || current.talents.some(sheet => sheet.specializationKey === specKey
-                    && sheet.talents.some(talent => talent.row === row && talent.col === col))) return;
-
-            // Clone and update the talents array
-            const existing = [...current.talents];
-            const idx = existing.findIndex(
-                (s) => s.specializationKey === specKey
-            );
-
-            if (idx >= 0) {
-                const bucket = existing[idx];
-                existing[idx] = {
-                    ...bucket,
-                    talents: [...bucket.talents, newStored],
-                };
-            } else {
-                existing.push({ specializationKey: specKey, talents: [newStored] });
-            }
-
-            // Update character with added talent and XP
-            updateCharacter({
-                talents: existing,
-                experience: {
-                    ...current.experience,
-                    usedExperience: current.experience.usedExperience + quote.cost,
-                },
-            });
-        },
-        [rows, specKey, specialization, updateCharacter]
-    );
-
-    // Sell a talent: remove from character store
-    // Has some mind-fuckery logic, so extra comments
-    const sellTalent = useCallback(
-        (row: number, col: number) => {
-            const current = useCharacterStore.getState().character;
-            // Clone existing talents for this specialization
-            const existing = [...current.talents];
-            const specIndex = existing.findIndex(
-                (s) => s.specializationKey === specKey
-            );
-            if (specIndex < 0) return;
-
-            // Original purchased talents
-            const bucket = existing[specIndex];
-            const originalTalents = bucket.talents;
-            if (!originalTalents.some(talent => talent.row === row && talent.col === col)) return;
-
-            // Remove the directly sold talent
-            let updatedTalents = originalTalents.filter(
-                (t) => !(t.row === row && t.col === col)
-            );
-
-            // Build a set of purchased coords for connectivity
-            const purchasedSet = new Set(updatedTalents.map((t) => `${t.row},${t.col}`));
-
-            // BFS from any talent in row 0
-            const queue: [number, number][] = [];
-            updatedTalents.forEach((t) => {
-                if (t.row === 0) queue.push([t.row, t.col]);
-            });
-
-            const reachable = new Set<string>();
-            while (queue.length > 0) {
-                const [r, c] = queue.shift()!;
-                const keyRC = `${r},${c}`;
-                if (reachable.has(keyRC) || !rows[r]?.talents?.[c]) continue;
-                reachable.add(keyRC);
-
-                // Traverse connections
-                const dirs = rows[r].directions?.[c] ?? {};
-                Object.entries(dirs).forEach(([dir, on]) => {
-                    if (!on) return;
-                    let nr = r, nc = c;
-                    switch (dir) {
-                        case 'down': nr++; break;
-                        case 'up': nr--; break;
-                        case 'left': nc--; break;
-                        case 'right': nc++; break;
-                    }
-                    const neighKey = `${nr},${nc}`;
-                    if (purchasedSet.has(neighKey) && !reachable.has(neighKey)) {
-                        queue.push([nr, nc]);
-                    }
-                });
-            }
-
-            // Filter out orphaned talents (not reachable)
-            const finalTalents = updatedTalents.filter((t) => reachable.has(`${t.row},${t.col}`));
-
-            // Determine which talents were removed (either sold or orphaned)
-            const finalKeys = new Set(finalTalents.map((t) => `${t.row},${t.col}`));
-            const removedTalents = originalTalents.filter(
-                (t) => !finalKeys.has(`${t.row},${t.col}`)
-            );
-
-            const refund = getTalentRefund(specialization, removedTalents);
-            if (!refund.ok) {
-                setSaleError({ specializationKey: specKey, message: refund.message });
-                return;
-            }
-            const spent = current.experience.usedExperience - refund.xp;
-            if (!Number.isSafeInteger(spent) || spent < 0) {
-                setSaleError({ specializationKey: specKey, message: 'The talent refund would exceed spent XP.' });
-                return;
-            }
-
-            // Update the bucket and character with refund
-            if (finalTalents.length > 0) {
-                existing[specIndex] = { ...bucket, talents: finalTalents };
-            } else {
-                // Remove the specialization entirely if no talents remain
-                existing.splice(specIndex, 1);
-            }
-
-            updateCharacter({
-                talents: existing,
-                experience: {
-                    ...current.experience,
-                    usedExperience: spent,
-                },
-            });
-        },
-        [specKey, rows, specialization, updateCharacter]
-    );
 
     // Measure visible cards, not the grid cells stretched to the tallest card.
     useLayoutEffect(() => {
@@ -343,7 +162,7 @@ export default function TalentSheet({ specialization, talents, speciesRanks }: T
 
     //Render
     return (<>
-        {saleError?.specializationKey === specKey && <p role="alert" className="error-text">{saleError.message}</p>}
+        {changeError?.specializationKey === specKey && <p role="alert" className="error-text">{changeError.message}</p>}
         <div className="talent-sheet" ref={containerRef}>
             <div
                 className="talent-grid"
@@ -361,9 +180,10 @@ export default function TalentSheet({ specialization, talents, speciesRanks }: T
                         // Keep the grid slot when a dataset omits a talent definition.
                         if (!talent) return <div key={`${rowIdx}-${colIdx}`} className="cell" />;
 
-                        const purchased = hasPurchased(rowIdx, colIdx);
-                        const available = isAvailable(rowIdx, colIdx);
-                        const quote = getTalentPurchaseQuote(character, specialization, { key: talentKey, row: rowIdx, col: colIdx });
+                        const position = { row: rowIdx, col: colIdx };
+                        const purchased = isTalentPurchased(character, specKey, position);
+                        const available = isTalentAvailable(character, specialization, position);
+                        const quote = getTalentPurchaseQuote(character, specialization, { key: talentKey, ...position });
                         const priceLabel = quote.ok ? `${quote.cost} XP` : 'XP cost unavailable';
                         const unaffordable = !purchased && quote.ok && !quote.canAfford;
                         const disabled = !available || !quote.ok || unaffordable;
@@ -401,9 +221,8 @@ export default function TalentSheet({ specialization, talents, speciesRanks }: T
                                         disabled={disabled}
                                         title={actionTitle}
                                         onClick={() => {
-                                            setSaleError(null);
-                                            if (purchased) sellTalent(rowIdx, colIdx);
-                                            else buyTalent(rowIdx, colIdx);
+                                            const result = changeTalent({ type: purchased ? 'sell' : 'purchase', ...position }, specialization);
+                                            setChangeError(result.ok ? null : { specializationKey: specKey, message: result.message });
                                         }}
                                     />
                                     {talent.forceTalent && <span className="talent-force" aria-hidden="true">
