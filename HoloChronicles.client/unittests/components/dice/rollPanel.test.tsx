@@ -66,7 +66,7 @@ describe('dice tray', () => {
         expect(screen.queryByText('Failure')).not.toBeInTheDocument();
     });
 
-    it('keeps earlier rolls, newest first, without repeating the one that is shown', () => {
+    it('lists the last rolls in the roll history, newest first', () => {
         vi.spyOn(Math, 'random').mockReturnValue(0.999);
         const roll = (label: string, pool: object) => {
             act(() => useDiceStore.getState().openRoll({ label, pool: createPool(pool) }));
@@ -74,18 +74,18 @@ describe('dice tray', () => {
         };
         render(<DiceTray />);
         click('Custom roll');
-        expect(screen.queryByRole('button', { name: /Earlier rolls/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /Roll history/ })).not.toBeInTheDocument();
         roll('Athletics', { proficiency: 1 });
-        expect(screen.queryByRole('button', { name: /Earlier rolls/ })).not.toBeInTheDocument();
         roll('Brawl', { difficulty: 1 });
-        click('Earlier rolls (1)');
-        const rows = () => within(screen.getByRole('list', { name: 'Earlier rolls' })).getAllByRole('listitem').map(row => row.textContent);
-        expect(rows()).toEqual(['Athletics1Triumph1successSuccess']);
-        // Changing the dice clears the shown result, which is then an earlier roll too.
-        click('Add Boost die');
+        click('Roll history (2)');
+        const rows = () => within(screen.getByRole('list', { name: 'Roll history' })).getAllByRole('listitem').map(row => row.textContent);
         expect(rows()).toEqual(['Brawl1failure1threatFailure', 'Athletics1Triumph1successSuccess']);
         for (let i = 0; i < 12; i++) act(() => useDiceStore.getState().roll());
-        expect(useDiceStore.getState().history).toHaveLength(10);
+        expect(rows()).toHaveLength(10);
+        // Escape in the history closes only the history.
+        fireEvent.keyDown(screen.getByRole('list', { name: 'Roll history' }), { key: 'Escape' });
+        expect(screen.queryByRole('region', { name: 'Roll history' })).not.toBeInTheDocument();
+        expect(screen.getByRole('dialog', { name: 'Roll: Brawl' })).toBeInTheDocument();
     });
 
     it('does not call a Force roll a success or failure', () => {
@@ -157,9 +157,9 @@ describe('3D dice', () => {
     it('keeps a throw in the history when its dice are taken away in the air', async () => {
         await openWith3d();
         act(() => { scene.options!.onThrow(); });
-        expect(screen.queryByRole('button', { name: /Earlier rolls/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /Roll history/ })).not.toBeInTheDocument();
         click('Add Boost die');
-        expect(screen.getByRole('button', { name: 'Earlier rolls (1)' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Roll history (1)' })).toBeInTheDocument();
     });
 
     it('shows the result right away when 3D dice are turned off during a throw', async () => {
