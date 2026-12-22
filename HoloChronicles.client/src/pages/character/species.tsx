@@ -14,6 +14,7 @@ import {
     getSpeciesTalents, getSubSpeciesKey, NO_SPECIES_CHOICES, skillMatchesType,
 } from '@/domain/character/species';
 import { resolveCareerSkillKeys } from '@/domain/character/careerSkills';
+import { LoadError } from '@/components/ui/loadError';
 import { FilterDialog, FilterSummary, usePersistentFilters } from '@/components/ui/filterPanel';
 import { matchesFilters } from '@/lib/filters';
 import { speciesFilterDefault, speciesFilterGroups } from './speciesFilters';
@@ -81,8 +82,7 @@ export default function SpeciesPage() {
 
     const sources = [speciesData, skillsData, talentsData, careersData, specializationsData];
     if (sources.some(source => source.loading)) return <p>Loading…</p>;
-    const loadError = sources.find(source => source.error)?.error;
-    if (loadError) return <p role="alert" className="error-text">{loadError}</p>;
+    if (sources.some(source => source.error)) return <LoadError sources={sources} />;
     const species = speciesData.data;
     if (!species || !skillsData.data || !careersData.data || !specializationsData.data) return <p role="alert" className="error-text">Data missing.</p>;
 

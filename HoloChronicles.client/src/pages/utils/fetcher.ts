@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { fetchDataWithRetryAndCache } from '@/api/dataFetcher';
 
 /**
@@ -37,23 +37,19 @@ export function useCachedData<T>(apiUrl: string, cacheKey: string) {
     const [data, setData] = useState<T | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
         let cancelled = false;
 
         (async () => {
             setLoading(true);
+            setError(null);
             try {
                 const result = await fetchDataWithRetryAndCache<T>(apiUrl, cacheKey);
-                if (!cancelled) {
-                    if (result) setData(result);
-                    else setError('No data returned');
-                }
+                if (!cancelled) setData(result);
             } catch (e) {
-                if (!cancelled) {
-                    console.error(e);
-                    setError(`Failed to fetch ${cacheKey}`);
-                }
+                if (!cancelled) setError(e instanceof Error ? e.message : 'The game data couldn\'t be loaded.');
             } finally {
                 if (!cancelled) setLoading(false);
             }
@@ -62,7 +58,10 @@ export function useCachedData<T>(apiUrl: string, cacheKey: string) {
         return () => {
             cancelled = true;
         };
-    }, [apiUrl, cacheKey]);
+    }, [apiUrl, cacheKey, attempt]);
 
-    return { data, loading, error };
+    /** Request the data again after an error. */
+    const retry = useCallback(() => setAttempt(count => count + 1), []);
+
+    return { data, loading, error, retry };
 }

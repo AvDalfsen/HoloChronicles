@@ -10,6 +10,7 @@ import { PlusSquare } from 'lucide-react';
 import { FormattedDescription } from '@/lib/descriptionFormatter';
 import { bookLine, BOOK_LINES, sourceAbbreviations, sourceBook } from '@/lib/sourceBooks';
 import { Button } from '@/components/ui/button';
+import { LoadError } from '@/components/ui/loadError';
 import { FilterDialog, FilterSummary, usePersistentFilters } from '@/components/ui/filterPanel';
 import { matchesFilters } from '@/lib/filters';
 import { careerFilterGroups } from './careerFilters';
@@ -56,7 +57,7 @@ export default function Careers() {
     }, [shownKey]);
 
     if (careers.loading || skills.loading || specializations.loading || species.loading) return <p>Loading…</p>;
-    if (careers.error || skills.error || specializations.error) return <p role="alert" className="error-text">{careers.error || skills.error || specializations.error}</p>;
+    if (careers.error || skills.error || specializations.error) return <LoadError sources={[careers, skills, specializations]} />;
     if (!careers.data || !skills.data || !specializations.data) return <p role="alert" className="error-text">Data missing.</p>;
 
     const current = careers.data.find(career => career.key === character.career);

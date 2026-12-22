@@ -7,6 +7,7 @@ import {
     SPECIES_API_KEY, SPECIES_CACHE_KEY,
 } from '@/pages/utils/fetcher'
 import { Button } from '@/components/ui/button';
+import { LoadError } from '@/components/ui/loadError';
 
 export default function CharacterLanding() {
     const navigate = useNavigate();
@@ -16,7 +17,7 @@ export default function CharacterLanding() {
 
     const hasStoredCharacter = storedCharacter?.name?.trim() !== ''; // crude check for presence
 
-    const { data: species, loading: loadingSpecies, error: errorSpecies } =
+    const { data: species, loading: loadingSpecies, error: errorSpecies, retry } =
         useCachedData<Species[]>(SPECIES_API_KEY, SPECIES_CACHE_KEY);
 
     if (loadingSpecies) {
@@ -24,11 +25,7 @@ export default function CharacterLanding() {
     }
 
     if (errorSpecies) {
-        return (
-            <p className="error-text">
-                {errorSpecies}
-            </p>
-        );
+        return <LoadError sources={[{ error: errorSpecies, retry }]} />;
     }
 
     if (!species) {

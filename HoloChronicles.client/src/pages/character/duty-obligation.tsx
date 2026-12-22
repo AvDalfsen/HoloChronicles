@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/ui/loadError';
 import { Characteristic } from '@/types/characteristic';
 import { useCharacterStore } from '@/stores/characterStore';
 import {
@@ -8,7 +9,7 @@ import {
 export default function DutyObligation() {
     const { character, updateCharacter } = useCharacterStore();
 
-    const { data: characteristics, loading: loadingChars, error: errorChars } =
+    const { data: characteristics, loading: loadingChars, error: errorChars, retry } =
         useCachedData<Characteristic[]>(CHARACTERISTICS_API, CHARACTERISTICS_CACHE_KEY);
 
     if (loadingChars) {
@@ -16,11 +17,7 @@ export default function DutyObligation() {
     }
 
     if (errorChars) {
-        return (
-            <p className="error-text">
-                {errorChars}
-            </p>
-        );
+        return <LoadError sources={[{ error: errorChars, retry }]} />;
     }
 
     if (!characteristics) {

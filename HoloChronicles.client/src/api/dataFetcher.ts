@@ -1,63 +1,70 @@
 import { getCachedData, setCachedData } from './cache';
 
-// Generic function to fetch data from an API with retry logic and caching
-// This function will first check if there's data already cached under the same name. If there is, it will return the cached data.
-// If not, it will attempt to fetch the data from the API.
+/** Waits before the second and later attempts, in milliseconds. */
+const RETRY_DELAYS = [500, 1000, 2000, 4000];
 
-export const fetchDataWithRetryAndCache = async<T>(
-    url: string,
-    cacheKey: string,
-    attempts = 5,
-    delay = 1000
-): Promise<T | null > => {
-    for (let i = 0; i < attempts; i++) {
-        try {
-            const cachedData = getCachedData<T>(cacheKey);
-            if (cachedData) {
-                return cachedData;
-            } else {
-                const isBackendReady = await checkBackendReady();
-                if (isBackendReady) {
-                    const response = await fetch(`${url}`);
-                    if (response.ok) {
-                        const data: T = await response.json();
-                        setCachedData<T>(cacheKey, data);
-                        return data;
-                    } else {
-                        console.error(`Failed to fetch data from ${url}:`, response.statusText);
-                        throw new Error('Failed to fetch data');
-                    }
-                }
-            }
-        } catch (err) {
-            console.error(`Error during API fetch attempt ${i + 1}:`, err);
-        }
+const SERVER_DOWN = 'The server can\'t be reached or isn\'t working right now, so the game data couldn\'t be loaded.';
 
-        await new Promise(res => setTimeout(res, delay));
+/** A failed request. Only failures that can pass by themselves (no connection, a server error) are worth repeating. */
+class RequestError extends Error {
+    readonly canRetry: boolean;
+    constructor(message: string, canRetry: boolean) {
+        super(message);
+        this.canRetry = canRetry;
     }
+}
 
-    return null;
-};
-
-// Check if the backend is ready, if it has been checked before during this session, no need to call the API again
-const checkBackendReady = async (): Promise<boolean> => {
-    const storedHealthStatus = sessionStorage.getItem('apiHealth');
-
-    if (storedHealthStatus !== null) {
-        return storedHealthStatus === 'true';
-    }
-
+async function requestJson<T>(url: string): Promise<T> {
+    let response: Response;
     try {
-        const response = await fetch('/api/healthcheck');
-        const isHealthy = response.ok;
-
-        sessionStorage.setItem('apiHealth', String(isHealthy));
-
-        return isHealthy;
-    } catch (error) {
-        console.error("Error checking backend readiness:", error);
-        sessionStorage.setItem('apiHealth', 'false');
-        return false;
+        response = await fetch(url);
+    } catch {
+        throw new RequestError(SERVER_DOWN, true);
     }
-};
+    if (response.status >= 500) throw new RequestError(SERVER_DOWN, true);
+    if (!response.ok) throw new RequestError(`The server refused the request for game data (error ${response.status}).`, false);
+    try {
+        return await response.json() as T;
+    } catch (error) {
+        // Text that isn't JSON stays wrong; anything else means that the connection broke halfway.
+        if (error instanceof SyntaxError) throw new RequestError('The server sent game data that can\'t be read.', false);
+        throw new RequestError(SERVER_DOWN, true);
+    }
+}
 
+async function requestWithRetry<T>(url: string): Promise<T> {
+    for (let attempt = 0; ; attempt++) {
+        try {
+            return await requestJson<T>(url);
+        } catch (error) {
+            console.error(`Attempt ${attempt + 1} to load ${url} failed:`, error);
+            if (!(error instanceof RequestError) || !error.canRetry || attempt >= RETRY_DELAYS.length) throw error;
+        }
+        await new Promise(resolve => setTimeout(resolve, RETRY_DELAYS[attempt]));
+    }
+}
+
+/** Requests that are still running, so that pages needing the same data share one. */
+const running = new Map<string, Promise<unknown>>();
+
+/**
+ * Game data from the browser's cache, or else from the server. The request itself shows whether the server works: it's
+ * repeated a few times when the server can't be reached, and nothing about a failure is remembered. Throws an error
+ * with a message for the player when the data can't be loaded.
+ */
+export async function fetchDataWithRetryAndCache<T>(url: string, cacheKey: string): Promise<T> {
+    const cached = getCachedData<T>(cacheKey);
+    if (cached) return cached;
+
+    let request = running.get(cacheKey) as Promise<T> | undefined;
+    if (!request) {
+        request = requestWithRetry<T>(url)
+            .then(data => {
+                setCachedData<T>(cacheKey, data);
+                return data;
+            })
+            .finally(() => running.delete(cacheKey));
+        running.set(cacheKey, request);
+    }
+    return request;
+}

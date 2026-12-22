@@ -4,6 +4,7 @@ import type { Talent } from '@/types/talent';
 import type { Career } from '@/types/career';
 import type { Specialization } from '@/types/specialization';
 import TalentSheet from '@/pages/utils/talentSheet';
+import { LoadError } from '@/components/ui/loadError';
 import { Button } from '@/components/ui/button';
 import { FilterDialog, FilterSummary, usePersistentFilters } from '@/components/ui/filterPanel';
 import { matchesFilters } from '@/lib/filters';
@@ -33,7 +34,7 @@ export default function Talents() {
     const species = useCachedData<Species[]>(SPECIES_API_KEY, SPECIES_CACHE_KEY);
 
     if (specs.loading || talents.loading || careers.loading || species.loading) return <p>Loading…</p>;
-    if (specs.error || talents.error || careers.error) return <p role="alert">{specs.error || talents.error || careers.error}</p>;
+    if (specs.error || talents.error || careers.error) return <LoadError sources={[specs, talents, careers]} />;
     if (!specs.data || !talents.data || !careers.data) return <p role="alert">Data missing.</p>;
 
     const career = careers.data.find(item => item.key === character.career);

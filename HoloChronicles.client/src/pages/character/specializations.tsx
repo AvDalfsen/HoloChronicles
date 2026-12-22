@@ -26,6 +26,7 @@ import { FreeRanksLeft, InfoToggle, Section, StatStrip, type StatTile } from '@/
 import { ForceWarning } from '@/components/character/forceWarning';
 import { TalentTreePreview } from '@/components/character/talentTreePreview';
 import { Button } from '@/components/ui/button';
+import { LoadError } from '@/components/ui/loadError';
 import { FilterDialog, FilterSummary, usePersistentFilters } from '@/components/ui/filterPanel';
 import { matchesFilters } from '@/lib/filters';
 import { specializationFilterDefault, specializationFilterGroups, talentKeys } from './specializationFilters';
@@ -79,7 +80,7 @@ export default function Specializations() {
     }, [shownKey]);
 
     if (specs.loading || careers.loading || skills.loading || species.loading || talents.loading) return <p>Loading…</p>;
-    if (specs.error || careers.error || skills.error) return <p role="alert" className="error-text">{specs.error || careers.error || skills.error}</p>;
+    if (specs.error || careers.error || skills.error) return <LoadError sources={[specs, careers, skills]} />;
     if (!specs.data || !careers.data || !skills.data) return <p role="alert" className="error-text">Data missing.</p>;
 
     const career = careers.data.find(item => item.key === character.career);

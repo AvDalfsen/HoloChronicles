@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { LoadError } from '@/components/ui/loadError';
 import { Button } from '@/components/ui/button';
 import { Check, Minus, Plus } from 'lucide-react';
 import type { Skill } from '@/types/skill';
@@ -46,9 +47,8 @@ export default function Skills() {
     const characteristics = useCachedData<Characteristic[]>(CHARACTERISTICS_API, CHARACTERISTICS_CACHE_KEY);
 
     if (skills.loading || careers.loading || specializations.loading || species.loading || characteristics.loading) return <p>Loading…</p>;
-    if (skills.error || !skills.data) {
-        return <p role="alert" className="error-text">{skills.error || 'Skill definitions are missing. No edits have been applied.'}</p>;
-    }
+    if (skills.error) return <LoadError sources={[skills]} />;
+    if (!skills.data) return <p role="alert" className="error-text">Skill definitions are missing. No edits have been applied.</p>;
 
     const definitions: SkillDefinitions = {
         skills: skills.data,
@@ -74,9 +74,7 @@ export default function Skills() {
 
     return (
         <div className="page skills-page">
-            {(careers.error || specializations.error) && (
-                <p role="alert" className="error-text">{careers.error || specializations.error}</p>
-            )}
+            <LoadError sources={[careers, specializations, species, characteristics]} />
             {actionError && <p role="alert" className="error-text">{actionError}</p>}
             {!ownSpecies && <p role="alert" className="callout text-sm">
                 {character.species ? 'The selected species definitions are missing, so characteristics can\'t be bought.'
