@@ -572,6 +572,56 @@
   /* Cybernetics: their own box, filled when an implant raises the skill or characteristic. Read-only. */
   .rank-pip-cyber { @apply bg-cyber border-cyber; }
 
+  .dice-pool-button {
+    @apply flex w-fit items-center rounded border border-border px-0.5 cursor-pointer outline-none
+           hover:border-primary hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring;
+  }
+
+  /*
+   * Dice (components/dice). The bubble and the roll panel share the bottom right corner. Die colours are those of the
+   * real dice, the same in every theme. A die is as large as its font size.
+   */
+  .dice-bubble {
+    @apply fixed right-4 bottom-4 z-40 w-12 h-12 rounded-full bg-primary text-primary-foreground shadow-lg cursor-pointer
+           flex items-center justify-center outline-none hover:bg-primary/90 focus-visible:ring-4 focus-visible:ring-ring/50;
+  }
+  .roll-panel {
+    @apply fixed right-4 bottom-4 z-40 w-108 overflow-y-auto rounded-lg border bg-popover text-popover-foreground shadow-xl
+           p-4 space-y-3 outline-none;
+    max-height: calc(100vh - 3.5rem - 2rem);
+  }
+  .roll-result { @apply rounded-md bg-background/60 p-3 space-y-2; }
+  .roll-outcome { @apply font-display text-3xl font-semibold uppercase tracking-wide leading-none; }
+  .roll-symbol { @apply inline-flex items-center gap-1 font-medium; }
+  .roll-symbol-rare { @apply font-display text-xl font-semibold uppercase tracking-wide; }
+  .die { @apply relative inline-block shrink-0; width: 1em; height: 1em; color: #000; }
+  .die-shape { @apply absolute inset-0 w-full h-full; stroke: rgb(0 0 0 / 0.45); stroke-width: 1.5; }
+  .die-symbols { @apply absolute inset-0 flex flex-col items-center justify-center; }
+  .die-symbols svg { width: 56%; height: 56%; }
+  .die-symbols-two svg { width: 36%; height: 36%; }
+  /* The eight-sided dice are drawn as a narrow diamond */
+  :is(.die-ability, .die-difficulty) .die-symbols svg { width: 44%; height: 44%; }
+  :is(.die-ability, .die-difficulty) .die-symbols-two svg { width: 31%; height: 31%; }
+  .die-boost { fill: #a0d9f5; }
+  .die-ability { fill: #52b849; }
+  .die-proficiency { fill: #fee800; }
+  .die-setback { fill: #000; color: #fff; }
+  .die-difficulty { fill: #532380; color: #fff; }
+  .die-challenge { fill: #e3171f; color: #fff; }
+  .die-force { fill: #fff; }
+  .die-setback .die-shape, .die-difficulty .die-shape { stroke: #8a97a6; } /* they would vanish on a dark panel */
+  .die-rolled { font-size: 3rem; }
+  .die-rare { filter: drop-shadow(0 0 5px var(--primary)); }
+  @media (prefers-reduced-motion: no-preference) {
+    .die-rolled { animation: die-tumble 0.4s ease-out; }
+    .die-rare { animation: die-tumble 0.4s ease-out, die-rare 0.5s ease-out 0.4s; }
+  }
+  @keyframes die-tumble { from { transform: translateY(-1rem) rotate(-270deg) scale(0.5); opacity: 0; } }
+  @keyframes die-rare { 40% { transform: scale(1.35); } }
+  /* Room to scroll the last line clear of the bubble, on windows where the page reaches that corner */
+  @media (max-width: 1999px) { .skills-page { @apply pb-14; } }
+  .split-detail { @apply pb-14; }
+
   /* Range slider */
   .range-track { @apply absolute top-1/2 -translate-y-1/2 h-1 w-full rounded bg-muted; }
   .range-fill { @apply absolute top-1/2 -translate-y-1/2 h-1 rounded bg-info; }

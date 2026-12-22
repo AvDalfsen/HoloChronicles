@@ -1,5 +1,6 @@
 import TopBar from '@/components/character/topBar';
 import Sidebar from '@/components/character/sideBar';
+import { DiceTray } from '@/components/dice/rollPanel';
 import { Outlet } from 'react-router-dom';
 
 export default function CharacterLayout() {
@@ -12,6 +13,7 @@ export default function CharacterLayout() {
                     <Outlet />
                 </main>
             </div>
+            <DiceTray />
         </div>
     );
 }

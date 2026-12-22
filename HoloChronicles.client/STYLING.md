@@ -14,7 +14,8 @@ without touching page logic.
 | Fonts, bundled with their licences | `src/assets/fonts`, loaded at the top of `src/index.css` |
 | Named building blocks (app shell, pages, cards, dialogs, tables, buttons, chips, talent tree…) | `src/index.css`: `@layer components` |
 | Which button classes each `<Button>` variant and size uses | `src/components/ui/button.tsx` |
-| Dice and symbol icons | `src/components/ui/diceIcons.tsx` (game colours, fixed on purpose) |
+| Dice and symbol icons in text | `src/components/ui/diceIcons.tsx` (game colours, fixed on purpose) |
+| Dice with their sides, and the roll panel | `src/components/dice`, with the die colours in `src/index.css` (`die-…`) |
 
 `src/index.css` is the only stylesheet.
 
@@ -99,6 +100,9 @@ Repeated pieces have a class name in `@layer components`, so restyling one of th
 - Skills page: `skills-page` (grows with the window by enlarging `--spacing` and the text sizes together, so it fills large screens), `skill-columns` (two equal columns when the main area is at least 80rem wide) with `skill-notes`, `skill-row` (with `skill-row-highlight` for the skills of the hovered characteristic), `char-strip` with `char-tile`, `char-medallion` and `char-banner` for the characteristics strip (`char-tile-sm` for the smaller read-only version on the species card) (with `char-medallion-cyber` and `char-cyber-badge` when cybernetics raise it), `rank-pip` (with `rank-pip-free`, `rank-pip-bought`, and `rank-pip-cyber` for an extra box only when cybernetics add a rank); long
   hover text such as a skill's description uses `info-popover-wide`; the box opens upwards (`info-popover-above`)
   or leftwards when it would not fit
+- Dice: `dice-bubble` (custom roll, bottom right), `roll-panel` with `roll-result`, `roll-outcome` and `roll-symbol`, `die` with
+  `die-<type>` for its colour (as large as its font size), `die-rolled` and `die-rare` (Triumph and Despair) for the
+  animation, which is skipped when the system asks for reduced motion, and `dice-pool-button` for a pool that can be rolled
 - Talent tree preview (read-only, in the specialization card): `talent-preview`, `talent-preview-owned`,
   `talent-preview-name`, `talent-preview-cost`, `talent-link-across`, `talent-link-down`
 

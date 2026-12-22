@@ -15,6 +15,8 @@ import * as diceIcons from '@/components/ui/diceIcons';
 import { InfoToggle } from '@/components/character/detailCard';
 import { FormattedDescription } from '@/lib/descriptionFormatter';
 import { useCharacterStore } from '@/stores/characterStore';
+import { useDiceStore } from '@/stores/diceStore';
+import { createPool, DEFAULT_DIFFICULTY } from '@/domain/dice/dice';
 import { getSkillDicePool, getSkillTotalRanks, getSkillTrainingRank, planSkillPurchaseChange, type SkillDefinitions } from '@/domain/character/skills';
 import { resolveCareerSkillKeys } from '@/domain/character/careerSkills';
 import { CHARACTERISTIC_SHORT, skillGroup, type SkillGroup } from './skillGroups';
@@ -120,7 +122,7 @@ function SkillNotes({ careerOnly, onCareerOnly }: { careerOnly: boolean; onCaree
                     <span>Some species can train a skill further during character creation: Corellian Humans can take Piloting to
                         rank 3, for instance.</span>
                     <span>The dice show the pool for a check: the higher of skill rank and characteristic sets the number of dice,
-                        and the lower one sets how many of them are upgraded to proficiency dice.</span>
+                        and the lower one sets how many of them are upgraded to proficiency dice. Click them to roll.</span>
                     <span>On both, the minus button undoes the highest bought rank and refunds what it cost, and the ⓘ next to a
                         name tells what it covers.</span>
                 </InfoToggle>
@@ -169,6 +171,7 @@ function SkillRow({ skill, character, definitions, isCareer, onChange, highlight
     const increase = planSkillPurchaseChange(character, { key: skill.key, delta: 1 }, definitions);
     const decrease = planSkillPurchaseChange(character, { key: skill.key, delta: -1 }, definitions);
     const pool = getSkillDicePool(character, skill);
+    const openRoll = useDiceStore(state => state.openRoll);
     const saved = character.skills.find(item => item.key === skill.key);
     const charKey = saved?.charKeyOverride ?? skill.charKey;
     const highlighted = !!highlight && getCharacteristicKey(charKey) === highlight;
@@ -204,10 +207,14 @@ function SkillRow({ skill, character, definitions, isCareer, onChange, highlight
         </td>
         <td className="table-cell-small text-left">
             {pool.ok ? (
-                <span className="flex items-center dice-pool" role="img" aria-label={`${skill.name} dice pool: ${pool.proficiency} proficiency, ${pool.ability} ability`}>
-                    {Array.from({ length: pool.proficiency }, (_, index) => <diceIcons.proficiencyIcon key={'p' + index} />)}
-                    {Array.from({ length: pool.ability }, (_, index) => <diceIcons.abilityIcon key={'a' + index} />)}
-                </span>
+                <button type="button" className="dice-pool-button" aria-label={`Roll ${skill.name}`} title={`Roll ${skill.name}`}
+                    onClick={() => openRoll({ label: skill.name,
+                        pool: createPool({ proficiency: pool.proficiency, ability: pool.ability, difficulty: DEFAULT_DIFFICULTY }) })}>
+                    <span className="flex items-center dice-pool" role="img" aria-label={`${skill.name} dice pool: ${pool.proficiency} proficiency, ${pool.ability} ability`}>
+                        {Array.from({ length: pool.proficiency }, (_, index) => <diceIcons.proficiencyIcon key={'p' + index} />)}
+                        {Array.from({ length: pool.ability }, (_, index) => <diceIcons.abilityIcon key={'a' + index} />)}
+                    </span>
+                </button>
             ) : <span role="alert" className="error-text text-xs">{pool.message}</span>}
         </td>
     </tr>;

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import Skills from '@/pages/character/skills';
 import { useCharacterStore } from '@/stores/characterStore';
+import { useDiceStore } from '@/stores/diceStore';
 import { useCachedData, CAREERS_API_KEY, CHARACTERISTICS_API, SKILLS_API_KEY, SPECIES_API_KEY } from '@/pages/utils/fetcher';
 import type { Skill } from '@/types/skill';
 import { humanSpecies, skillDefinitions } from '../../fixtures/character';
@@ -52,6 +53,16 @@ describe('skills page layout', () => {
         expect(screen.getByRole('button', { name: 'Increase Athletics' })).toBeInTheDocument();
         fireEvent.mouseEnter(screen.getByRole('button', { name: 'About Athletics' }).parentElement!);
         expect(screen.getByRole('tooltip')).toHaveTextContent('Athletics covers things.');
+    });
+});
+
+describe('rolling a skill', () => {
+    it('opens the roll panel with the skill\'s own dice, at Average difficulty', () => {
+        render(<Skills />);
+        fireEvent.click(screen.getByRole('button', { name: 'Roll Brawl' }));
+        const { request, pool } = useDiceStore.getState();
+        expect(request?.label).toBe('Brawl');
+        expect(pool).toMatchObject({ ability: 2, proficiency: 0, difficulty: 2 });
     });
 });
 
