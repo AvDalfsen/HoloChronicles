@@ -61,7 +61,7 @@ export default function Specializations() {
     const [actionError, setActionError] = useState<string | null>(null);
     const [pending, setPending] = useState<PendingChange | null>(null);
     const [search, setSearch] = useState('');
-    const filters = usePersistentFilters('specializations');
+    const savedFilters = usePersistentFilters('specializations');
     const [filtersOpen, setFiltersOpen] = useState(false);
     const specs = useCachedData<Specialization[]>(SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY);
     const careers = useCachedData<Career[]>(CAREERS_API_KEY, CAREERS_CACHE_KEY);
@@ -93,7 +93,8 @@ export default function Specializations() {
             : planCharacterChoice(character, { type: 'starting-specialization', key: shown.key }, definitions))
         : null;
     const filterGroups = specializationFilterGroups(specs.data, careers.data, skills.data, talents.data ?? []);
-    const filterState = filters.resolve(specializationFilterDefault(filterGroups));
+    const filters = savedFilters.forData(filterGroups, specializationFilterDefault(filterGroups));
+    const filterState = filters.state;
     const needle = search.trim().toLowerCase();
     const talentName = (key: string) => talents.data?.find(talent => talent.key === key)?.name ?? key;
     // The search finds a specialization by its name or by any talent in its tree.

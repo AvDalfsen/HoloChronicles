@@ -137,3 +137,34 @@ export function pruneState<T>(state: FilterState, groups: readonly FilterGroup<T
     }
     return pruned;
 }
+
+/**
+ * Filters as they are saved. A group that starts with everything selected (the books) only keeps its differences from
+ * the page's default, with 'off' for an option that was switched off. An option added to the data later then follows
+ * the default instead of staying hidden.
+ */
+export type SavedFilterState = Record<string, Omit<GroupState, 'chips'> & { chips: Record<string, ChipState | 'off'> }>;
+
+export function toSavedFilters<T>(state: FilterState, groups: readonly FilterGroup<T>[], pageDefault: FilterState): SavedFilterState {
+    const saved: SavedFilterState = pruneState(state, groups);
+    for (const group of groups.filter(item => item.selectAll)) {
+        const current = groupState(state, group.key);
+        const initial = groupState(pageDefault, group.key).chips;
+        const changed = group.options.filter(({ value }) => current.chips[value] !== initial[value]);
+        saved[group.key] = { ...current, chips: Object.fromEntries(changed.map(({ value }) => [value, current.chips[value] ?? 'off'])) };
+    }
+    return saved;
+}
+
+/** The saved filters for the current data, without the chips whose option no longer exists. */
+export function fromSavedFilters<T>(saved: SavedFilterState, groups: readonly FilterGroup<T>[], pageDefault: FilterState): FilterState {
+    const state: FilterState = {};
+    for (const group of groups) {
+        const current = saved[group.key];
+        const initial = group.selectAll ? groupState(pageDefault, group.key) : EMPTY_GROUP;
+        const chips = Object.entries({ ...initial.chips, ...current?.chips })
+            .filter((entry): entry is [string, ChipState] => entry[1] !== 'off');
+        state[group.key] = { ...initial, ...current, chips: Object.fromEntries(chips) };
+    }
+    return pruneState(state, groups);
+}

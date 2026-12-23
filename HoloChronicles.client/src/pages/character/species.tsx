@@ -63,7 +63,7 @@ export default function SpeciesPage() {
     const [sortKey, setSortKey] = useState<SortKey>('name');
     const [sortAsc, setSortAsc] = useState(true);
     const [filter, setFilter] = useState('');
-    const filters = usePersistentFilters('species');
+    const savedFilters = usePersistentFilters('species');
     const [filtersOpen, setFiltersOpen] = useState(false);
     const [selectedKey, setSelectedKey] = useState<string | null>(null);
     /** The sub-species a player is looking at for a species they haven't chosen; selecting the species takes it. */
@@ -126,7 +126,8 @@ export default function SpeciesPage() {
 
     const needle = filter.trim().toLowerCase();
     const filterGroups = speciesFilterGroups(species, definitions.skills);
-    const filterState = filters.resolve(speciesFilterDefault(filterGroups));
+    const filters = savedFilters.forData(filterGroups, speciesFilterDefault(filterGroups));
+    const filterState = filters.state;
     const sortedSpecies = species.filter(item => (!needle || item.name?.toLowerCase().includes(needle)
         || item.subSpeciesList?.some(sub => sub.name?.toLowerCase().includes(needle))) && matchesFilters(item, filterGroups, filterState)).sort((a, b) => {
         let aVal: string | number | undefined;

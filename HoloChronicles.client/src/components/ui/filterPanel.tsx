@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import {
-    activeChipCount, clearGroup, includeAll, groupState, nextChipState, pruneState, setChip, setCombine, setRange,
-    type ChipState, type FilterGroup, type FilterState,
+    activeChipCount, clearGroup, fromSavedFilters, includeAll, groupState, nextChipState, pruneState, setChip, setCombine, setRange, toSavedFilters,
+    type ChipState, type FilterGroup, type FilterState, type SavedFilterState,
 } from '@/lib/filters';
 import { Button } from '@/components/ui/button';
 
@@ -11,9 +11,9 @@ import { Button } from '@/components/ui/button';
 
 interface StoredFilters {
     /** What the player has set; absent until they change something, so the default applies. */
-    current?: FilterState;
+    current?: SavedFilterState;
     /** A default the player saved. */
-    saved?: FilterState;
+    saved?: SavedFilterState;
 }
 
 const storageKey = (page: string) => `HoloChroniclesFilters.${page}`;
@@ -28,7 +28,7 @@ function readStored(page: string): StoredFilters {
 
 /**
  * Filter state for one page, kept between visits. The default is the one the player saved, or else the page's own
- * (the species page selects every book), which the page passes in once its data has loaded.
+ * (the species page selects every book). The page passes its filter groups and that default to forData once its data has loaded.
  */
 export function usePersistentFilters(page: string) {
     const [stored, setStored] = useState<StoredFilters>(() => readStored(page));
@@ -40,12 +40,20 @@ export function usePersistentFilters(page: string) {
         }
     }, [page, stored]);
     return {
-        resolve: (pageDefault: FilterState): FilterState => stored.current ?? stored.saved ?? pageDefault,
-        setState: (current: FilterState) => setStored(previous => ({ ...previous, current })),
-        saveDefault: (current: FilterState) => setStored({ current, saved: current }),
-        forgetSavedDefault: () => setStored(previous => ({ current: previous.current })),
-        resetToDefault: () => setStored(previous => ({ saved: previous.saved })),
-        hasSavedDefault: stored.saved !== undefined,
+        forData: <T,>(groups: readonly FilterGroup<T>[], pageDefault: FilterState = {}) => {
+            const chosen = stored.current ?? stored.saved;
+            return {
+                state: chosen ? fromSavedFilters(chosen, groups, pageDefault) : pageDefault,
+                setState: (state: FilterState) => setStored(previous => ({ ...previous, current: toSavedFilters(state, groups, pageDefault) })),
+                saveDefault: (state: FilterState) => {
+                    const saved = toSavedFilters(state, groups, pageDefault);
+                    setStored({ current: saved, saved });
+                },
+                forgetSavedDefault: () => setStored(previous => ({ current: previous.current })),
+                resetToDefault: () => setStored(previous => ({ saved: previous.saved })),
+                hasSavedDefault: stored.saved !== undefined,
+            };
+        },
     };
 }
 

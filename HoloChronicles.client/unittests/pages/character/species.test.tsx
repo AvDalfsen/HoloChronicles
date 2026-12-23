@@ -207,6 +207,23 @@ describe('species page', () => {
         expect(within(screen.getByRole('table', { name: 'Species' })).queryByText('Bothan')).toBeNull();
     });
 
+    it('ignores saved filters that are gone from the data, and shows a species from a book added later', () => {
+        const homebrew: Species = { ...humanSpecies, key: 'BREW', name: 'Homebrew', sources: ['Book of Spies - p. 2'], skillModifiers: [{ key: 'BREWING', rankStart: 1 }] };
+        const read = vi.mocked(useCachedData).getMockImplementation()!;
+        const showSpecies = (list: Species[]) => {
+            vi.mocked(useCachedData).mockImplementation(<T,>(url: string) => url === SPECIES_API_KEY
+                ? { data: list as T, loading: false, error: null } : read(url) as ReturnType<typeof useCachedData<T>>);
+            return render(<SpeciesPage />);
+        };
+        const { unmount } = showSpecies([homebrew, bothan]);
+        fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Free skill ranks: BREWING' }));
+        expect(screen.getByLabelText('1 of 2 species shown')).toBeInTheDocument();
+        unmount();
+        showSpecies([bothan, aqualish]);
+        expect(screen.getByLabelText('2 of 2 species shown')).toBeInTheDocument();
+    });
+
     it('limits starting XP with the slider and shows the range as a removable chip', () => {
         render(<SpeciesPage />);
         const table = () => screen.getByRole('table', { name: 'Species' });

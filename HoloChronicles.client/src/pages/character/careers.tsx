@@ -40,7 +40,7 @@ export default function Careers() {
     const character = useCharacterStore(state => state.character);
     const [selectedKey, setSelectedKey] = useState<string | null>(null);
     const [search, setSearch] = useState('');
-    const filters = usePersistentFilters('careers');
+    const savedFilters = usePersistentFilters('careers');
     const [filtersOpen, setFiltersOpen] = useState(false);
     const careers = useCachedData<Career[]>(CAREERS_API_KEY, CAREERS_CACHE_KEY);
     const skills = useCachedData<Skill[]>(SKILLS_API_KEY, SKILLS_CACHE_KEY);
@@ -66,7 +66,8 @@ export default function Careers() {
     const allowance = getFreeSkillAllowance(character, 'career', definitions);
     const selection = selected && !isCurrent ? planCharacterChoice(character, { type: 'career', key: selected.key }, definitions) : null;
     const filterGroups = careerFilterGroups(careers.data, skills.data, specializations.data);
-    const filterState = filters.resolve({});
+    const filters = savedFilters.forData(filterGroups);
+    const filterState = filters.state;
     const needle = search.trim().toLowerCase();
     // Your own career always stays in the list.
     const shownCareers = careers.data.filter(career => career.key === character.career

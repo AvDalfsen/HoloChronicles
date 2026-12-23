@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-    activeChipCount, clearGroup, includeAll, matchesFilters, nextChipState, optionsFrom, pruneState, setChip, setCombine, setRange, type FilterGroup, type FilterState,
+    activeChipCount, clearGroup, fromSavedFilters, includeAll, matchesFilters, nextChipState, optionsFrom, pruneState, setChip, setCombine, setRange, toSavedFilters, type FilterGroup, type FilterState,
 } from '@/lib/filters';
 
 interface Item { name: string; tags: string[] }
@@ -57,5 +57,40 @@ describe('filters', () => {
         expect(setRange(state, xp, [80, 120]).xp.range).toBeUndefined();
         expect(setRange({}, xp, [110, 90]).xp.range).toEqual([90, 110]);
         expect(clearGroup(state, 'xp').xp.range).toBeUndefined();
+    });
+});
+
+describe('saved filters', () => {
+    const books = (...keys: string[]): FilterGroup<Item> => ({ ...tags, key: 'books', selectAll: true, options: keys.map(value => ({ value, label: value })) });
+    // As on the pages: every book is on by default, except unofficial ones.
+    const initial = (group: FilterGroup<Item>): FilterState =>
+        ({ books: { combine: 'or', chips: Object.fromEntries(group.options.filter(option => option.value !== 'unofficial').map(option => [option.value, 'include' as const])) } });
+    const reopen = (state: FilterState, before: FilterGroup<Item>, after: FilterGroup<Item>) =>
+        fromSavedFilters(JSON.parse(JSON.stringify(toSavedFilters(state, [before], initial(before)))), [after], initial(after)).books.chips;
+
+    it('restores what was saved while the data stays the same', () => {
+        const group = books('x', 'y', 'z', 'unofficial');
+        const xp: FilterGroup<Item> = { key: 'xp', label: 'XP', options: [], values: () => [], range: { min: 80, max: 120, step: 5, numbers: () => [100] } };
+        let state = setChip(setChip(setChip(initial(group), 'books', 'x', undefined), 'books', 'y', 'exclude'), 'books', 'unofficial', 'include');
+        state = setRange(setCombine(setChip(state, 'tags', 'x', 'exclude'), 'tags', 'and'), xp, [85, 110]);
+        const groups = [group, tags, xp];
+        expect(fromSavedFilters(toSavedFilters(state, groups, initial(group)), groups, initial(group))).toEqual(state);
+    });
+
+    it('selects a book added later, but not an unofficial one, and keeps the others switched off', () => {
+        const before = books('x', 'y');
+        expect(reopen(setChip(initial(before), 'books', 'y', undefined), before, books('x', 'y', 'new', 'unofficial'))).toEqual({ x: 'include', new: 'include' });
+    });
+
+    it('shows the new books when none of the saved ones exist any more', () => {
+        const before = books('x', 'y');
+        expect(reopen(setChip(initial(before), 'books', 'y', undefined), before, books('p', 'q'))).toEqual({ p: 'include', q: 'include' });
+    });
+
+    it('ignores a required chip whose option is gone', () => {
+        const homebrew: FilterGroup<Item> = { ...tags, options: [...tags.options, { value: 'gone', label: 'Gone' }] };
+        const saved = toSavedFilters(setChip(setChip(setCombine({}, 'tags', 'and'), 'tags', 'gone', 'include'), 'tags', 'y', 'include'), [homebrew], {});
+        expect(names(fromSavedFilters(saved, [homebrew], {}))).toEqual([]);
+        expect(names(fromSavedFilters(saved, [tags], {}))).toEqual(['a', 'b']);
     });
 });

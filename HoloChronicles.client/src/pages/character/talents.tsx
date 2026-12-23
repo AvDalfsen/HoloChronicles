@@ -25,7 +25,7 @@ export default function Talents() {
     // On a narrow window the list folds away behind a button, so the tree keeps its room.
     const [listOpen, setListOpen] = useState(false);
     const [search, setSearch] = useState('');
-    const filters = usePersistentFilters('talents');
+    const savedFilters = usePersistentFilters('talents');
     const [filtersOpen, setFiltersOpen] = useState(false);
     const character = useCharacterStore(state => state.character);
     const careers = useCachedData<Career[]>(CAREERS_API_KEY, CAREERS_CACHE_KEY);
@@ -43,7 +43,8 @@ export default function Talents() {
     const speciesRanks = new Map(speciesTalents.map(talent => [talent.key, talent.ranks]));
 
     const filterGroups = talentTreeFilterGroups(specs.data, talents.data);
-    const filterState = filters.resolve(specializationFilterDefault(filterGroups));
+    const filters = savedFilters.forData(filterGroups, specializationFilterDefault(filterGroups));
+    const filterState = filters.state;
     const needle = search.trim().toLowerCase();
     const talentName = (key: string) => talents.data!.find(talent => talent.key === key)?.name ?? key;
     // The search finds a specialization by its name or by any talent in its tree.
