@@ -8,7 +8,7 @@ import Skills from '@/pages/character/skills';
 import Careers from '@/pages/character/careers';
 import Specializations from '@/pages/character/specializations';
 import Talents from '@/pages/character/talents';
-import { NotFound } from '@/pages/notFound';
+import NotFound from '@/pages/notFound';
 
 export default function CharacterRouter() {
     return (

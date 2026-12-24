@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from '@/App';
 import { useCachedData } from '@/pages/utils/fetcher';
 import { ThemeProvider } from '@/components/ui/theme-context';
+import { login } from '@/api/authentication';
+
+vi.mock('@/api/authentication', () => ({ login: vi.fn(), signup: vi.fn() }));
 
 vi.mock('@/pages/utils/fetcher', async importOriginal => ({
     ...await importOriginal<typeof import('@/pages/utils/fetcher')>(),
@@ -33,5 +36,20 @@ describe('addresses', () => {
     it.each(['/', '/character', '/character/build', '/character/build/talents', '/character/testCharacter'])('still opens %s', address => {
         open(address);
         expect(screen.queryByRole('heading', { name: 'Page not found' })).toBeNull();
+        expect(screen.getAllByRole('banner')).toHaveLength(1);
+        expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
+    });
+
+    it('keeps the player logged in on the way to another page', async () => {
+        vi.mocked(login).mockResolvedValue({ success: true, message: '' });
+        open('/');
+        fireEvent.click(screen.getByRole('button', { name: 'Login' }));
+        fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'leia' } });
+        fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'alderaan' } });
+        fireEvent.submit(screen.getByLabelText('Password').closest('form')!);
+        await screen.findByText('Logged in as: leia');
+        fireEvent.click(screen.getByRole('link', { name: 'GM' }));
+        expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+        expect(screen.getByText('Logged in as: leia')).toBeInTheDocument();
     });
 });

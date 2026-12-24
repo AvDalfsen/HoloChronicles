@@ -249,7 +249,7 @@
 
   /* Pages */
   .page { @apply space-y-4; }
-  .landing { @apply flex flex-col items-center justify-center min-h-screen gap-4 p-8; } /* centred start pages */
+  .landing { @apply flex-1 flex flex-col items-center justify-center gap-4 p-8; } /* centred start pages */
   .page-split { @apply w-full flex items-start justify-center gap-4 min-[1700px]:gap-6; } /* a list on the left, details on the right */
   .page-title { @apply font-display text-3xl font-semibold tracking-wide; }
   .subheading { @apply text-xl font-semibold; }
