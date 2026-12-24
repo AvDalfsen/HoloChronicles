@@ -354,6 +354,9 @@
 
   /* Forms */
   .input { @apply px-3 py-2 rounded border border-border bg-background text-foreground text-sm; }
+  .switch { @apply appearance-none shrink-0 w-7 h-4 p-0.5 rounded-full bg-muted-foreground/50 checked:bg-primary cursor-pointer transition-colors outline-none focus-visible:ring-ring/50 focus-visible:ring-[3px]; }
+  .switch::before { content: ""; @apply block size-3 rounded-full bg-background transition-transform; }
+  .switch:checked::before { @apply translate-x-3; }
 
   /*
    * Buttons. Use the <Button> component (components/ui/button.tsx) with a variant and size; it puts these classes

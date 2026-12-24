@@ -111,6 +111,19 @@ describe('creation characteristic operations without browser storage', () => {
         expect(character).toEqual(before);
     });
 
+    it('spends more XP than there is with unlimited XP, and refunds it, but keeps the rank limit', () => {
+        let character: Character = { ...createDefaultCharacter(), unlimitedExperience: true };
+        const { species } = character.characteristics.brawn;
+        for (let rank = species; rank < 5; rank++) character = apply(character, 'brawn', 1).character;
+        for (let rank = species; rank < 5; rank++) character = apply(character, 'agility', 1).character;
+        expect(getExperienceSummary(character).available).toBeLessThan(0);
+        expect(planCharacteristicPurchaseChange(character, { key: 'brawn', delta: 1 }, humanSpecies)).toMatchObject({ ok: false, code: 'rank-limit' });
+        // Switched off again: nothing is undone, but only refunds are possible.
+        character = { ...character, unlimitedExperience: undefined };
+        expect(planCharacteristicPurchaseChange(character, { key: 'cunning', delta: 1 }, humanSpecies)).toMatchObject({ ok: false, code: 'insufficient-xp' });
+        expect(planCharacteristicPurchaseChange(character, { key: 'brawn', delta: -1 }, humanSpecies)).toMatchObject({ ok: true, xpChange: -50 });
+    });
+
     it('allows spending exactly the remaining XP', () => {
         const character = createDefaultCharacter();
         character.experience.usedExperience = 80;

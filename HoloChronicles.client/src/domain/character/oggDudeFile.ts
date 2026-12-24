@@ -100,6 +100,7 @@ export function readOggDudeFile(xml: string, talents: readonly Talent[]): OggDud
             },
             usedExperience: readNumber(root, 'Experience', 'UsedExperience'),
         },
+        unlimitedExperience: readFlag(ours, 'UnlimitedExperience') || undefined,
         career: readText(root, 'Career', 'CareerKey'),
         // The first one is always the starting specialization, or empty without one.
         specializations: startingKey || owned.length ? [startingKey, ...owned] : [],
@@ -251,6 +252,7 @@ export function writeOggDudeFile(character: Character, definitions: OggDudeDefin
 
     writeAll(ensure(root, OUR_ELEMENT), {
         ShortDescription: character.description, CurrentWounds: character.wounds.current, CurrentStrain: character.strain.current,
+        UnlimitedExperience: character.unlimitedExperience,
     });
     // OggDude makes a picture of every portrait, also those of vehicles, and refuses the whole file when one is empty.
     for (const picture of Array.from(root.getElementsByTagName('Portrait'))) if (!picture.textContent?.trim()) picture.remove();

@@ -137,7 +137,7 @@ describe('writing a file for OggDude\'s generator', () => {
     });
 
     it('writes a character of our own, with the whole talent tree and our own fields', () => {
-        const character: Character = { ...createDefaultCharacter('Bell\u0007 <b>'), description: 'Short', career: 'CAREER', specializations: ['TECH'],
+        const character: Character = { ...createDefaultCharacter('Bell\u0007 <b>'), description: 'Short', unlimitedExperience: true, career: 'CAREER', specializations: ['TECH'],
             wounds: { threshold: 12, current: 3 }, talents: [{ specializationKey: 'TECH', talents: [{ key: 'GRIT', row: 0, col: 1 }] }],
             speciesChoices: { options: [], nonCareerSkills: [], optionSkills: [] } };
         const text = write(character);
@@ -147,6 +147,6 @@ describe('writing a file for OggDude\'s generator', () => {
         expect(['Class/ClassKey', 'Hook/HookKey', 'Attitude/AttitudeKey'].map(path => at(root, path))).toEqual(['LOW', 'OPP', 'ANCIENTRELIGION']);
         expect(at(root, 'Species/SelectedOptions/CharOption/OptionKey')).toBe('FIRST');
         expect(Array.from(root.querySelectorAll('Talents > CharTalent'), item => item.textContent)).toEqual(['ONCE00', 'GRIT10true', 'ONCE01', 'DEDI11']);
-        expect(read(text).character).toMatchObject({ name: 'Bell <b>', description: 'Short', wounds: { current: 3 }, talents: character.talents, career: 'CAREER' });
+        expect(read(text).character).toMatchObject({ name: 'Bell <b>', description: 'Short', unlimitedExperience: true, wounds: { current: 3 }, talents: character.talents, career: 'CAREER' });
     });
 });

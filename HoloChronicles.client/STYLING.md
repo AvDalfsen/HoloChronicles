@@ -86,7 +86,7 @@ Repeated pieces have a class name in `@layer components`, so restyling one of th
 - Tables and lists: `data-table`, `table-header`, `table-group-row`, `table-cell`, `table-cell-small`, `table-row`,
   `table-row-selected`, `list-row`. Where a click on a row selects it, the up and down arrow keys should too: give each
   row its key as `data-key` and call `useArrowKeys` (`src/lib/useArrowKeys.ts`)
-- Text and forms: `hint`, `todo` (what is left to pick), `error-text`, `link`, `input`
+- Text and forms: `hint`, `todo` (what is left to pick), `error-text`, `link`, `input`, `switch` (on a checkbox with `role="switch"`, for a setting that works at once)
 - Info buttons (optional background, shown on hover): `info-toggle`, `info-popover` (`info-popover-end` opens it
   leftwards); use `InfoToggle` or `Section`'s `help` in `components/character/detailCard.tsx`, or `HoverTip` for any other
   button with hover text

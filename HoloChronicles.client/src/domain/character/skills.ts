@@ -4,7 +4,7 @@ import type { Career } from '@/types/career';
 import type { Specialization } from '@/types/specialization';
 import type { Species } from '@/types/species';
 import { getCharacteristicKey, recalculateTotalCharacteristic } from './derivedStats';
-import { getExperienceSummary } from './experience';
+import { canAfford, getExperienceSummary } from './experience';
 import { capEffectiveRank } from './rankLimits';
 import { resolveCareerSkillKeys } from './careerSkills';
 
@@ -130,9 +130,8 @@ export function planSkillPurchaseChange(character: Character, change: SkillPurch
         const isCareer = status.keys.has(change.key);
         if (trainingRank >= 5) return reject('rank-limit', 'Skill purchases cannot raise the trained rank above 5.');
         xpChange = (trainingRank + 1) * 5 + (isCareer ? 0 : 5);
-        const { available } = getExperienceSummary(character);
-        if (available < xpChange) {
-            return reject('insufficient-xp', `This increase costs ${xpChange} XP; ${available} XP is available.`);
+        if (!canAfford(character, xpChange)) {
+            return reject('insufficient-xp', `This increase costs ${xpChange} XP; ${getExperienceSummary(character).available} XP is available.`);
         }
         updatedSkill = { ...withRanks(skill, purchasedRanks + 1, nonCareerRanks + (isCareer ? 0 : 1)), isCareer };
     } else {

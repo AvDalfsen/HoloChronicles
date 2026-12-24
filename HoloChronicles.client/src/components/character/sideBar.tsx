@@ -5,6 +5,7 @@ import { getStartingSpecializationKey } from '@/domain/character/specializationS
 
 export default function Sidebar() {
     const character = useCharacterStore(state => state.character);
+    const updateCharacter = useCharacterStore(state => state.updateCharacter);
     const experience = getExperienceSummary(character);
     const hasStartingSpecialization = Boolean(character.career && getStartingSpecializationKey(character));
 
@@ -93,9 +94,14 @@ export default function Sidebar() {
                 <div className="sidebar-summary order-1 space-y-2">
                     <div className="font-display text-lg font-semibold leading-tight">{character.name || 'New character'}</div>
                     <div className="flex items-baseline gap-2">
-                        <span className="font-display text-3xl font-semibold tabular-nums text-todo">{experience.available}</span>
+                        <span className={`font-display text-3xl font-semibold tabular-nums ${experience.available < 0 ? 'error-text' : 'text-todo'}`}>{experience.available}</span>
                         <span className="text-xs hint">of {experience.total} XP left</span>
                     </div>
+                    <label className="flex items-center gap-2 text-xs cursor-pointer" title="Spend more XP than you have, to try out a build">
+                        <input type="checkbox" role="switch" className="switch" checked={!!character.unlimitedExperience}
+                            onChange={event => updateCharacter({ unlimitedExperience: event.target.checked || undefined })} />
+                        Sandbox mode
+                    </label>
                     <dl className="grid min-[1200px]:grid-cols-2 gap-x-3 gap-y-1 text-xs tabular-nums [&_dt]:text-muted-foreground [&>div]:flex [&>div]:justify-between">
                         <div><dt>Wounds</dt><dd>{character.wounds.threshold}</dd></div>
                         <div><dt>Strain</dt><dd>{character.strain.threshold}</dd></div>

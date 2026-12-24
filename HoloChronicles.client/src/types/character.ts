@@ -20,6 +20,8 @@
         }
         usedExperience: number
     }
+    /** The player may spend more XP than the character has, to try out a build. */
+    unlimitedExperience?: boolean;
     /** Legacy cached available XP. Read domain getExperienceSummary for balances. */
     xp: number;
     career: string;

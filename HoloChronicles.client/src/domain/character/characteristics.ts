@@ -1,7 +1,7 @@
 import type { Character, CharacteristicKey } from '@/types/character';
 import type { Species } from '@/types/species';
 import { CHARACTERISTIC_KEYS, deriveCharacteristicStats } from './derivedStats';
-import { getExperienceSummary } from './experience';
+import { canAfford, getExperienceSummary } from './experience';
 
 /** Buy one paid rank (+1), or undo the highest purchased rank (-1). */
 export interface CharacteristicPurchaseChange {
@@ -49,7 +49,7 @@ export function planCharacteristicPurchaseChange(
             return reject('rank-limit', 'Direct XP purchases cannot raise a characteristic above 5.');
         }
         xpChange = (trainingRank + 1) * 10;
-        if (xp.available < xpChange) {
+        if (!canAfford(character, xpChange)) {
             return reject('insufficient-xp', `This increase costs ${xpChange} XP; ${xp.available} XP is available.`);
         }
     } else {

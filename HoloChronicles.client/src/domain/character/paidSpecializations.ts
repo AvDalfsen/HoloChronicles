@@ -1,7 +1,7 @@
 import type { Character, storedTalent } from '@/types/character';
 import type { SkillDefinitions } from './skills';
 import { resolveCareerSkillKeys } from './careerSkills';
-import { getExperienceSummary } from './experience';
+import { canAfford, getExperienceSummary } from './experience';
 import { getTalentRefund } from './talents';
 import { getUpdatedForceRating } from './forceRating';
 import { removeCareerSkillPicks, type SkillRefund } from './nonCareerPicks';
@@ -49,7 +49,7 @@ export function planPaidSpecializationChange(
     const specializationXP = purchasing
         ? getSpecializationPurchaseCost(character, specialization, career)
         : -getSpecializationSaleRefund(character, specialization);
-    if (purchasing && xp.available < specializationXP) {
+    if (purchasing && !canAfford(character, specializationXP)) {
         return reject('insufficient-xp', 'Not enough XP to purchase this specialization.');
     }
 

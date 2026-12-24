@@ -68,6 +68,7 @@ describe('buying a talent', () => {
         const poor = withTalents(['A']);
         poor.experience = { ...poor.experience, usedExperience: poor.xp - 9 };
         expect(plan(poor, 'purchase', 'C')).toMatchObject({ ok: false, code: 'insufficient-xp' });
+        expect(plan({ ...poor, unlimitedExperience: true }, 'purchase', 'C')).toMatchObject({ ok: true, character: { xp: -1 } });
         expect(planTalentChange(withTalents(['A']), { type: 'purchase', row: 9, col: 0 }, tree)).toMatchObject({ ok: false, code: 'missing-definition' });
         expect(plan({ ...withTalents([]), specializations: [] }, 'purchase', 'A')).toMatchObject({ ok: false, code: 'invalid-choice' });
     });

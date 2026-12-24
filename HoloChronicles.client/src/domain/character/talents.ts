@@ -1,6 +1,6 @@
 import type { Character, SpecializationTalents, storedTalent } from '@/types/character';
 import type { Specialization } from '@/types/specialization';
-import { getExperienceSummary } from './experience';
+import { canAfford, getExperienceSummary } from './experience';
 
 export type TalentPosition = Pick<storedTalent, 'row' | 'col'>;
 
@@ -80,10 +80,9 @@ function resolveTalentPrice(specialization: Specialization, { key, row, col }: s
 export function getTalentPurchaseQuote(character: Character, specialization: Specialization, talent: storedTalent) {
     const price = resolveTalentPrice(specialization, talent);
     if (!price.ok) return price;
-    const { total, spent, available } = getExperienceSummary(character);
-    const canAfford = [total, spent].every(value => Number.isSafeInteger(value) && value >= 0)
-        && (price.cost === 0 || available >= price.cost);
-    return { ...price, canAfford };
+    const { total, spent } = getExperienceSummary(character);
+    const isValid = [total, spent].every(value => Number.isSafeInteger(value) && value >= 0);
+    return { ...price, canAfford: isValid && canAfford(character, price.cost) };
 }
 
 /** Refund paid occurrences at their current dataset price. */

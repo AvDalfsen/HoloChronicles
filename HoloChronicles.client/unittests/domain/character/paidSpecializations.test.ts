@@ -23,6 +23,14 @@ function accepted<T extends PaidSpecializationResult | CharacterChoiceResult>(re
 }
 
 describe('paid specialization transactions', () => {
+    it('needs enough XP, unless the XP is unlimited', () => {
+        const starting = choiceCharacter();
+        const spent = { ...starting, experience: { experienceRanks: { startingRanks: 0, purchasedRanks: 0, speciesRanks: 10 }, usedExperience: 0 } };
+        const buy = (character: Character) => planPaidSpecializationChange(character, { type: 'purchase', key: 'EXTRA' }, testDefinitions());
+        expect(buy(spent)).toMatchObject({ ok: false, code: 'insufficient-xp' });
+        expect(buy({ ...spent, unlimitedExperience: true })).toMatchObject({ ok: true, character: { xp: -10 } });
+    });
+
     it('reverses the top tier on an out-of-order sale and charges the same tier for a replacement', () => {
         const defs = testDefinitions();
         const starting = choiceCharacter();

@@ -9,6 +9,11 @@ export function getExperienceSummary(character: Character) {
     return { total, spent: usedExperience, available: total - usedExperience };
 }
 
+/** Whether the character can spend this much XP. Free things are always possible, also when more was spent than there is. */
+export function canAfford(character: Character, cost: number): boolean {
+    return cost === 0 || !!character.unlimitedExperience || getExperienceSummary(character).available >= cost;
+}
+
 export type GrantExperienceResult =
     | { ok: true; character: Character }
     | { ok: false; code: 'invalid-amount' | 'invalid-character'; message: string };

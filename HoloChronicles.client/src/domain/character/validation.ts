@@ -59,6 +59,7 @@ const CHARACTER = fields({
         experienceRanks: fields({ startingRanks: number, purchasedRanks: number, speciesRanks: number }),
         usedExperience: number,
     }),
+    unlimitedExperience: optional(yesNo),
     xp: number,
     career: text,
     specializations: listOf(text),

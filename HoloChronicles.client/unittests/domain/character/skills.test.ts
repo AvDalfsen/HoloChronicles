@@ -95,6 +95,7 @@ describe('skill purchase and undo without browser storage', () => {
         const before = structuredClone(character);
         expect(planSkillPurchaseChange(character, { key: 'ATHL', delta: 1 }, skillDefinitions))
             .toMatchObject({ ok: false, code: 'insufficient-xp' });
+        expect(planSkillPurchaseChange({ ...character, unlimitedExperience: true }, { key: 'ATHL', delta: 1 }, skillDefinitions).ok).toBe(true);
         expect(character).toEqual(before);
         character.experience.usedExperience = 100;
         expect(apply(character, 1).character.xp).toBe(0);
