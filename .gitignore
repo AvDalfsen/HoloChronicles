@@ -362,8 +362,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
-/HoloChronicles.Server/Assets/BaseData/Species/Aqualish.xml
-/HoloChronicles.Server/Assets/BaseData/Species/Aqualish_old.xml
 
 .oggdudes/
 .books/
@@ -378,3 +376,6 @@ FodyWeavers.xsd
 .claude-findings
 tmp
 scripts
+
+# Full custom dataset with book descriptions: local testing only, never commit
+/HoloChronicles.server/Assets/CustomData/
