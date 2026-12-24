@@ -21,7 +21,7 @@ describe('typed career choice store actions', () => {
         } finally { unsubscribe(); }
     });
 
-    it.each(['purchase', 'reset', 'import'] as const)('rejects a confirmed edit after an intervening %s', change => {
+    it.each(['purchase', 'reset'] as const)('rejects a confirmed edit after an intervening %s', change => {
         const store = useCharacterStore.getState();
         const defs = choiceDefinitions();
         store.changeCareer('CAREER', defs);
@@ -29,7 +29,6 @@ describe('typed career choice store actions', () => {
         const previewed = useCharacterStore.getState().character;
         if (change === 'purchase') store.adjustSkillPurchase('ATHL', 1, defs);
         if (change === 'reset') store.resetCharacter();
-        if (change === 'import') store.importCharacter(JSON.stringify({ ...previewed, name: 'Imported' }));
         const current = useCharacterStore.getState();
         expect(store.setStartingSpecialization(null, defs, previewed)).toMatchObject({ ok: false, code: 'stale-plan' });
         expect(useCharacterStore.getState()).toBe(current);

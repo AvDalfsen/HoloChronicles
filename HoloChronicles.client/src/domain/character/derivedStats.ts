@@ -17,10 +17,16 @@ export function getCharacteristicKey(definitionKey: string | undefined) {
     return definitionKey ? definitionKeys.get(definitionKey) : undefined;
 }
 
+/** Ranks that talents such as Dedication add. */
+export function getTalentBonus(character: Character, key: CharacteristicKey): number {
+    return character.talents.flatMap(sheet => sheet.talents).flatMap(talent => talent.bonuses ?? [])
+        .reduce((sum, bonus) => sum + (bonus.characteristic === key ? bonus.ranks : 0), 0);
+}
+
 export function recalculateTotalCharacteristic(character: Character, key: CharacteristicKey): number {
     const value = character.characteristics[key];
     const cybernetics = value.cybernetics ?? 0;
-    const total = (value.species ?? 0) + (value.bought ?? 0) + (value.gear ?? 0) + cybernetics;
+    const total = (value.species ?? 0) + (value.bought ?? 0) + (value.gear ?? 0) + getTalentBonus(character, key) + cybernetics;
     return capEffectiveRank('characteristic', total, cybernetics);
 }
 

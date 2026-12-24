@@ -1,15 +1,17 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import 'fake-indexeddb/auto';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '@/App';
 import { ThemeProvider } from '@/components/ui/theme-context';
-import { downloadJson } from '@/lib/download';
+import { downloadFile } from '@/lib/download';
 import { useCachedData } from '@/pages/utils/fetcher';
 import { characterKey, listSavedCharacters, useSaveStatus } from '@/stores/characterStorage';
 import { closeCharacter, createCharacter, useCharacterStore } from '@/stores/characterStore';
+import { createDefaultCharacter } from '@/types/defaultCharacter';
 import { humanSpecies, skillDefinitions } from '../fixtures/character';
 
-vi.mock('@/lib/download', () => ({ downloadJson: vi.fn() }));
+vi.mock('@/lib/download', () => ({ downloadFile: vi.fn() }));
 vi.mock('@/pages/utils/fetcher', async importOriginal => ({
     ...await importOriginal<typeof import('@/pages/utils/fetcher')>(),
     useCachedData: vi.fn(),
@@ -25,6 +27,8 @@ const openApp = (at = '/character') =>
     render(<ThemeProvider><MemoryRouter initialEntries={[at]}><App /><Address /></MemoryRouter></ThemeProvider>);
 const table = () => within(screen.getByRole('table', { name: 'Characters' }));
 const row = (name: string) => table().getByText(name).closest('tr')!;
+const pickFile = (text: string) =>
+    fireEvent.change(screen.getByLabelText('Character file'), { target: { files: [{ name: 'test.json', text: async () => text }] } });
 const details = () => screen.getByRole('region', { name: 'Selected character' });
 
 beforeEach(() => {
@@ -98,7 +102,38 @@ describe('the list of characters', () => {
         expect(screen.getByRole('alert')).toHaveTextContent('damaged and can\'t be read');
         expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
         fireEvent.click(screen.getByRole('button', { name: 'Download' }));
-        expect(downloadJson).toHaveBeenCalledWith('unreadable-character.json', '{"state":');
+        expect(downloadFile).toHaveBeenCalledWith('unreadable-character.json', '{"state":', 'application/json');
+    });
+
+    it('exports a character and imports it as another one', async () => {
+        openApp();
+        fireEvent.click(row('Leia'));
+        fireEvent.click(within(details()).getByRole('button', { name: 'Export' }));
+        await waitFor(() => expect(downloadFile).toHaveBeenCalledWith('Leia.xml', expect.any(String), 'text/xml'));
+        const text = vi.mocked(downloadFile).mock.lastCall![1];
+
+        pickFile(text);
+        await waitFor(() => expect(table().getAllByText('Leia')).toHaveLength(2));
+        expect(details()).toHaveTextContent('Princess and general');
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('says why it refuses a file, until an import succeeds', async () => {
+        openApp();
+        pickFile('holiday photos');
+        expect(await screen.findByRole('alert')).toHaveTextContent('test.json wasn\'t imported. This isn\'t a character file');
+        expect(listSavedCharacters()).toHaveLength(2);
+        pickFile(JSON.stringify(createDefaultCharacter()));
+        await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+        expect(listSavedCharacters()).toHaveLength(3);
+    });
+
+    it('goes through the characters with the arrow keys', () => {
+        Element.prototype.scrollIntoView = vi.fn(); // jsdom doesn't have it
+        openApp();
+        fireEvent.click(row('Han'));
+        fireEvent.keyDown(document.body, { key: 'ArrowDown' });
+        expect(details()).toHaveTextContent('Princess and general');
     });
 
     it('follows changes in another tab', () => {

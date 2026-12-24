@@ -83,19 +83,37 @@ function giveOldSaveAnId(): string | null {
 
 type SavedState = { character: Character };
 
-function readSave(text: string): { ok: true; character: Character } | { ok: false; message: string } {
+type ReadResult = { ok: true; character: Character } | { ok: false; message: string };
+
+function readSave(text: string): ReadResult {
     let save: { state?: { character?: unknown }; version?: unknown } | null;
     try {
         save = JSON.parse(text);
     } catch {
         return { ok: false, message: 'It\'s damaged and can\'t be read.' };
     }
-    const version = typeof save?.version === 'number' ? save.version : 0;
+    return upgradeCharacter(save?.state?.character, typeof save?.version === 'number' ? save.version : 0);
+}
+
+/** Check a character that was saved or exported in this version, and convert it to the current one. */
+export function upgradeCharacter(character: unknown, version: number): ReadResult {
     if (version > SAVE_VERSION) return { ok: false, message: 'It was saved by a newer version of HoloChronicles. Reload the page to get that version.' };
     try {
-        return readCharacter(UPGRADES.slice(version).reduce((character, upgrade) => upgrade(character), save?.state?.character));
+        return readCharacter(UPGRADES.slice(version).reduce((current, upgrade) => upgrade(current), character));
     } catch {
         return { ok: false, message: 'It couldn\'t be converted to this version of HoloChronicles.' };
+    }
+}
+
+/** Save a character next to the others, without opening it. Answers its id, or null when the browser refuses. */
+export function addCharacter(character: Character): string | null {
+    const id = newRandomId();
+    try {
+        localStorage.setItem(characterKey(id), JSON.stringify({ state: { character }, version: SAVE_VERSION, savedAt: Date.now() }));
+        return id;
+    } catch (error) {
+        console.error('The character couldn\'t be saved:', error);
+        return null;
     }
 }
 

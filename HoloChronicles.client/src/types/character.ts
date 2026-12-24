@@ -5,6 +5,8 @@
     details?: CharacterDetails;
     /** The id of the portrait, which is stored apart from the character (see portraitStorage.ts). */
     portrait?: string;
+    /** The id of the OggDude file that it was imported from, which is stored apart from it too (see oggDudeStorage.ts). */
+    oggDudeFile?: string;
     species: string;
     /** Choices made for the species (OggDude's CharSpecies). Missing means the defaults. */
     speciesChoices?: SpeciesChoices;
@@ -117,4 +119,6 @@ export interface storedTalent {
     row: number;
     /** A free occurrence, such as an imported copy of a non-ranked talent. */
     free?: boolean;
+    /** Ranks in characteristics that the player picked with it, as for Dedication (OggDude's BonusChars). */
+    bonuses?: { characteristic: CharacteristicKey; ranks: number }[];
 }

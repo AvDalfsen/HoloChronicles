@@ -1,23 +1,29 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Trash2 } from 'lucide-react';
+import { Download, Trash2, Upload } from 'lucide-react';
 import { CharacterPicture } from '@/components/character/characterPicture';
 import { Button } from '@/components/ui/button';
 import { LoadError } from '@/components/ui/loadError';
 import { getExperienceSummary } from '@/domain/character/experience';
-import { downloadJson } from '@/lib/download';
+import { downloadFile } from '@/lib/download';
+import { useArrowKeys } from '@/lib/useArrowKeys';
 import {
     useCachedData,
     CAREERS_API_KEY, CAREERS_CACHE_KEY,
     SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY,
+    SKILLS_API_KEY, SKILLS_CACHE_KEY,
     SPECIES_API_KEY, SPECIES_CACHE_KEY,
+    TALENTS_API_KEY, TALENTS_CACHE_KEY,
 } from '@/pages/utils/fetcher';
+import { exportCharacter, importCharacter } from '@/stores/characterFiles';
 import { isCharacterEvent, listSavedCharacters, type SavedCharacter } from '@/stores/characterStorage';
 import { createCharacter, deleteCharacter, openCharacter } from '@/stores/characterStore';
 import type { Career } from '@/types/career';
 import type { Character } from '@/types/character';
 import type { Specialization } from '@/types/specialization';
+import type { Skill } from '@/types/skill';
 import type { Species } from '@/types/species';
+import type { Talent } from '@/types/talent';
 
 interface GameData {
     species: Species[] | null;
@@ -42,12 +48,23 @@ export default function CharacterLanding() {
     const [characters, setCharacters] = useState(listSavedCharacters);
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [deleting, setDeleting] = useState<SavedCharacter | null>(null);
+    const fileInput = useRef<HTMLInputElement>(null);
+    /** What went wrong with the last import or export. */
+    const [fileMessage, setFileMessage] = useState<string | null>(null);
     const selected = characters.find(item => item.id === selectedId);
+    const tableRef = useRef<HTMLTableElement>(null);
+    useArrowKeys(tableRef, selectedId, setSelectedId);
 
     const species = useCachedData<Species[]>(SPECIES_API_KEY, SPECIES_CACHE_KEY);
     const careers = useCachedData<Career[]>(CAREERS_API_KEY, CAREERS_CACHE_KEY);
     const specializations = useCachedData<Specialization[]>(SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY);
     const data: GameData = { species: species.data, careers: careers.data, specializations: specializations.data };
+    const skills = useCachedData<Skill[]>(SKILLS_API_KEY, SKILLS_CACHE_KEY);
+    const talents = useCachedData<Talent[]>(TALENTS_API_KEY, TALENTS_CACHE_KEY);
+    /** What OggDude's files need. Null while it loads, or when it can't be loaded. */
+    const definitions = species.data && careers.data && specializations.data && skills.data && talents.data && {
+        species: species.data, careers: careers.data, specializations: specializations.data, skills: skills.data, talents: talents.data,
+    };
 
     const refresh = () => setCharacters(listSavedCharacters());
     useEffect(() => {
@@ -66,6 +83,14 @@ export default function CharacterLanding() {
         createCharacter();
         navigate('/character/build/character-details');
     };
+    const importFile = async (file: File) => {
+        if (!definitions) return;
+        const result = await importCharacter(await file.text(), definitions.talents);
+        setFileMessage(result.ok ? result.warning ?? null : `${file.name} wasn't imported. ${result.message}`);
+        if (!result.ok) return;
+        refresh();
+        setSelectedId(result.id);
+    };
     const confirmDelete = (item: SavedCharacter) => {
         deleteCharacter(item.id);
         setDeleting(null);
@@ -76,15 +101,23 @@ export default function CharacterLanding() {
     return (
         <main className="main-content space-y-4">
             <h1 className="page-title text-center">Characters</h1>
-            <LoadError sources={[species, careers, specializations]} />
+            <LoadError sources={[species, careers, specializations, skills, talents]} />
+            {fileMessage && <p role="alert" className="error-text text-center">{fileMessage}</p>}
             <div className="flex items-start justify-center gap-4">
                 <div className="panel min-w-0 overflow-x-auto">
                     <div className="panel-bar">
                         <Button size="sm" disabled={!selected?.character} onClick={() => selected && open(selected)}>Continue</Button>
                         <Button size="sm" variant="outline" onClick={createNew}>Create new</Button>
+                        <Button size="sm" variant="outline" disabled={!definitions} title="Add a character from OggDude's generator or an earlier export"
+                            onClick={() => fileInput.current?.click()}><Upload aria-hidden /> Import</Button>
+                        <input ref={fileInput} type="file" accept=".xml,.json" aria-label="Character file" className="hidden" onChange={event => {
+                            const file = event.target.files?.[0];
+                            event.target.value = ''; // so that picking the same file again also counts as a change
+                            if (file) void importFile(file);
+                        }} />
                     </div>
                     {/* Every column is as wide as its longest value; a very long name wraps. */}
-                    <table className="data-table table-auto whitespace-nowrap" aria-label="Characters">
+                    <table ref={tableRef} className="data-table table-auto whitespace-nowrap" aria-label="Characters">
                         <thead className="table-header">
                             <tr>
                                 <th className="table-cell">Name</th>
@@ -95,7 +128,7 @@ export default function CharacterLanding() {
                         </thead>
                         <tbody>
                             {characters.map(item => (
-                                <tr key={item.id} className={`table-row select-none ${item.id === selectedId ? 'table-row-selected' : ''}`}
+                                <tr key={item.id} data-key={item.id} className={`table-row select-none ${item.id === selectedId ? 'table-row-selected' : ''}`}
                                     onClick={() => setSelectedId(item.id)} onDoubleClick={() => open(item)}>
                                     <td className="table-cell">
                                         <button className="text-left font-medium max-w-64 whitespace-normal break-words" aria-pressed={item.id === selectedId}>{displayName(item)}</button>
@@ -105,7 +138,7 @@ export default function CharacterLanding() {
                                     <td className="table-cell">This browser</td>
                                 </tr>
                             ))}
-                            {characters.length === 0 && <tr><td colSpan={4} className="px-4 py-3 hint">You have no characters yet. Create one to start.</td></tr>}
+                            {characters.length === 0 && <tr><td colSpan={4} className="px-4 py-3 hint">You have no characters yet. Create or import one to start.</td></tr>}
                         </tbody>
                     </table>
                 </div>
@@ -115,7 +148,12 @@ export default function CharacterLanding() {
                         : <>
                             {selected.character ? <CharacterSummary saved={selected} character={selected.character} data={data} />
                                 : <UnreadableCharacter saved={selected.unreadable} />}
-                            <div className="flex justify-end">
+                            <div className="flex justify-end gap-2">
+                                {selected.character && <Button size="sm" variant="outline" disabled={!definitions}
+                                    title="Save this character as a file that OggDude's generator can read too"
+                                    onClick={async () => definitions && setFileMessage(await exportCharacter(selected.character, definitions))}>
+                                    <Download aria-hidden /> Export
+                                </Button>}
                                 <Button size="sm" variant="destructive" onClick={() => setDeleting(selected)}><Trash2 aria-hidden /> Delete</Button>
                             </div>
                         </>}
@@ -166,6 +204,6 @@ function UnreadableCharacter({ saved }: { saved: { text: string; reason: string 
         <h2 className="card-title">This character can't be opened</h2>
         <p>{saved.reason}</p>
         <p>Nothing has been deleted. Download it first if you may still want it.</p>
-        <Button size="sm" onClick={() => downloadJson('unreadable-character.json', saved.text)}>Download</Button>
+        <Button size="sm" onClick={() => downloadFile('unreadable-character.json', saved.text, 'application/json')}>Download</Button>
     </div>;
 }

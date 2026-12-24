@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { InfoToggle } from '@/components/character/detailCard';
 import { FormattedDescription } from '@/lib/descriptionFormatter';
 import { planCharacteristicPurchaseChange } from '@/domain/character/characteristics';
-import { CHARACTERISTIC_KEYS, getCharacteristicKey, recalculateTotalCharacteristic } from '@/domain/character/derivedStats';
+import { CHARACTERISTIC_KEYS, getCharacteristicKey, getTalentBonus, recalculateTotalCharacteristic } from '@/domain/character/derivedStats';
 
 /** What else a characteristic raises, besides the dice pools of its skills. */
 const RAISES: Partial<Record<CharacteristicKey, string>> = {
@@ -45,11 +45,13 @@ function CharacteristicTile({ characteristicKey, name, description, character, s
 }) {
     const value = character.characteristics[characteristicKey];
     const cyber = value.cybernetics ?? 0;
+    const talents = getTalentBonus(character, characteristicKey);
     const increase = species ? planCharacteristicPurchaseChange(character, { key: characteristicKey, delta: 1 }, species) : null;
     const decrease = species ? planCharacteristicPurchaseChange(character, { key: characteristicKey, delta: -1 }, species) : null;
     const breakdown = [
         `species ${value.species}`,
         value.bought && `bought ${value.bought}`,
+        talents && `talents +${talents}`,
         value.gear && `gear +${value.gear}`,
         value.cybernetics && `cybernetics +${value.cybernetics}`,
     ].filter(Boolean).join(' · ');

@@ -4,9 +4,8 @@ import type { Character, CharacteristicKey } from '@/types/character';
 import type { Species } from '@/types/species';
 import { createDefaultCharacter } from '@/types/defaultCharacter';
 import { applyDerivedStats } from '@/lib/derivedStats';
-import { readCharacter, type ReadCharacterResult } from '@/domain/character/validation';
-import { downloadJson } from '@/lib/download';
 import { newRandomId } from '@/lib/randomId';
+import { deleteOggDudeFile } from './oggDudeStorage';
 import { deletePortrait, savePortrait } from './portraitStorage';
 import { characterKey, characterStorage, listSavedCharacters, rememberOpenCharacter, SAVE_VERSION, useSaveStatus } from './characterStorage';
 import { planCharacteristicPurchaseChange, type CharacteristicPurchaseResult } from '@/domain/character/characteristics';
@@ -31,8 +30,6 @@ export interface CharacterState {
     changeSpecies: (change: SpeciesChange, definitions: SpeciesDefinitions, expectedCharacter?: Character) => SpeciesChangeResult;
     grantExperience: (amount: number) => GrantExperienceResult;
     resetCharacter: (name?: string) => void;
-    saveToFile: () => void;
-    importCharacter: (json: string) => ReadCharacterResult;
 }
 
 export const useCharacterStore = create<CharacterState>()(
@@ -104,21 +101,6 @@ export const useCharacterStore = create<CharacterState>()(
                     set(() => ({
                         character: createDefaultCharacter(name),
                     })),
-                saveToFile: () => {
-                    const character = get().character;
-                    downloadJson(`${character.name || 'character'}.json`, JSON.stringify(character, null, 2));
-                },
-                importCharacter: (json: string) => {
-                    let parsed: unknown;
-                    try {
-                        parsed = JSON.parse(json);
-                    } catch (error) {
-                        console.error("Invalid character file", error);
-                    }
-                    const result = readCharacter(parsed);
-                    if (result.ok) set({ character: result.character });
-                    return result;
-                },
             };
         },
         {
@@ -174,10 +156,11 @@ export function closeCharacter(): void {
 
 /** Permanently delete a character from this browser. Only for when the player asks for it. */
 export function deleteCharacter(id: string): void {
-    const portrait = listSavedCharacters().find(item => item.id === id)?.character?.portrait;
+    const { portrait, oggDudeFile } = listSavedCharacters().find(item => item.id === id)?.character ?? {};
     if (useSaveStatus.getState().openId === id) closeCharacter();
     localStorage.removeItem(characterKey(id));
     if (portrait) void deletePortrait(portrait);
+    if (oggDudeFile) void deleteOggDudeFile(oggDudeFile);
 }
 
 /** Give the open character this picture as its portrait, or none. Throws a PortraitError when the picture can't be used. */

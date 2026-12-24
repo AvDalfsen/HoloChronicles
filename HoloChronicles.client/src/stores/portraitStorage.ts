@@ -13,17 +13,45 @@ interface StoredPortrait {
 
 /** The longest side of a stored portrait, in pixels. Larger art is scaled down to it. */
 const MAX_SIDE = 2048;
+/** What every browser can show, so what an imported portrait can stay. */
+const STORED_TYPES = ['image/webp', 'image/jpeg', 'image/png'];
 
 /** A problem with a picture, explained to the player. */
 export class PortraitError extends Error {}
 
-/** Store a picture. Answers its id. */
-export async function savePortrait(file: Blob): Promise<string> {
-    const picture = await compress(file);
+/** Store a picture that the player picked. Answers its id. */
+export const savePortrait = async (file: Blob) => store(await compress(file));
+
+/** Store a portrait from an exported file. It's stored as it is, so moving a character around doesn't wear it down. */
+export async function restorePortrait(picture: Blob): Promise<string> {
+    const image = await decode(picture);
+    const isReady = STORED_TYPES.includes(picture.type) && Math.max(image.width, image.height) <= MAX_SIDE;
+    image.close();
+    return store(isReady ? picture : await compress(picture));
+}
+
+/** The picture as PNG, which programs that don't know WebP can read. */
+export async function toPng(picture: Blob): Promise<Blob> {
+    if (picture.type === 'image/png') return picture;
+    const image = await decode(picture);
+    try {
+        const canvas = document.createElement('canvas');
+        canvas.width = image.width;
+        canvas.height = image.height;
+        canvas.getContext('2d')?.drawImage(image, 0, 0);
+        const png = await encode(canvas, 'image/png');
+        if (!png) throw new PortraitError('The browser couldn\'t read this picture.');
+        return png;
+    } finally {
+        image.close();
+    }
+}
+
+async function store(picture: Blob): Promise<string> {
     const stored: StoredPortrait = { type: picture.type, bytes: await picture.arrayBuffer() };
     const id = newRandomId();
     try {
-        await runRequest('readwrite', store => store.put(stored, id));
+        await runRequest('readwrite', list => list.put(stored, id));
     } catch (error) {
         console.error('The portrait couldn\'t be stored:', error);
         throw new PortraitError('The browser couldn\'t store this picture. Its storage may be full or turned off.');
@@ -55,12 +83,7 @@ export async function deletePortrait(id: string): Promise<void> {
  * where a photo was taken.
  */
 async function compress(file: Blob): Promise<Blob> {
-    let image: ImageBitmap;
-    try {
-        image = await createImageBitmap(file);
-    } catch {
-        throw new PortraitError('This file can\'t be opened as a picture. Try a PNG, JPEG, WebP or BMP file.');
-    }
+    const image = await decode(file);
     try {
         const scale = Math.min(1, MAX_SIDE / Math.max(image.width, image.height));
         const canvas = document.createElement('canvas');
@@ -82,6 +105,14 @@ async function compress(file: Blob): Promise<Blob> {
         return jpeg;
     } finally {
         image.close();
+    }
+}
+
+async function decode(file: Blob): Promise<ImageBitmap> {
+    try {
+        return await createImageBitmap(file);
+    } catch {
+        throw new PortraitError('This file can\'t be opened as a picture. Try a PNG, JPEG, WebP or BMP file.');
     }
 }
 

@@ -145,12 +145,3 @@ describe('a character that can\'t be read', () => {
         expect(app.listSavedCharacters()).toMatchObject([{ unreadable: { text: save({ name: 'Broken' }) } }]);
     });
 });
-
-describe('importing a character', () => {
-    it('refuses a file without a valid character and keeps the current one', async () => {
-        const app = await loadApp();
-        const before = app.character();
-        expect(app.useCharacterStore.getState().importCharacter('{"name":"OggDude"}')).toMatchObject({ ok: false, code: 'invalid-character' });
-        expect(app.character()).toBe(before);
-    });
-});

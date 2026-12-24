@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Button } from './button';
+import { downloadRawCharacter } from '@/stores/characterFiles';
 import { useCharacterStore } from '@/stores/characterStore';
 
 /**
@@ -25,7 +26,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
                 the <a href="/character" className="link">character builder's start page</a>.</p>
             <div className="flex flex-wrap gap-3">
                 <Button onClick={() => window.location.reload()}>Reload the page</Button>
-                <Button variant="outline" onClick={() => useCharacterStore.getState().saveToFile()}>Download character</Button>
+                <Button variant="outline" onClick={() => downloadRawCharacter(useCharacterStore.getState().character)}>Download character</Button>
             </div>
         </div>;
     }

@@ -1,5 +1,6 @@
-import type { Character, CharacterDetails } from '@/types/character';
+import type { Character, CharacterDetails, CharacteristicKey } from '@/types/character';
 import { createDefaultCharacter } from '@/types/defaultCharacter';
+import { CHARACTERISTIC_KEYS } from './derivedStats';
 
 /** Where a value differs from what the app expects, such as `.skills[2].key`, or null when it's fine. */
 type Check = (value: unknown) => string | null;
@@ -32,6 +33,8 @@ const fields = (checks: Record<string, Check>): Check => value => {
     return null;
 };
 
+const oneOf = (values: readonly string[]): Check => value => values.includes(value as string) ? null : '';
+
 const characteristic = fields({ total: number, species: number, bought: number, gear: number, cybernetics: number });
 const threshold = fields({ threshold: number, current: number });
 
@@ -44,6 +47,7 @@ const CHARACTER = fields({
         build: optional(text), hair: optional(text), eyes: optional(text), otherFeatures: optional(text),
     } satisfies Record<keyof CharacterDetails, Check>)),
     portrait: optional(text),
+    oggDudeFile: optional(text),
     species: text,
     speciesChoices: optional(fields({
         subSpeciesKey: optional(text),
@@ -74,7 +78,10 @@ const CHARACTER = fields({
     })),
     talents: listOf(fields({
         specializationKey: text,
-        talents: listOf(fields({ key: text, col: number, row: number, free: optional(yesNo) })),
+        talents: listOf(fields({
+            key: text, col: number, row: number, free: optional(yesNo),
+            bonuses: optional(listOf(fields({ characteristic: oneOf(CHARACTERISTIC_KEYS satisfies readonly CharacteristicKey[]), ranks: number }))),
+        })),
     })),
     wounds: threshold,
     strain: threshold,
