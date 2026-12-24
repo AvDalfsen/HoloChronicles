@@ -1,0 +1,86 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>AUROREFREIGHT</Key>
+  <Name>Aurore-Class Freighter (YV-865)</Name>
+  <Description>
+    [H3]Aurore-Class Freighter (YV-865)[h3]
+    Please see page 78 of the Starships and Speeders Sourcebook for details.
+    [P][I]The ship carries 15 passengers and 100 prisoners. The aft grappling turrets fire at personal scale. Grappling shots can be difficult at long range, especially when both ship and target are moving, and an ensnared target is reeled into the cargo bay after four combat rounds.[i]
+  </Description>
+  <Type>Freighter</Type>
+  <Categories>
+    <Category>Starship</Category>
+    <Category>Non-Fighter Starship</Category>
+  </Categories>
+  <HP>3</HP>
+  <Price>240000</Price>
+  <Rarity>6</Rarity>
+  <WeaponModifiers>
+    <WeaponModifier>
+      <UnarmedName>Grappling Turret</UnarmedName>
+      <SkillKey>GUNN</SkillKey>
+      <Damage>1</Damage>
+      <Crit>4</Crit>
+      <Qualities>
+        <Quality>
+          <Key>ENSNARE</Key>
+          <Count>4</Count>
+        </Quality>
+        <Quality>
+          <Key>SLOWFIRING</Key>
+          <Count>2</Count>
+        </Quality>
+      </Qualities>
+      <VehicleWeaponProperties>
+        <Location>Aft</Location>
+        <FiringArcs>
+          <Aft>true</Aft>
+        </FiringArcs>
+        <Turret>true</Turret>
+      </VehicleWeaponProperties>
+      <VehicleWeaponCount>4</VehicleWeaponCount>
+      <RangeValue>wrLong</RangeValue>
+      <Range>Long</Range>
+      <Scale>wsPersonal</Scale>
+    </WeaponModifier>
+  </WeaponModifiers>
+  <HyperdrivePrimary>2</HyperdrivePrimary>
+  <HyperdriveBackup>12</HyperdriveBackup>
+  <NaviComputer>true</NaviComputer>
+  <SensorRangeValue>srMedium</SensorRangeValue>
+  <Crew>One pilot, optional co-pilot, one engineer, one comms/sensors operator, two loadmasters, four gunners</Crew>
+  <EncumbranceCapacity>800</EncumbranceCapacity>
+  <Passengers>115</Passengers>
+  <Consumables>Two months</Consumables>
+  <Silhouette>5</Silhouette>
+  <Speed>2</Speed>
+  <Handling>-3</Handling>
+  <DefFore>2</DefFore>
+  <DefAft>1</DefAft>
+  <DefPort>2</DefPort>
+  <DefStarboard>2</DefStarboard>
+  <Armor>2</Armor>
+  <HullTrauma>50</HullTrauma>
+  <SystemStrain>36</SystemStrain>
+  <Starship>true</Starship>
+  <VehicleWeapons>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+      </FiringArcs>
+      <Location>Forward</Location>
+      <Qualities>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>1</Count>
+        </Quality>
+      </Qualities>
+      <Key>LASERMED</Key>
+      <Count>1</Count>
+    </VehicleWeapon>
+  </VehicleWeapons>
+  <SensorRange>Medium</SensorRange>
+  <Sources>
+    <Source Page="78">Starships and Speeders</Source>
+  </Sources>
+</Vehicle>

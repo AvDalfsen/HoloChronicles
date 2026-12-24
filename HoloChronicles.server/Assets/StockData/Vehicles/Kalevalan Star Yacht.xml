@@ -1,0 +1,83 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>KALEVELANYACHT</Key>
+  <Name>Kalevalan Star Yacht</Name>
+  <Description>
+    [H3]Kalevalan Star Yacht[h3]
+    Please see page 88 of the Starships and Speeders Sourcebook for details.
+  </Description>
+  <Source Page="88">Starships and Speeders</Source>
+  <Type>Star Yacht</Type>
+  <Categories>
+    <Category>Starship</Category>
+    <Category>Non-Fighter Starship</Category>
+  </Categories>
+  <Silhouette>5</Silhouette>
+  <Speed>2</Speed>
+  <Handling>-4</Handling>
+  <DefFore>1</DefFore>
+  <DefPort>2</DefPort>
+  <DefStarboard>2</DefStarboard>
+  <DefAft>1</DefAft>
+  <Armor>4</Armor>
+  <HullTrauma>38</HullTrauma>
+  <SystemStrain>24</SystemStrain>
+  <HP>4</HP>
+  <Price>850000</Price>
+  <Rarity>8</Rarity>
+  <Consumables>Six months</Consumables>
+  <HyperdrivePrimary>2</HyperdrivePrimary>
+  <HyperdriveBackup>15</HyperdriveBackup>
+  <NaviComputer>true</NaviComputer>
+  <Starship>true</Starship>
+  <SensorRangeValue>srMedium</SensorRangeValue>
+  <Crew>One pilot, one co-pilot, one engineer, two gunners, and service crew</Crew>
+  <EncumbranceCapacity>350</EncumbranceCapacity>
+  <Passengers>40</Passengers>
+  <VehicleWeapons>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+        <Port>true</Port>
+        <Aft>true</Aft>
+      </FiringArcs>
+      <Turret>true</Turret>
+      <Location>Port</Location>
+      <Qualities>
+        <Quality>
+          <Key>ACCURATE</Key>
+          <Count>1</Count>
+        </Quality>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>3</Count>
+        </Quality>
+      </Qualities>
+      <Key>LASERQUAD</Key>
+      <Count>1</Count>
+      <Retractable>true</Retractable>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+        <Starboard>true</Starboard>
+        <Aft>true</Aft>
+      </FiringArcs>
+      <Turret>true</Turret>
+      <Location>Starboard</Location>
+      <Qualities>
+        <Quality>
+          <Key>ACCURATE</Key>
+          <Count>1</Count>
+        </Quality>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>3</Count>
+        </Quality>
+      </Qualities>
+      <Key>LASERQUAD</Key>
+      <Count>1</Count>
+      <Retractable>true</Retractable>
+    </VehicleWeapon>
+  </VehicleWeapons>
+</Vehicle>

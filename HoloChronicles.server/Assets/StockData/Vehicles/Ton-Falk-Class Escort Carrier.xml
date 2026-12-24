@@ -1,0 +1,128 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>TONFALK</Key>
+  <Name>Ton-Falk-Class Escort Carrier</Name>
+  <Description>
+    [H3]Ton-Falk-Class Escort Carrier[h3]
+    Please see page 61 of the Stay on Target Sourcebook for details.
+  </Description>
+  <Source Page="61">Stay on Target</Source>
+  <Type>Carrier</Type>
+  <Categories>
+    <Category>Capital Ship</Category>
+    <Category>Starship</Category>
+    <Category>Non-Fighter Starship</Category>
+  </Categories>
+  <Encumbrance>0</Encumbrance>
+  <HP>3</HP>
+  <Price>3500000</Price>
+  <Rarity>7</Rarity>
+  <Restricted>true</Restricted>
+  <BaseMods/>
+  <MaxAltitude/>
+  <HyperdrivePrimary>2</HyperdrivePrimary>
+  <HyperdriveBackup>12</HyperdriveBackup>
+  <StarFighters>72 starfighters</StarFighters>
+  <NaviComputer>true</NaviComputer>
+  <SensorRangeValue>srLong</SensorRangeValue>
+  <Crew>4,000 officers, pilots, and enlisted crew</Crew>
+  <EncumbranceCapacity>9000</EncumbranceCapacity>
+  <Passengers>800</Passengers>
+  <Consumables>One year</Consumables>
+  <Silhouette>7</Silhouette>
+  <Speed>2</Speed>
+  <Handling>-3</Handling>
+  <DefFore>2</DefFore>
+  <DefAft>2</DefAft>
+  <DefPort>2</DefPort>
+  <DefStarboard>2</DefStarboard>
+  <Armor>4</Armor>
+  <HullTrauma>80</HullTrauma>
+  <SystemStrain>60</SystemStrain>
+  <Starship>true</Starship>
+  <Massive>1</Massive>
+  <SinglePilot>false</SinglePilot>
+  <VehicleWeapons>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+        <Aft>true</Aft>
+        <Port>true</Port>
+        <Starboard>true</Starboard>
+        <Dorsal>false</Dorsal>
+        <Ventral>false</Ventral>
+      </FiringArcs>
+      <Turret>false</Turret>
+      <Location>Unspecified</Location>
+      <Retractable>false</Retractable>
+      <Qualities>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>1</Count>
+        </Quality>
+      </Qualities>
+      <Key>VL6</Key>
+      <Count>1</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+        <Aft>true</Aft>
+        <Port>true</Port>
+        <Starboard>true</Starboard>
+        <Dorsal>false</Dorsal>
+        <Ventral>false</Ventral>
+      </FiringArcs>
+      <Turret>false</Turret>
+      <Location>Hull</Location>
+      <Retractable>false</Retractable>
+      <Qualities/>
+      <Key>TRACTMED</Key>
+      <Count>4</Count>
+    </VehicleWeapon>
+  </VehicleWeapons>
+  <WeaponModifiers>
+    <WeaponModifier>
+      <UnarmedName>Twin Light Laser Cannons</UnarmedName>
+      <SkillKey>GUNN</SkillKey>
+      <Damage>5</Damage>
+      <Crit>3</Crit>
+      <Qualities>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>1</Count>
+        </Quality>
+      </Qualities>
+      <VehicleWeaponProperties>
+        <Location>Port</Location>
+        <FiringArcs>
+          <Fore>true</Fore>
+          <Port>true</Port>
+        </FiringArcs>
+      </VehicleWeaponProperties>
+      <VehicleWeaponCount>5</VehicleWeaponCount>
+      <RangeValue>wrShort</RangeValue>
+    </WeaponModifier>
+    <WeaponModifier>
+      <UnarmedName>Twin Light Laser Cannons</UnarmedName>
+      <SkillKey>GUNN</SkillKey>
+      <Damage>5</Damage>
+      <Crit>3</Crit>
+      <Qualities>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>1</Count>
+        </Quality>
+      </Qualities>
+      <VehicleWeaponProperties>
+        <Location>Starboard</Location>
+        <FiringArcs>
+          <Fore>true</Fore>
+          <Starboard>true</Starboard>
+        </FiringArcs>
+      </VehicleWeaponProperties>
+      <VehicleWeaponCount>5</VehicleWeaponCount>
+      <RangeValue>wrShort</RangeValue>
+    </WeaponModifier>
+  </WeaponModifiers>
+</Vehicle>

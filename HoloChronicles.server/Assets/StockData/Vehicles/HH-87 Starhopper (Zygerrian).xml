@@ -1,0 +1,48 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>HH87ZYGERRIAN</Key>
+  <Name>HH-87 Starhopper (Zygerrian)</Name>
+  <Description>
+    [H3]HH-87 Starhopper (Zygerrian)[h3]
+    Please see page 88 of the Friends Like These Adventure Module for details.
+  </Description>
+  <Source Page="88">Friends Like These</Source>
+  <Type>Starfighter</Type>
+  <Categories>
+    <Category>Starship</Category>
+  </Categories>
+  <Silhouette>3</Silhouette>
+  <Speed>4</Speed>
+  <DefFore>1</DefFore>
+  <Armor>4</Armor>
+  <HullTrauma>9</HullTrauma>
+  <SystemStrain>8</SystemStrain>
+  <HP>3</HP>
+  <Price>90000</Price>
+  <Rarity>6</Rarity>
+  <Consumables>Two weeks</Consumables>
+  <HyperdrivePrimary>2</HyperdrivePrimary>
+  <NaviComputer>true</NaviComputer>
+  <Starship>true</Starship>
+  <SinglePilot>true</SinglePilot>
+  <SensorRangeValue>srClose</SensorRangeValue>
+  <Crew>One pilot</Crew>
+  <EncumbranceCapacity>15</EncumbranceCapacity>
+  <Passengers>1</Passengers>
+  <VehicleWeapons>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+      </FiringArcs>
+      <Location>Forward</Location>
+      <Qualities>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>1</Count>
+        </Quality>
+      </Qualities>
+      <Key>LASERLT</Key>
+      <Count>2</Count>
+    </VehicleWeapon>
+  </VehicleWeapons>
+</Vehicle>

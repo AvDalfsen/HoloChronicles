@@ -1,0 +1,47 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>NAUTOLAN</Key>
+  <Name>Nautolan</Name>
+  <Description>
+    [H4]Nautolan[h4]
+    Please see page 59 of the Force and Destiny Core Rulebook for details.
+  </Description>
+  <Source Page="59">Force and Destiny Core Rulebook</Source>
+  <StartingChars>
+    <Brawn>3</Brawn>
+    <Agility>2</Agility>
+    <Intellect>2</Intellect>
+    <Cunning>2</Cunning>
+    <Willpower>1</Willpower>
+    <Presence>2</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>11</WoundThreshold>
+    <StrainThreshold>9</StrainThreshold>
+    <Experience>100</Experience>
+  </StartingAttrs>
+  <SkillModifiers>
+    <SkillModifier>
+      <Key>ATHL</Key>
+      <RankStart>1</RankStart>
+    </SkillModifier>
+  </SkillModifiers>
+  <TalentModifiers/>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>NAUTOLANCH1</Key>
+      <Name>Breathe</Name>
+      <Description/>
+      <Options>
+        <Option>
+          <Key>NAUTOLANCH1OP1</Key>
+          <Name>Amphibious</Name>
+          <Description>Nautolans may breathe
+underwater without penalty and never suffer
+movement penalties for traveling through
+water.</Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+</Species>

@@ -1,0 +1,50 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>TALZ</Key>
+  <Name>Talz</Name>
+  <Description>
+    [H4]Talz[h4]
+    Please see page 26 of the Unofficial Species Menagerie for details.
+  </Description>
+  <Source Page="26">Unofficial Species Menagerie</Source>
+  <StartingChars>
+    <Brawn>3</Brawn>
+    <Agility>2</Agility>
+    <Intellect>1</Intellect>
+    <Cunning>2</Cunning>
+    <Willpower>2</Willpower>
+    <Presence>2</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>12</WoundThreshold>
+    <StrainThreshold>9</StrainThreshold>
+    <Experience>90</Experience>
+  </StartingAttrs>
+  <SkillModifiers>
+    <SkillModifier>
+      <Key>PERC</Key>
+      <RankStart>1</RankStart>
+    </SkillModifier>
+  </SkillModifiers>
+  <TalentModifiers/>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>TALZCH1</Key>
+      <Name>Environment</Name>
+      <Options>
+        <Option>
+          <Key>TALZCH1OP1</Key>
+          <Name>Insulated fur</Name>
+          <Description>When making skill checks, Talz remove [SETBACK] imposed due to arctic or cold environmental conditions.</Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+  <WeaponModifiers>
+    <WeaponModifier>
+      <AllSkillKey>BRAWL</AllSkillKey>
+      <DamageAdd>1</DamageAdd>
+      <Crit>3</Crit>
+    </WeaponModifier>
+  </WeaponModifiers>
+</Species>

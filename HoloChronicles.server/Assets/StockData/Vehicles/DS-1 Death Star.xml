@@ -1,0 +1,157 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>DEATHSTAR1</Key>
+  <Name>DS-1 Death Star</Name>
+  <Description>
+    [H3]DS-1 Death Star[h3]
+    Please see page 32 of the Dawn of Rebellion Sourcebook, or page 127 of the Starships and Speeders Sourcebook, for details.
+    [P][I]The published station is priceless and unique. OggDude's uses representative counts for the weapon banks. The full complement is listed separately below the profile.[i]
+  </Description>
+  <Sources>
+    <Source Page="32">Dawn of Rebellion</Source>
+    <Source Page="127">Starships and Speeders</Source>
+  </Sources>
+  <Type>Mobile Battle Station</Type>
+  <Categories>
+    <Category>Capital Ship</Category>
+    <Category>Non-Fighter Starship</Category>
+    <Category>Starship</Category>
+    <Category>Station</Category>
+  </Categories>
+  <BaseMods>
+    <Mod>
+      <Count>1</Count>
+      <MiscDesc>[B]Price/Rarity:[b] Very few know how many trillions of credits have been consumed in DS-1's construction. Almost all of them also believe the gigantic battle station to be unique.</MiscDesc>
+    </Mod>
+    <Mod>
+      <Count>1</Count>
+      <MiscDesc>[B]Weapons:[b] Superlaser[P]12,000 heavy turbolaser batteries[P]15,000 turret-mounted twin light turbolaser batteries[P]10,000 battleship ion cannon batteries[P]10,000 turret-mounted twin medium ion cannon batteries[P]10,000 turret-mounted light ion cannons[P]20,000 turret-mounted point defense concussion missile launchers[P]50,000 turret-mounted twin heavy laser cannons[P]50,000 turret-mounted quad laser cannons[P]1,000 heavy tractor beam emitters</MiscDesc>
+    </Mod>
+  </BaseMods>
+  <HyperdrivePrimary>4</HyperdrivePrimary>
+  <HyperdriveBackup>20</HyperdriveBackup>
+  <NaviComputer>true</NaviComputer>
+  <SensorRangeValue>srExtreme</SensorRangeValue>
+  <Crew>1,200,000 officers, pilots, and enlisted crew</Crew>
+  <EncumbranceCapacity>500000</EncumbranceCapacity>
+  <Passengers>750000</Passengers>
+  <Consumables>Four years.</Consumables>
+  <Silhouette>20</Silhouette>
+  <Speed>1</Speed>
+  <Handling>-5</Handling>
+  <Armor>20</Armor>
+  <HullTrauma>1000</HullTrauma>
+  <SystemStrain>800</SystemStrain>
+  <Starship>true</Starship>
+  <VehicleWeapons>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+      </FiringArcs>
+      <Key>SUPERLASER</Key>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs/>
+      <Key>TURBOHVY</Key>
+      <Count>100</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs/>
+      <Turret>true</Turret>
+      <Qualities>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>1</Count>
+        </Quality>
+      </Qualities>
+      <Key>TURBOLT</Key>
+      <Count>100</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs/>
+      <Key>IONBATT</Key>
+      <Count>100</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs/>
+      <Turret>true</Turret>
+      <Qualities>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>1</Count>
+        </Quality>
+      </Qualities>
+      <Key>IONMED</Key>
+      <Count>100</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs/>
+      <Turret>true</Turret>
+      <Key>IONLT</Key>
+      <Count>100</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs/>
+      <Turret>true</Turret>
+      <Qualities>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>1</Count>
+        </Quality>
+      </Qualities>
+      <Key>LASERHVY</Key>
+      <Count>100</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs/>
+      <Turret>true</Turret>
+      <Key>LASERQUAD</Key>
+      <Count>100</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs/>
+      <Key>TRACTHVY</Key>
+      <Count>100</Count>
+    </VehicleWeapon>
+  </VehicleWeapons>
+  <SensorRange>Extreme</SensorRange>
+  <Massive>8</Massive>
+  <StarFighters>7,000 starfighters, 3,600 shuttles, 2,800 AT-series walkers, and 1,860 landing craft</StarFighters>
+  <WeaponModifiers>
+    <WeaponModifier>
+      <UnarmedName>Point Defense Concussion Missile Launcher</UnarmedName>
+      <SkillKey>GUNN</SkillKey>
+      <Damage>6</Damage>
+      <Crit>3</Crit>
+      <Scale>wsPlanetary</Scale>
+      <Qualities>
+        <Quality>
+          <Key>BLAST</Key>
+          <Count>4</Count>
+        </Quality>
+        <Quality>
+          <Key>BREACH</Key>
+          <Count>4</Count>
+        </Quality>
+        <Quality>
+          <Key>GUIDED</Key>
+          <Count>3</Count>
+        </Quality>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>3</Count>
+        </Quality>
+        <Quality>
+          <Key>SLOWFIRING</Key>
+          <Count>1</Count>
+        </Quality>
+      </Qualities>
+      <VehicleWeaponProperties>
+        <FiringArcs/>
+        <Turret>true</Turret>
+      </VehicleWeaponProperties>
+      <VehicleWeaponCount>100</VehicleWeaponCount>
+      <RangeValue>wrShort</RangeValue>
+    </WeaponModifier>
+  </WeaponModifiers>
+</Vehicle>

@@ -1,0 +1,63 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>BITH</Key>
+  <Name>Bith</Name>
+  <Description>
+    [H4]Bith[h4]
+    Please see page 18 of the Fully Operational Sourcebook for details.
+  </Description>
+  <Source Page="18">Fully Operational</Source>
+  <StartingChars>
+    <Brawn>1</Brawn>
+    <Agility>2</Agility>
+    <Intellect>2</Intellect>
+    <Cunning>2</Cunning>
+    <Willpower>2</Willpower>
+    <Presence>3</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>10</WoundThreshold>
+    <StrainThreshold>10</StrainThreshold>
+    <Experience>100</Experience>
+  </StartingAttrs>
+  <SkillModifiers>
+    <SkillModifier>
+      <Key>PERC</Key>
+      <RankStart>1</RankStart>
+    </SkillModifier>
+  </SkillModifiers>
+  <TalentModifiers>
+  </TalentModifiers>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>BITHOC1</Key>
+      <Name>Skill</Name>
+      <Options>
+        <Option>
+          <Key>BITHOC1OP1</Key>
+          <Name>Sensitive Hearing</Name>
+          <Description>
+            Bith add [BO] whenever they make a hearing-based Perception check.
+          </Description>
+          <DieModifiers>
+          </DieModifiers>
+        </Option>
+      </Options>
+    </OptionChoice>
+    <OptionChoice>
+      <Key>BITHOC2</Key>
+      <Name>Environmental</Name>
+      <Options>
+        <Option>
+          <Key>BITHOC2OP1</Key>
+          <Name>Sensitive Hearing</Name>
+          <Description>
+            When Bith suffer strain due to loud noises, they suffer twice the normal amount of strain.
+          </Description>
+          <DieModifiers>
+          </DieModifiers>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+</Species>

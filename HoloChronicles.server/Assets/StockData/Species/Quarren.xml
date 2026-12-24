@@ -1,0 +1,59 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>QUARREN</Key>
+  <Name>Quarren</Name>
+  <Description>
+    [H4]Quarren[h4]
+    Please see page 23 of the Fly Casual Sourcebook, or page 100 of the Strongholds of Resistance Sourcebook, for details.
+  </Description>
+  <Sources>
+    <Source Page="23">Fly Casual</Source>
+    <Source Page="100">Strongholds of Resistance</Source>
+  </Sources>
+  <StartingChars>
+    <Brawn>2</Brawn>
+    <Agility>2</Agility>
+    <Intellect>1</Intellect>
+    <Cunning>2</Cunning>
+    <Willpower>3</Willpower>
+    <Presence>2</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>10</WoundThreshold>
+    <StrainThreshold>8</StrainThreshold>
+    <Experience>95</Experience>
+  </StartingAttrs>
+  <SkillModifiers>
+    <SkillModifier>
+      <Key>NEG</Key>
+      <RankStart>1</RankStart>
+      <RankAdd>0</RankAdd>
+      <isCareer>false</isCareer>
+    </SkillModifier>
+  </SkillModifiers>
+  <TalentModifiers/>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>QUARRENOC1</Key>
+      <Name>Environment</Name>
+      <Options>
+        <Option>
+          <Key>QUARRENOC1OP1</Key>
+          <Name>Amphibious</Name>
+          <Description>Can breathe underwater without penalty and never suffer movement penalties for traveling through water.</Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+    <OptionChoice>
+      <Key>QUARRENOC2</Key>
+      <Name>Defense</Name>
+      <Options>
+        <Option>
+          <Key>QUARRENOC2OP1</Key>
+          <Name>Ink Spray</Name>
+          <Description>Can spray ink.  Once per encounter, as an out-of-turn incidental, may suffer 2 strain to add [SE] to enemy check within short range.  Add [SE][SE][SE] underwater.</Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+</Species>

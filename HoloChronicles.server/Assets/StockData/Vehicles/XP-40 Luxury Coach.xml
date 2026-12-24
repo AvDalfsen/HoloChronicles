@@ -1,0 +1,28 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>XP40COACH</Key>
+  <Name>XP-40 Luxury Coach</Name>
+  <Description>
+    [H3]XP-40 Luxury Coach[h3]
+    Please see pages 57-58 of the Unlimited Power Sourcebook for details.
+  </Description>
+  <Source Page="57-58">Unlimited Power</Source>
+  <Type>Luxury Landspeeder</Type>
+  <Categories>
+    <Category>Land Vehicle</Category>
+  </Categories>
+  <HP>2</HP>
+  <Price>45000</Price>
+  <Rarity>7</Rarity>
+  <SensorRangeValue>srNone</SensorRangeValue>
+  <Crew>One chauffeur</Crew>
+  <EncumbranceCapacity>25</EncumbranceCapacity>
+  <Passengers>6</Passengers>
+  <Silhouette>3</Silhouette>
+  <Speed>3</Speed>
+  <Armor>1</Armor>
+  <HullTrauma>10</HullTrauma>
+  <SystemStrain>8</SystemStrain>
+  <SinglePilot>true</SinglePilot>
+  <SensorRange>No Sensors</SensorRange>
+</Vehicle>

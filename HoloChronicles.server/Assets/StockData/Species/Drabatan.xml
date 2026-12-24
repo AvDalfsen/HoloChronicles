@@ -1,0 +1,64 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>DRABATAN</Key>
+  <Name>Drabatan</Name>
+  <Description>
+    [H4]Drabatan[h4]
+    Please see page 92 of the Dawn of Rebellion Sourcebook for details.
+  </Description>
+  <Source Page="92">Dawn of Rebellion</Source>
+  <StartingChars>
+    <Brawn>2</Brawn>
+    <Agility>2</Agility>
+    <Intellect>2</Intellect>
+    <Cunning>1</Cunning>
+    <Willpower>2</Willpower>
+    <Presence>3</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>10</WoundThreshold>
+    <StrainThreshold>10</StrainThreshold>
+    <Experience>100</Experience>
+  </StartingAttrs>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>DRABATANCH1</Key>
+      <Name>Skill</Name>
+      <Options>
+        <Option>
+          <Key>DRABATANCH1OP1</Key>
+          <Name>Charm</Name>
+          <Description>Drabatan may start the game with one rank in Charm.</Description>
+          <SkillModifiers>
+            <SkillModifier>
+              <Key>CHARM</Key>
+              <RankStart>1</RankStart>
+            </SkillModifier>
+          </SkillModifiers>
+        </Option>
+        <Option>
+          <Key>DRABATANCH1OP2</Key>
+          <Name>Leadership</Name>
+          <Description>Drabatan may start the game with one rank in Leadership.</Description>
+          <SkillModifiers>
+            <SkillModifier>
+              <Key>LEAD</Key>
+              <RankStart>1</RankStart>
+            </SkillModifier>
+          </SkillModifiers>
+        </Option>
+      </Options>
+    </OptionChoice>
+    <OptionChoice>
+      <Key>DRABATANCH2</Key>
+      <Name>Physiology</Name>
+      <Options>
+        <Option>
+          <Key>DRABATANCH2OP1</Key>
+          <Name>Big Noise</Name>
+          <Description>When making a Leadership or Coercion check, Drabatans can spend [AD][AD] to affect one additional character not originally targeted by the check or affect targets at one range band further than normal.</Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+</Species>

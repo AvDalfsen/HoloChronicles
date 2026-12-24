@@ -1,0 +1,139 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>DEATHSTAR2</Key>
+  <Name>DS-2 Death Star (Under Construction)</Name>
+  <Description>
+    [H3]DS-2 Death Star (Under Construction)[h3]
+    Please see page 129 of the Starships and Speeders Sourcebook for details.
+    [P][I]See also the DS-1 Death Star.[i]
+  </Description>
+  <Source Page="129">Starships and Speeders</Source>
+  <Type>Mobile Battle Station</Type>
+  <Categories>
+    <Category>Starship</Category>
+    <Category>Non-Fighter Starship</Category>
+    <Category>Capital Ship</Category>
+  </Categories>
+  <Silhouette>21</Silhouette>
+  <Armor>20</Armor>
+  <HullTrauma>800</HullTrauma>
+  <SystemStrain>450</SystemStrain>
+  <HP>0</HP>
+  <Consumables>One year</Consumables>
+  <NaviComputer>true</NaviComputer>
+  <Starship>true</Starship>
+  <SensorRangeValue>srExtreme</SensorRangeValue>
+  <Crew>1,200,000 officers, pilots, and enlisted crew</Crew>
+  <EncumbranceCapacity>100000</EncumbranceCapacity>
+  <Passengers>640000</Passengers>
+  <Massive>8</Massive>
+  <StarFighters>4,200 starfighters, 2,400 shuttles, 200 AT-series walkers, and 75 landing craft</StarFighters>
+  <VehicleWeapons>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+      </FiringArcs>
+      <Key>SUPERLASER</Key>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs/>
+      <Key>TURBOHVY</Key>
+      <Count>100</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs/>
+      <Turret>true</Turret>
+      <Qualities>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>1</Count>
+        </Quality>
+      </Qualities>
+      <Key>TURBOLT</Key>
+      <Count>100</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs/>
+      <Key>IONBATT</Key>
+      <Count>100</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs/>
+      <Turret>true</Turret>
+      <Qualities>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>1</Count>
+        </Quality>
+      </Qualities>
+      <Key>IONMED</Key>
+      <Count>100</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs/>
+      <Turret>true</Turret>
+      <Key>IONLT</Key>
+      <Count>100</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs/>
+      <Turret>true</Turret>
+      <Qualities>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>1</Count>
+        </Quality>
+      </Qualities>
+      <Key>LASERHVY</Key>
+      <Count>100</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs/>
+      <Turret>true</Turret>
+      <Key>LASERQUAD</Key>
+      <Count>100</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs/>
+      <Key>TRACTHVY</Key>
+      <Count>100</Count>
+    </VehicleWeapon>
+  </VehicleWeapons>
+  <WeaponModifiers>
+    <WeaponModifier>
+      <UnarmedName>Point Defense Concussion Missile Launcher</UnarmedName>
+      <SkillKey>GUNN</SkillKey>
+      <Damage>6</Damage>
+      <Crit>3</Crit>
+      <Scale>wsPlanetary</Scale>
+      <Qualities>
+        <Quality>
+          <Key>BLAST</Key>
+          <Count>4</Count>
+        </Quality>
+        <Quality>
+          <Key>BREACH</Key>
+          <Count>4</Count>
+        </Quality>
+        <Quality>
+          <Key>GUIDED</Key>
+          <Count>3</Count>
+        </Quality>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>3</Count>
+        </Quality>
+        <Quality>
+          <Key>SLOWFIRING</Key>
+          <Count>1</Count>
+        </Quality>
+      </Qualities>
+      <VehicleWeaponProperties>
+        <FiringArcs/>
+        <Turret>true</Turret>
+      </VehicleWeaponProperties>
+      <VehicleWeaponCount>100</VehicleWeaponCount>
+      <RangeValue>wrShort</RangeValue>
+    </WeaponModifier>
+  </WeaponModifiers>
+</Vehicle>

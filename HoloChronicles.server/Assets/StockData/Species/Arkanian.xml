@@ -1,0 +1,42 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>ARKAN</Key>
+  <Name>Arkanian</Name>
+  <Description>
+    [H4]Arkanian[h4]
+    Please see page 16 of the Disciples of Harmony Sourcebook for details.
+  </Description>
+  <Source Page="16">Disciples of Harmony</Source>
+  <StartingChars>
+    <Brawn>2</Brawn>
+    <Agility>2</Agility>
+    <Intellect>3</Intellect>
+    <Cunning>2</Cunning>
+    <Willpower>2</Willpower>
+    <Presence>1</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>10</WoundThreshold>
+    <StrainThreshold>10</StrainThreshold>
+    <Experience>100</Experience>
+  </StartingAttrs>
+  <SkillModifiers>
+    <SkillModifier>
+      <Key>MED</Key>
+      <RankStart>1</RankStart>
+    </SkillModifier>
+  </SkillModifiers>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>ARKANOC</Key>
+      <Name>Environmental</Name>
+      <Options>
+        <Option>
+          <Key>ARKANOC1</Key>
+          <Name>Dark Vision</Name>
+          <Description>Arkanians remove up to [SE][SE] due to darkness when making skill checks.</Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+</Species>

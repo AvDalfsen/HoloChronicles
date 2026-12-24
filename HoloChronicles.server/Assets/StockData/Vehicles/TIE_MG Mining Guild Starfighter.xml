@@ -1,0 +1,48 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>TIEMG</Key>
+  <Name>TIE/MG Mining Guild Starfighter</Name>
+  <Description>
+    [H3]TIE/MG Mining Guild Starfighter[h3]
+    Please see page 125 of the Dawn of Rebellion Sourcebook, or page 65 of the Starships and Speeders Sourcebook, for details.
+  </Description>
+  <Sources>
+    <Source Page="125">Dawn of Rebellion</Source>
+    <Source Page="65">Starships and Speeders</Source>
+  </Sources>
+  <Type>Starfighter</Type>
+  <Categories>
+    <Category>Starship</Category>
+  </Categories>
+  <Price>40000</Price>
+  <Rarity>6</Rarity>
+  <Restricted>true</Restricted>
+  <Crew>One pilot.</Crew>
+  <EncumbranceCapacity>2</EncumbranceCapacity>
+  <Consumables>One day.</Consumables>
+  <Silhouette>3</Silhouette>
+  <Speed>4</Speed>
+  <Handling>3</Handling>
+  <Armor>2</Armor>
+  <HullTrauma>6</HullTrauma>
+  <SystemStrain>6</SystemStrain>
+  <Starship>true</Starship>
+  <SinglePilot>true</SinglePilot>
+  <VehicleWeapons>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+      </FiringArcs>
+      <Location>Forward</Location>
+      <Qualities>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>1</Count>
+        </Quality>
+      </Qualities>
+      <Key>LASERLT</Key>
+    </VehicleWeapon>
+  </VehicleWeapons>
+  <SensorRangeValue>srClose</SensorRangeValue>
+  <SensorRange>Close</SensorRange>
+</Vehicle>

@@ -1,0 +1,147 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>LAATIDROIDBUSTER</Key>
+  <Name>LAAT/i Infantry Transport (Droidbuster)</Name>
+  <Description>
+    [H3]LAAT/i Infantry Transport (Droidbuster)[h3]
+    Please see pages 67-68 of the Rise of the Separatists Sourcebook for details.
+    [P][I]This configuration replaces the standard mass drivers with the Merr-Sonn EP-750x EMP missile launcher, whose ion warheads are designed for use against massed droids as well as ships and vehicles. A deployable rack carries four speeder bikes, the troop compartment holds 30 clone troopers with full combat gear, and the port door mounts a heavy repeating blaster that uses personal scale.[i]
+  </Description>
+  <Source Page="67-68">Rise of the Separatists</Source>
+  <Type>Airspeeder</Type>
+  <Categories>
+    <Category>Air Vehicle</Category>
+  </Categories>
+  <HP>2</HP>
+  <Price>85000</Price>
+  <Rarity>4</Rarity>
+  <Restricted>false</Restricted>
+  <MaxAltitude>100 kilometers</MaxAltitude>
+  <SensorRangeValue>srMedium</SensorRangeValue>
+  <Crew>One pilot, one co-pilot/gunner, two to four additional gunners, and one deactivated medical droid in storage</Crew>
+  <EncumbranceCapacity>30</EncumbranceCapacity>
+  <Passengers>30</Passengers>
+  <Silhouette>3</Silhouette>
+  <Speed>4</Speed>
+  <Handling>-1</Handling>
+  <DefFore>1</DefFore>
+  <DefAft>1</DefAft>
+  <Armor>3</Armor>
+  <HullTrauma>20</HullTrauma>
+  <SystemStrain>15</SystemStrain>
+  <VehicleWeapons>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+      </FiringArcs>
+      <Location>Forward</Location>
+      <Qualities>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>1</Count>
+        </Quality>
+      </Qualities>
+      <Key>LASERLT</Key>
+      <Count>1</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+      </FiringArcs>
+      <Location>WingMounted</Location>
+      <Key>ANTIAIR</Key>
+      <Count>1</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+        <Port>true</Port>
+        <Aft>true</Aft>
+      </FiringArcs>
+      <Turret>true</Turret>
+      <Location>Port</Location>
+      <Key>ANTIPERSLASER</Key>
+      <Count>2</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+        <Starboard>true</Starboard>
+        <Aft>true</Aft>
+      </FiringArcs>
+      <Turret>true</Turret>
+      <Location>Starboard</Location>
+      <Key>ANTIPERSLASER</Key>
+      <Count>2</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Aft>true</Aft>
+      </FiringArcs>
+      <Location>Aft</Location>
+      <Key>LASERLT</Key>
+      <Count>1</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Port>true</Port>
+      </FiringArcs>
+      <Location>Port</Location>
+      <Key>VEHBLASTHVYREP</Key>
+      <Count>1</Count>
+    </VehicleWeapon>
+  </VehicleWeapons>
+  <BaseMods>
+    <Mod>
+      <Count>1</Count>
+      <MiscDesc>Vehicle complement: Four speeder bikes.</MiscDesc>
+    </Mod>
+  </BaseMods>
+  <WeaponModifiers>
+    <WeaponModifier>
+      <UnarmedName>EP-750x Droidbuster EMP Missile Launcher</UnarmedName>
+      <SkillKey>GUNN</SkillKey>
+      <Damage>10</Damage>
+      <Crit>4</Crit>
+      <Scale>wsPlanetary</Scale>
+      <Qualities>
+        <Quality>
+          <Key>BREACH</Key>
+          <Count>2</Count>
+        </Quality>
+        <Quality>
+          <Key>BLAST</Key>
+          <Count>8</Count>
+        </Quality>
+        <Quality>
+          <Key>DISORIENT</Key>
+          <Count>2</Count>
+        </Quality>
+        <Quality>
+          <Key>GUIDED</Key>
+          <Count>2</Count>
+        </Quality>
+        <Quality>
+          <Key>ION</Key>
+        </Quality>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>1</Count>
+        </Quality>
+        <Quality>
+          <Key>SLOWFIRING</Key>
+          <Count>1</Count>
+        </Quality>
+      </Qualities>
+      <VehicleWeaponProperties>
+        <Location>Dorsal</Location>
+        <FiringArcs>
+          <Fore>true</Fore>
+          <Dorsal>true</Dorsal>
+        </FiringArcs>
+      </VehicleWeaponProperties>
+      <VehicleWeaponCount>1</VehicleWeaponCount>
+      <RangeValue>wrShort</RangeValue>
+    </WeaponModifier>
+  </WeaponModifiers>
+</Vehicle>

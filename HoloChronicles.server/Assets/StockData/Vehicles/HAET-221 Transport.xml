@@ -1,0 +1,57 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>HAET221</Key>
+  <Name>High-Altitude Entry Transport-221</Name>
+  <Description>
+    [H3]High-Altitude Entry Transport-221[h3]
+    Please see page 63 of the Forged in Battle Sourcebook for details.
+  </Description>
+  <Source Page="63">Forged in Battle</Source>
+  <Type>Recon Airspeeder</Type>
+  <Categories>
+    <Category>Air Vehicle</Category>
+  </Categories>
+  <HP>1</HP>
+  <Price>50000</Price>
+  <Rarity>4</Rarity>
+  <MaxAltitude>100 kilometers</MaxAltitude>
+  <SensorRangeValue>srLong</SensorRangeValue>
+  <Crew>One pilot, one co-pilot, one gunner</Crew>
+  <EncumbranceCapacity>20</EncumbranceCapacity>
+  <Passengers>5</Passengers>
+  <Silhouette>3</Silhouette>
+  <Speed>4</Speed>
+  <Armor>2</Armor>
+  <HullTrauma>8</HullTrauma>
+  <SystemStrain>10</SystemStrain>
+  <VehicleWeapons>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+        <Aft>true</Aft>
+        <Port>true</Port>
+        <Starboard>true</Starboard>
+      </FiringArcs>
+      <Key>BLASTCANLT</Key>
+      <Count>2</Count>
+    </VehicleWeapon>
+  </VehicleWeapons>
+  <WeaponModifiers>
+    <WeaponModifier>
+      <UnarmedName>Laser Cannon</UnarmedName>
+      <SkillKey>GUNN</SkillKey>
+      <Damage>6</Damage>
+      <Crit>3</Crit>
+      <Scale>wsPlanetary</Scale>
+      <VehicleWeaponProperties>
+        <FiringArcs>
+          <Fore>true</Fore>
+          <Dorsal>true</Dorsal>
+        </FiringArcs>
+        <Location>Dorsal</Location>
+      </VehicleWeaponProperties>
+      <VehicleWeaponCount>1</VehicleWeaponCount>
+      <RangeValue>wrShort</RangeValue>
+    </WeaponModifier>
+  </WeaponModifiers>
+</Vehicle>

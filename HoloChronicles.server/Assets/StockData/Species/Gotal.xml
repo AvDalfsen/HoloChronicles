@@ -1,0 +1,46 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>GOTAL</Key>
+  <Name>Gotal</Name>
+  <Description>
+    [H4]Gotal[h4]
+    Please see page 21 of the Fly Casual Sourcebook for details.
+  </Description>
+  <Source Page="21">Fly Casual</Source>
+  <StartingChars>
+    <Brawn>2</Brawn>
+    <Agility>2</Agility>
+    <Intellect>2</Intellect>
+    <Cunning>3</Cunning>
+    <Willpower>2</Willpower>
+    <Presence>1</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>9</WoundThreshold>
+    <StrainThreshold>8</StrainThreshold>
+    <Experience>100</Experience>
+  </StartingAttrs>
+  <SkillModifiers>
+    <SkillModifier>
+      <Key>PERC</Key>
+      <RankStart>1</RankStart>
+      <RankAdd>0</RankAdd>
+      <isCareer>false</isCareer>
+    </SkillModifier>
+  </SkillModifiers>
+  <TalentModifiers>
+  </TalentModifiers>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>GOTALOC1</Key>
+      <Name>Senses</Name>
+      <Options>
+        <Option>
+          <Key>GOTALOC1OP1</Key>
+          <Name>Energy Sensitivity</Name>
+          <Description>Once per encounter as a maneuver, may sense the presence and current emotional states of all living things within short range.</Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+</Species>

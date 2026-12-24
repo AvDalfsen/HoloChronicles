@@ -1,0 +1,78 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>ORTOLAN</Key>
+  <Name>Ortolan</Name>
+  <Description>
+    [H4]Ortolan[h4]
+    Please see page 21 of the Unofficial Species Menagerie for details.
+  </Description>
+  <Source Page="21">Unofficial Species Menagerie</Source>
+  <StartingChars>
+    <Brawn>3</Brawn>
+    <Agility>1</Agility>
+    <Intellect>2</Intellect>
+    <Cunning>2</Cunning>
+    <Willpower>2</Willpower>
+    <Presence>2</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>10</WoundThreshold>
+    <StrainThreshold>10</StrainThreshold>
+    <SoakValue>0</SoakValue>
+    <Experience>100</Experience>
+  </StartingAttrs>
+  <SkillModifiers>
+    <SkillModifier>
+      <Key>SURV</Key>
+      <RankStart>1</RankStart>
+    </SkillModifier>
+  </SkillModifiers>
+  <TalentModifiers/>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>ORTOLANCH1</Key>
+      <Name>Resilience</Name>
+      <Description/>
+      <Options>
+        <Option>
+          <Key>ORTOLANCH1OP1</Key>
+          <Name>Intestinal Fortitude</Name>
+          <Description>Ortolans downgrade the
+difficulty of Resilience checks made to resist
+the effects of any poison by one.</Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+    <OptionChoice>
+      <Key>ORTOLANCH2</Key>
+      <Name>Perception</Name>
+      <Description/>
+      <Options>
+        <Option>
+          <Key>ORTOLANCH2OP1</Key>
+          <Name>Keen Senses</Name>
+          <Description>Ortolans receive a [BOOST]
+on Perception checks.</Description>
+          <DieModifiers>
+            <DieModifier>
+              <SkillKey>PERC</SkillKey>
+              <BoostCount>1</BoostCount>
+            </DieModifier>
+          </DieModifiers>
+        </Option>
+      </Options>
+    </OptionChoice>
+    <OptionChoice>
+      <Key>USERSPECIES4CH3</Key>
+      <Name>Size</Name>
+      <Description/>
+      <Options>
+        <Option>
+          <Key>UORTOLANCH3OP1</Key>
+          <Name>Reduced Silhouette</Name>
+          <Description>Ortolans have a Silhouette of 0.</Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+</Species>

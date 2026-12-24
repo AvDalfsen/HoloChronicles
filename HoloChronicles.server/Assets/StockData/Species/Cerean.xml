@@ -1,0 +1,40 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>CEREAN</Key>
+  <Name>Cerean</Name>
+  <Description>
+    [H4]Cerean[h4]
+    Please see page 54 of the Force and Destiny Core Rulebook for details.
+  </Description>
+  <Source Page="54">Force and Destiny Core Rulebook</Source>
+  <StartingChars>
+    <Brawn>2</Brawn>
+    <Agility>1</Agility>
+    <Intellect>3</Intellect>
+    <Cunning>2</Cunning>
+    <Willpower>2</Willpower>
+    <Presence>2</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>10</WoundThreshold>
+    <StrainThreshold>13</StrainThreshold>
+    <Experience>90</Experience>
+  </StartingAttrs>
+  <SkillModifiers>
+    <SkillModifier>
+      <Key>VIGIL</Key>
+      <RankStart>1</RankStart>
+    </SkillModifier>
+    <SkillModifier>
+      <Key/>
+      <RankStart>0</RankStart>
+      <RankAdd>0</RankAdd>
+      <isCareer>true</isCareer>
+      <SkillType>Knowledge</SkillType>
+    </SkillModifier>
+  </SkillModifiers>
+  <TalentModifiers>
+  </TalentModifiers>
+  <OptionChoices>
+  </OptionChoices>
+</Species>

@@ -1,0 +1,55 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>HERGLIC</Key>
+  <Name>Herglic</Name>
+  <Description>
+    [H4]Herglic[h4]
+    Please see page 16 of the Unofficial Species Menagerie for details.
+  </Description>
+  <Source Page="16">Unofficial Species Menagerie</Source>
+  <StartingChars>
+    <Brawn>3</Brawn>
+    <Agility>2</Agility>
+    <Intellect>2</Intellect>
+    <Cunning>2</Cunning>
+    <Willpower>1</Willpower>
+    <Presence>2</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>14</WoundThreshold>
+    <StrainThreshold>10</StrainThreshold>
+    <Experience>90</Experience>
+  </StartingAttrs>
+  <SkillModifiers/>
+  <TalentModifiers/>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>HERGLICCH1</Key>
+      <Name>Skills</Name>
+      <Options>
+        <Option>
+          <Key>HERGLICCH1OP1</Key>
+          <Name>Charm</Name>
+          <Description>Herglics may begin the game with one free rank in Charm.</Description>
+          <SkillModifiers>
+            <SkillModifier>
+              <Key>CHARM</Key>
+              <RankStart>1</RankStart>
+            </SkillModifier>
+          </SkillModifiers>
+        </Option>
+        <Option>
+          <Key>HERGLICCH1OP2</Key>
+          <Name>Coercion</Name>
+          <Description>Herglics may begin the game with one free rank in Coercion.</Description>
+          <SkillModifiers>
+            <SkillModifier>
+              <Key>COERC</Key>
+              <RankStart>1</RankStart>
+            </SkillModifier>
+          </SkillModifiers>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+</Species>

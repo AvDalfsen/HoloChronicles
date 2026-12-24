@@ -1,0 +1,78 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>SELKATH</Key>
+  <Name>Selkath</Name>
+  <Description>
+    [H4]Selkath[h4]
+    Please see page 23 of the Unofficial Species Menagerie for details.
+  </Description>
+  <Source Page="23">Unofficial Species Menagerie</Source>
+  <StartingChars>
+    <Brawn>2</Brawn>
+    <Agility>2</Agility>
+    <Intellect>2</Intellect>
+    <Cunning>2</Cunning>
+    <Willpower>2</Willpower>
+    <Presence>2</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>10</WoundThreshold>
+    <StrainThreshold>10</StrainThreshold>
+    <Experience>100</Experience>
+  </StartingAttrs>
+  <TalentModifiers>
+    <TalentModifier>
+      <Key>SURG</Key>
+      <RankAdd>1</RankAdd>
+    </TalentModifier>
+  </TalentModifiers>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>SELKATHCH1</Key>
+      <Name>Skills</Name>
+      <Description/>
+      <Options>
+        <Option>
+          <Key>SELKATHCH1OP1</Key>
+          <Name>Medicine</Name>
+          <Description>Selkaths may begin the game with
+one free rank in Medicine.</Description>
+          <SkillModifiers>
+            <SkillModifier>
+              <Key>MED</Key>
+              <RankStart>1</RankStart>
+            </SkillModifier>
+          </SkillModifiers>
+          <TalentModifiers/>
+        </Option>
+        <Option>
+          <Key>SELKATHCH1OP2</Key>
+          <Name>Negotiation</Name>
+          <Description>Selkaths begin the game with
+one free rank in Negotiation.</Description>
+          <SkillModifiers>
+            <SkillModifier>
+              <Key>NEG</Key>
+              <RankStart>1</RankStart>
+            </SkillModifier>
+          </SkillModifiers>
+          <TalentModifiers/>
+        </Option>
+      </Options>
+    </OptionChoice>
+    <OptionChoice>
+      <Key>SELKATHCH2</Key>
+      <Name>Swim</Name>
+      <Description/>
+      <Options>
+        <Option>
+          <Key>SELKATHCH2OP1</Key>
+          <Name>Amphibious:</Name>
+          <Description>Selkaths may breathe underwater
+without penalty and never suffer movement
+penalties for traveling through water.</Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+</Species>

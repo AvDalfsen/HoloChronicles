@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>TEMPLEHEAVYFR</Key>
+  <Name>Temple-Class Heavy Freighter</Name>
+  <Description>
+    [H3]Temple-Class Heavy Freighter[h3]
+    Please see pages 443-444 of the Age of Rebellion Core Rulebook for details.
+  </Description>
+  <Source Page="443-444">Age of Rebellion Core Rulebook</Source>
+  <Type>Heavy Freighter</Type>
+  <Categories>
+    <Category>Starship</Category>
+    <Category>Non-Fighter Starship</Category>
+  </Categories>
+  <Silhouette>6</Silhouette>
+  <Speed>1</Speed>
+  <Handling>-3</Handling>
+  <DefFore>2</DefFore>
+  <DefPort>1</DefPort>
+  <DefStarboard>1</DefStarboard>
+  <DefAft>1</DefAft>
+  <Armor>3</Armor>
+  <HullTrauma>75</HullTrauma>
+  <SystemStrain>24</SystemStrain>
+  <HP>6</HP>
+  <Price>950000</Price>
+  <Rarity>6</Rarity>
+  <Consumables>Four months</Consumables>
+  <HyperdrivePrimary>2</HyperdrivePrimary>
+  <HyperdriveBackup>18</HyperdriveBackup>
+  <NaviComputer>true</NaviComputer>
+  <Starship>true</Starship>
+  <SensorRangeValue>srClose</SensorRangeValue>
+  <Crew>Fifty crew</Crew>
+  <EncumbranceCapacity>30000</EncumbranceCapacity>
+  <Passengers>150</Passengers>
+</Vehicle>

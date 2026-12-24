@@ -1,0 +1,55 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>TOYDARIAN</Key>
+  <Name>Toydarians</Name>
+  <Description>
+    [H4]Toydarians[h4]
+    Please see page 22 of the Enter the Unknown Sourcebook for details.
+  </Description>
+  <Source Page="22">Enter the Unknown</Source>
+  <StartingChars>
+    <Brawn>1</Brawn>
+    <Agility>1</Agility>
+    <Intellect>2</Intellect>
+    <Cunning>2</Cunning>
+    <Willpower>3</Willpower>
+    <Presence>3</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>9</WoundThreshold>
+    <StrainThreshold>12</StrainThreshold>
+    <Experience>90</Experience>
+  </StartingAttrs>
+  <SkillModifiers/>
+  <TalentModifiers>
+  </TalentModifiers>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>TOYDARIANCH1</Key>
+      <Name>Size</Name>
+      <Description/>
+      <Options>
+        <Option>
+          <Key>TOYDARIANCH1OP1</Key>
+          <Name>Silhouette</Name>
+          <Description>Toydarians are smaller than average and count as silhouette 0.</Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+    <OptionChoice>
+      <Key>TOYDARIANCH2</Key>
+      <Name>Wings</Name>
+      <Description/>
+      <Options>
+        <Option>
+          <Key>TOYDARIANCH2OP1</Key>
+          <Name>Hoverer</Name>
+          <Description>Toydarians have wings that allow them to hover slightly off the ground.  When hovering, Toydarians do not have
+          to spend additional maneuvers when navigating difficult terrain.  Otherwise, their wings allow them no extra capabilities
+        beyond those of a normal, walking character.</Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+  <WeaponModifiers/>
+</Species>

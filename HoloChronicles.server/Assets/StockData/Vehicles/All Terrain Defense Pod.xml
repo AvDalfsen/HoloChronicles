@@ -1,0 +1,40 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>ATDP</Key>
+  <Name>All Terrain Defense Pod</Name>
+  <Description>
+    [H3]All Terrain Defense Pod[h3]
+    Please see page 121 of the Dawn of Rebellion Sourcebook, or page 29 of the Starships and Speeders Sourcebook, for details.
+  </Description>
+  <Sources>
+    <Source Page="121">Dawn of Rebellion</Source>
+    <Source Page="29">Starships and Speeders</Source>
+  </Sources>
+  <Type>Patrol Walker</Type>
+  <Categories>
+    <Category>Walker</Category>
+    <Category>Land Vehicle</Category>
+  </Categories>
+  <HP>2</HP>
+  <Price>50000</Price>
+  <Rarity>7</Rarity>
+  <Restricted>true</Restricted>
+  <SensorRangeValue>srShort</SensorRangeValue>
+  <Crew>One pilot, one gunner.</Crew>
+  <EncumbranceCapacity>15</EncumbranceCapacity>
+  <Silhouette>3</Silhouette>
+  <Speed>2</Speed>
+  <Armor>2</Armor>
+  <HullTrauma>13</HullTrauma>
+  <SystemStrain>10</SystemStrain>
+  <VehicleWeapons>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+      </FiringArcs>
+      <Location>Forward</Location>
+      <Key>LASERHVY</Key>
+    </VehicleWeapon>
+  </VehicleWeapons>
+  <SensorRange>Short</SensorRange>
+</Vehicle>

@@ -1,0 +1,56 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>ZABRAK</Key>
+  <Name>Zabrak</Name>
+  <Description>
+    [H4]Zabrak[h4]
+    Please see page 62 of the Force and Destiny Core Rulebook for details.
+  </Description>
+  <Source Page="62">Force and Destiny Core Rulebook</Source>
+  <StartingChars>
+    <Brawn>2</Brawn>
+    <Agility>2</Agility>
+    <Intellect>2</Intellect>
+    <Cunning>2</Cunning>
+    <Willpower>3</Willpower>
+    <Presence>1</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>10</WoundThreshold>
+    <StrainThreshold>10</StrainThreshold>
+    <Experience>100</Experience>
+  </StartingAttrs>
+  <SkillModifiers>
+    <SkillModifier>
+      <Key>SURV</Key>
+      <RankStart>1</RankStart>
+    </SkillModifier>
+  </SkillModifiers>
+  <TalentModifiers>
+  </TalentModifiers>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>ZABRAKOC1</Key>
+      <Name>Fear</Name>
+      <Description/>
+      <Options>
+        <Option>
+          <Key>ZABRAKOC1OP1</Key>
+          <Name>Fearsome Countenance</Name>
+          <Description>
+            A Zabrak
+            adds automatic [ADVANTAGE] to all Coercion checks he makes.
+          </Description>
+          <DieModifiers>
+            <DieModifier>
+              <SkillKey>COERC</SkillKey>
+              <AdvantageCount>1</AdvantageCount>
+            </DieModifier>
+          </DieModifiers>
+          <TalentModifiers/>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+  <WeaponModifiers/>
+</Species>
