@@ -1,7 +1,7 @@
 import { ThemeMenu } from '@/components/ui/themeMenu';
 import { X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { login, signup } from '@/api/authentication';
 import { Button } from '@/components/ui/button';
 
@@ -15,7 +15,8 @@ const TopBar = () => {
     const [errorMessage, setErrorMessage] = useState('');
     const [loading, setLoading] = useState(false);
 
-    const handleSubmit = async () => {
+    const handleSubmit = async (event: FormEvent) => {
+        event.preventDefault(); // the browser would reload the page otherwise
         setErrorMessage('');
         setLoading(true);
 
@@ -92,9 +93,13 @@ const TopBar = () => {
                         <h2 className="dialog-title">
                             {isSignup ? 'Sign Up' : 'Login'}
                         </h2>
-                        <div className="flex flex-col gap-3">
+                        <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
                             <input
                                 type="text"
+                                aria-label="Username"
+                                autoComplete="username"
+                                autoFocus
+                                required
                                 placeholder="Username"
                                 value={username}
                                 onChange={(e) => setUsername(e.target.value)}
@@ -102,6 +107,9 @@ const TopBar = () => {
                             />
                             <input
                                 type="password"
+                                aria-label="Password"
+                                autoComplete={isSignup ? 'new-password' : 'current-password'}
+                                required
                                 placeholder="Password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
@@ -110,13 +118,15 @@ const TopBar = () => {
                             {isSignup && (
                                 <input
                                     type="email"
+                                    aria-label="Email (optional)"
+                                    autoComplete="email"
                                     placeholder="Email (optional)"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     className="input"
                                 />
                             )}
-                            <Button className="mt-2" onClick={handleSubmit} disabled={loading}>
+                            <Button type="submit" className="mt-2" disabled={loading}>
                                 {loading ? (
                                     <>
                                         <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
@@ -146,7 +156,7 @@ const TopBar = () => {
                                     {errorMessage}
                                 </div>
                             )}
-                        </div>
+                        </form>
                         <div className="mt-4 text-center text-sm">
                             {isSignup ? (
                                 <>
