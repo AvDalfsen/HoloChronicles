@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { readSetting } from '@/lib/browserSettings';
-import { CHARACTER_KEY } from '@/stores/characterStorage';
+import { characterKey, useSaveStatus } from '@/stores/characterStorage';
 
 export default function CharacterJsonPage() {
+    const openId = useSaveStatus(state => state.openId);
     const [characterJson, setCharacterJson] = useState<string | null>(null);
 
     useEffect(() => {
-        const storedCharacter = readSetting(CHARACTER_KEY);
+        const storedCharacter = openId === null ? null : readSetting(characterKey(openId));
         if (storedCharacter) {
             try {
                 const parsed = JSON.parse(storedCharacter);
@@ -15,9 +16,9 @@ export default function CharacterJsonPage() {
                 setCharacterJson('Error parsing character JSON.');
             }
         } else {
-            setCharacterJson('No character found in localStorage.');
+            setCharacterJson('No character is open.');
         }
-    }, []);
+    }, [openId]);
 
     return (
         <div className="page">

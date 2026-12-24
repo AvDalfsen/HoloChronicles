@@ -9,7 +9,7 @@ import SiteLayout from '@/layouts/siteLayout';
 //import EditorLanding from '@/pages/editorLanding';
 
 import CharacterRouter from './routers/characterRouter';
-import { UnreadableSaveCheck } from '@/components/character/unreadableSave';
+import { OpenCharacterCheck } from '@/components/character/openCharacterCheck';
 
 export default function App() {
     return (
@@ -20,9 +20,9 @@ export default function App() {
                 {/*<Route path="/gm/*" element={<GMLanding />} />*/}
                 {/*<Route path="/editor/*" element={<EditorLanding />} />*/}
 
-                {/* Nested route that kicks in once you go into actual character creation */}
-                <Route element={<UnreadableSaveCheck />}>
-                    <Route path="/character" element={<CharacterLanding />} />
+                <Route path="/character" element={<CharacterLanding />} />
+                <Route element={<OpenCharacterCheck />}>
+                    {/* Nested route that kicks in once you go into actual character creation */}
                     <Route path="/character/build/*" element={<CharacterRouter />} />
                 </Route>
                 <Route path="/character/testCharacter/*" element={<main className="main-content"><CharacterJsonPage /></main>} />

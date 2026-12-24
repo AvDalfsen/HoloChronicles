@@ -1,5 +1,8 @@
 ﻿export interface Character {
     name: string;
+    /** A few words by the player, shown in the list of characters. */
+    description?: string;
+    details?: CharacterDetails;
     species: string;
     /** Choices made for the species (OggDude's CharSpecies). Missing means the defaults. */
     speciesChoices?: SpeciesChoices;
@@ -46,8 +49,22 @@
     forceRating: number;
     gear: string[];
     credits: number;
+    /** The biography (OggDude's Story). */
     background: string;
     motivations: string[];
+}
+
+/** What the player fills in about the character, all free text (OggDude's Description). */
+export interface CharacterDetails {
+    playerName?: string;
+    campaign?: string;
+    gender?: string;
+    age?: string;
+    height?: string;
+    build?: string;
+    hair?: string;
+    eyes?: string;
+    otherFeatures?: string;
 }
 
 export interface CharacteristicValue {

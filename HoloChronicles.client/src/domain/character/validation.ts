@@ -1,4 +1,4 @@
-import type { Character } from '@/types/character';
+import type { Character, CharacterDetails } from '@/types/character';
 import { createDefaultCharacter } from '@/types/defaultCharacter';
 
 /** Where a value differs from what the app expects, such as `.skills[2].key`, or null when it's fine. */
@@ -38,6 +38,11 @@ const threshold = fields({ threshold: number, current: number });
 // `satisfies` makes the compiler ask for a check when Character gets a new field.
 const CHARACTER = fields({
     name: text,
+    description: optional(text),
+    details: optional(fields({
+        playerName: optional(text), campaign: optional(text), gender: optional(text), age: optional(text), height: optional(text),
+        build: optional(text), hair: optional(text), eyes: optional(text), otherFeatures: optional(text),
+    } satisfies Record<keyof CharacterDetails, Check>)),
     species: text,
     speciesChoices: optional(fields({
         subSpeciesKey: optional(text),

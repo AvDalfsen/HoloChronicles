@@ -5,6 +5,7 @@ import App from '@/App';
 import { useCachedData } from '@/pages/utils/fetcher';
 import { ThemeProvider } from '@/components/ui/theme-context';
 import { login } from '@/api/authentication';
+import { createCharacter } from '@/stores/characterStore';
 
 vi.mock('@/api/authentication', () => ({ login: vi.fn(), signup: vi.fn() }));
 
@@ -16,6 +17,7 @@ vi.mock('@/pages/utils/fetcher', async importOriginal => ({
 const open = (address: string) => render(<ThemeProvider><MemoryRouter initialEntries={[address]}><App /></MemoryRouter></ThemeProvider>);
 
 beforeEach(() => {
+    createCharacter(); // the builder only opens with one
     vi.mocked(useCachedData).mockReturnValue({ data: null, loading: true, error: null, retry: vi.fn() });
 });
 

@@ -271,6 +271,13 @@
   @container detail (max-width: 28rem) { .species-chars { gap: 3px; } .species-chars .char-banner { letter-spacing: 0; } .talent-preview .hint { display: none; } }
   .talent-preview { overflow-wrap: anywhere; }
   .dice-pool svg { width: calc(var(--spacing) * 5) !important; height: calc(var(--spacing) * 5) !important; margin: 0 1px !important; }
+  /* Character Details: the biography goes beside the short fields when there's room, and is as tall as they are */
+  .details-columns { @apply grid gap-4 min-[1700px]:gap-6; }
+  @container main (min-width: 48rem) {
+    .details-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .details-biography, .details-biography > section { @apply flex flex-col flex-1; }
+    .details-biography textarea { @apply flex-1; }
+  }
   /* Talents: the list steps aside when the tree needs the room */
   .tree-list { @apply w-60 shrink-0 flex flex-col sticky top-18; height: calc(100vh - 3.5rem - 2rem); }
   .btn.tree-switch { display: none; }

@@ -24,6 +24,7 @@ import {
     SPECIES_API_KEY, SPECIES_CACHE_KEY, SKILLS_API_KEY, SKILLS_CACHE_KEY, TALENTS_API_KEY, TALENTS_CACHE_KEY,
     CAREERS_API_KEY, CAREERS_CACHE_KEY, SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY,
 } from '@/pages/utils/fetcher';
+import { SpeciesPicture } from '@/components/character/speciesPicture';
 import { Button } from '@/components/ui/button';
 import { Comparison, InfoToggle, Section, signed, StatStrip, type Change } from '@/components/character/detailCard';
 
@@ -307,25 +308,6 @@ export default function SpeciesPage() {
 }
 
 /**
- * The colour of an image's top-left pixel, so the frame around a picture can match its background. Transparent
- * pictures, and browsers that won't read the pixels, get no colour and show the card's own background.
- */
-function backgroundColour(image: HTMLImageElement): string | undefined {
-    try {
-        const canvas = document.createElement('canvas');
-        canvas.width = 1;
-        canvas.height = 1;
-        const context = canvas.getContext('2d');
-        if (!context) return undefined;
-        context.drawImage(image, 0, 0, 1, 1, 0, 0, 1, 1);
-        const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
-        return alpha < 128 ? undefined : `rgb(${red}, ${green}, ${blue})`;
-    } catch {
-        return undefined;
-    }
-}
-
-/**
  * Picture, name and whether this is the character's species, with the numbers a character starts with: XP, wounds and
  * strain beside the name, the six characteristics as small sheet medallions below it, and anything else the species
  * changes after them. `starting` is the species with the shown sub-species applied.
@@ -333,20 +315,12 @@ function backgroundColour(image: HTMLImageElement): string | undefined {
 function SpeciesHeader({ species, isCurrent, starting, choices, onChoose }: {
     species: Species; isCurrent: boolean; starting: Species; choices: SpeciesChoices; onChoose: () => void;
 }) {
-    const [failedKey, setFailedKey] = useState<string | null>(null);
-    const [frame, setFrame] = useState<{ key: string; colour?: string } | null>(null);
     const attrs = starting.startingAttrs;
     const brawn = starting.startingChars?.brawn ?? 0;
     const willpower = starting.startingChars?.willpower ?? 0;
     const extras = startingExtras(starting);
-    // OggDude's pictures are small (125 pixels tall), so they show at their own size, in a frame of their background colour.
     return <header className="species-head">
-        {failedKey !== species.key && <div className="rounded p-2 species-pic"
-            style={{ backgroundColor: frame?.key === species.key ? frame.colour : undefined }}>
-            <img key={species.key} src={`${SPECIES_API_KEY}/${encodeURIComponent(species.key)}/image`} alt={species.name}
-                className="block max-w-none" onError={() => setFailedKey(species.key)}
-                onLoad={event => setFrame({ key: species.key, colour: backgroundColour(event.currentTarget) })} />
-        </div>}
+        <SpeciesPicture species={species} />
         <div className="min-w-0 flex flex-wrap items-start justify-between gap-3 col-end-[-1]">
             <div className="space-y-1">
                 <h2 className="card-title">{species.name}</h2>

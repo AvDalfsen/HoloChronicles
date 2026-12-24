@@ -6,7 +6,7 @@ import { createDefaultCharacter } from '@/types/defaultCharacter';
 import { applyDerivedStats } from '@/lib/derivedStats';
 import { readCharacter, type ReadCharacterResult } from '@/domain/character/validation';
 import { downloadJson } from '@/lib/download';
-import { CHARACTER_KEY, characterStorage, SAVE_VERSION, useSaveStatus } from './characterStorage';
+import { characterKey, characterStorage, newCharacterId, rememberOpenCharacter, SAVE_VERSION, useSaveStatus } from './characterStorage';
 import { planCharacteristicPurchaseChange, type CharacteristicPurchaseResult } from '@/domain/character/characteristics';
 import { getExperienceSummary, grantExperience, type GrantExperienceResult } from '@/domain/character/experience';
 import { planSkillPurchaseChange, type SkillPurchaseResult, type SkillDefinitions } from '@/domain/character/skills';
@@ -120,7 +120,7 @@ export const useCharacterStore = create<CharacterState>()(
             };
         },
         {
-            name: CHARACTER_KEY,
+            name: characterKey(useSaveStatus.getState().openId ?? ''),
             version: SAVE_VERSION,
             storage: characterStorage,
             partialize: (state) => ({ character: state.character }),
@@ -131,7 +131,12 @@ export const useCharacterStore = create<CharacterState>()(
 // Every tab holds its own copy of the character. The browser sends this event to the other tabs when one of them saves,
 // so they load the new character instead of overwriting it with an older one at their next change.
 window.addEventListener('storage', event => {
-    if (event.key !== CHARACTER_KEY || !event.newValue) return;
+    if (event.key !== useCharacterStore.persist.getOptions().name) return;
+    if (!event.newValue) {
+        // Another tab deleted the character. Closing it keeps this tab from saving it again.
+        if (useSaveStatus.getState().openId !== null) closeCharacter();
+        return;
+    }
     void useCharacterStore.persist.rehydrate();
     useSaveStatus.setState({ failed: false }); // this tab now shows the saved character
 });
@@ -141,10 +146,34 @@ export function saveCharacterAgain(): void {
     useCharacterStore.setState({}); // any update saves, also one without changes
 }
 
-/** Permanently replace a saved character that can't be opened with a new one. Only for when the player asks for it. */
-export function replaceUnreadableCharacter(): void {
-    useSaveStatus.setState({ unreadable: null });
-    useCharacterStore.getState().resetCharacter('New Character');
+/** Open a saved character in this tab. Answers whether that worked. */
+export function openCharacter(id: string): boolean {
+    rememberOpenCharacter(id);
+    useCharacterStore.persist.setOptions({ name: characterKey(id) });
+    void useCharacterStore.persist.rehydrate(); // done at once, because localStorage doesn't make us wait
+    if (localStorage.getItem(characterKey(id)) !== null && !useSaveStatus.getState().unreadable) return true;
+    closeCharacter();
+    return false;
+}
+
+/** Save a new character next to the others, and open it in this tab. */
+export function createCharacter(name = ''): void {
+    const id = newCharacterId();
+    rememberOpenCharacter(id);
+    useCharacterStore.persist.setOptions({ name: characterKey(id) });
+    useCharacterStore.getState().resetCharacter(name);
+}
+
+/** Leave this tab without an open character. Nothing is deleted. */
+export function closeCharacter(): void {
+    rememberOpenCharacter(null);
+    useCharacterStore.persist.setOptions({ name: characterKey('') });
+}
+
+/** Permanently delete a character from this browser. Only for when the player asks for it. */
+export function deleteCharacter(id: string): void {
+    if (useSaveStatus.getState().openId === id) closeCharacter();
+    localStorage.removeItem(characterKey(id));
 }
 
 function checkUpdates(state: CharacterState, changes: Partial<Character>, updatedCharacter: Character, originalCharacter: Character): Character {
