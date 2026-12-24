@@ -62,6 +62,17 @@ describe('skill purchase and undo without browser storage', () => {
         expect(apply(character, 1, 'STEALTH').xpChange).toBe(10);
     });
 
+    it('counts ranks from talents, the GM and rewards in the price, but not ranks from gear', () => {
+        const character = createDefaultCharacter();
+        character.career = 'CAREER';
+        character.skills = [{ key: 'ATHL', rank: { talentRanks: 1, grantedRanks: 1, gearRanks: 1 } }];
+        expect(getSkillTotalRanks(character.skills[0])).toBe(3);
+        const result = apply(character, 1);
+        expect(result.xpChange).toBe(15);
+        expect(result.character.skills[0].rank).toEqual({ talentRanks: 1, grantedRanks: 1, gearRanks: 1, purchasedRanks: 1 });
+        expect(planSkillPurchaseReset(result.character)).toMatchObject({ ok: true, xpChange: -15 });
+    });
+
     it('includes free rank origins in training prices but excludes cybernetics from price and cap', () => {
         const character = createDefaultCharacter();
         character.career = 'CAREER';

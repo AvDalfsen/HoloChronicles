@@ -30,15 +30,20 @@ export type SkillPurchaseResult =
 
 const reject = (code: RejectionCode, message: string): SkillPurchaseResult => ({ ok: false, code, message });
 
-/** Training prices and the rank-five cap exclude cybernetic bonuses. */
+/** Trained ranks that weren't bought. */
+export function getSkillFreeRanks(skill: CharacterSkill | undefined): number {
+    return (skill?.rank.speciesRanks ?? 0) + (skill?.rank.careerRanks ?? 0) + (skill?.rank.specializationRanks ?? 0)
+        + (skill?.rank.talentRanks ?? 0) + (skill?.rank.grantedRanks ?? 0);
+}
+
+/** Training prices and the rank-five cap exclude bonuses from cybernetics and gear. */
 export function getSkillTrainingRank(skill: CharacterSkill | undefined): number {
-    return (skill?.rank.speciesRanks ?? 0) + (skill?.rank.careerRanks ?? 0)
-        + (skill?.rank.specializationRanks ?? 0) + (skill?.rank.purchasedRanks ?? 0);
+    return getSkillFreeRanks(skill) + (skill?.rank.purchasedRanks ?? 0);
 }
 
 export function getSkillTotalRanks(skill: CharacterSkill | undefined): number {
     const cybernetics = skill?.rank.cyberRanks ?? 0;
-    return capEffectiveRank('skill', getSkillTrainingRank(skill) + cybernetics, cybernetics);
+    return capEffectiveRank('skill', getSkillTrainingRank(skill) + (skill?.rank.gearRanks ?? 0) + cybernetics, cybernetics);
 }
 
 /** Numeric pool only; SVGs and presentation stay in the screen. */
@@ -82,7 +87,8 @@ function highestRankIsNonCareer(skill: CharacterSkill, isCareer: boolean): boole
 function validSkill(skill: CharacterSkill): boolean {
     const ranks = skill.rank;
     return !!ranks && [ranks.speciesRanks ?? 0, ranks.careerRanks ?? 0, ranks.specializationRanks ?? 0,
-        ranks.purchasedRanks ?? 0, ranks.cyberRanks ?? 0, ranks.nonCareerRanks ?? 0]
+        ranks.purchasedRanks ?? 0, ranks.cyberRanks ?? 0, ranks.nonCareerRanks ?? 0,
+        ranks.talentRanks ?? 0, ranks.grantedRanks ?? 0, ranks.gearRanks ?? 0]
         .every(value => Number.isSafeInteger(value) && value >= 0)
         && getNonCareerRanks(skill) <= (ranks.purchasedRanks ?? 0);
 }

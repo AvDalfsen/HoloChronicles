@@ -104,6 +104,12 @@ export interface CharacterSkill {
         /** How many purchased ranks carry the non-career surcharge (OggDude's NonCareerRanks). */
         nonCareerRanks?: number;
         cyberRanks?: number;
+        /** Ranks from talents, only read from an OggDude file for now. */
+        talentRanks?: number;
+        /** Ranks from the GM or a reward, only read from an OggDude file for now. */
+        grantedRanks?: number;
+        /** Ranks from items and attachments, only read from an OggDude file for now. They don't count for prices. */
+        gearRanks?: number;
     };
     /** Legacy display cache; purchase eligibility uses resolved career/specialization grants. */
     isCareer?: boolean;

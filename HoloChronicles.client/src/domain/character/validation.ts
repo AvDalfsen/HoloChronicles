@@ -73,6 +73,7 @@ const CHARACTER = fields({
         rank: fields({
             speciesRanks: optional(number), careerRanks: optional(number), specializationRanks: optional(number),
             purchasedRanks: optional(number), nonCareerRanks: optional(number), cyberRanks: optional(number),
+            talentRanks: optional(number), grantedRanks: optional(number), gearRanks: optional(number),
         }),
         isCareer: optional(yesNo),
         charKeyOverride: optional(text),

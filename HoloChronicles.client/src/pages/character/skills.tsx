@@ -18,7 +18,7 @@ import { FormattedDescription } from '@/lib/descriptionFormatter';
 import { useCharacterStore } from '@/stores/characterStore';
 import { useDiceStore } from '@/stores/diceStore';
 import { createPool, DEFAULT_DIFFICULTY } from '@/domain/dice/dice';
-import { getSkillDicePool, getSkillTotalRanks, getSkillTrainingRank, planSkillPurchaseChange, type SkillDefinitions } from '@/domain/character/skills';
+import { getSkillDicePool, getSkillFreeRanks, getSkillTotalRanks, getSkillTrainingRank, planSkillPurchaseChange, type SkillDefinitions } from '@/domain/character/skills';
 import { resolveCareerSkillKeys } from '@/domain/character/careerSkills';
 import { CHARACTERISTIC_SHORT, skillGroup, type SkillGroup } from './skillGroups';
 import {
@@ -87,7 +87,8 @@ export default function Skills() {
                 Side by side, the two equal columns share the page width; on a narrow window there is one, as wide as its content. */}
             <div className="skill-columns">
                 {COLUMNS.map((column, index) => <div key={column.join()} className="flex flex-col gap-4">
-                    {index === 0 && <SkillNotes careerOnly={careerOnly} onCareerOnly={setCareerOnly} />}
+                    {index === 0 && <SkillNotes careerOnly={careerOnly} onCareerOnly={setCareerOnly}
+                        hasGearRanks={character.skills.some(skill => skill.rank.gearRanks)} />}
                     {column.map(group => <SkillTable key={group} group={group} skills={byGroup(group)} character={character}
                         definitions={definitions} careerKeys={careerKeys} onChange={changePurchase} highlight={highlight} />)}
                 </div>)}
@@ -100,7 +101,9 @@ export default function Skills() {
  * How buying works, the career filter, the key to the rank boxes and the rank limits, read first, in the space the right
  * column spends on headings.
  */
-function SkillNotes({ careerOnly, onCareerOnly }: { careerOnly: boolean; onCareerOnly: (value: boolean) => void }) {
+function SkillNotes({ careerOnly, onCareerOnly, hasGearRanks }: {
+    careerOnly: boolean; onCareerOnly: (value: boolean) => void; hasGearRanks: boolean;
+}) {
     return <section aria-label="Notes" className="panel skill-notes px-4 py-2 flex flex-col justify-center gap-2 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
             {/* The sidebar already names the page, so the heading is there for screen readers only. */}
@@ -134,6 +137,7 @@ function SkillNotes({ careerOnly, onCareerOnly }: { careerOnly: boolean; onCaree
             <span className="flex items-center gap-1"><span className="rank-pip rank-pip-free" /> free rank</span>
             <span className="flex items-center gap-1"><span className="rank-pip rank-pip-bought" /> bought rank</span>
             <span className="flex items-center gap-1"><span className="rank-pip rank-pip-cyber" /> raised by cybernetics</span>
+            {hasGearRanks && <span className="flex items-center gap-1"><span className="rank-pip rank-pip-gear" /> from gear</span>}
         </p>
         <p className="hint">During character creation no skill can be trained above rank 2, unless a species ability allows more.
             Afterwards the limit is rank 5, or 6 with a cybernetic implant.</p>
@@ -223,11 +227,12 @@ function SkillRow({ skill, character, definitions, isCareer, onChange, highlight
 /** One box per trained rank, as on the printed character sheet, coloured by where the rank came from. */
 function RankPips({ skill }: { skill: CharacterSkill | undefined }) {
     const trained = getSkillTrainingRank(skill);
-    const free = (skill?.rank.speciesRanks ?? 0) + (skill?.rank.careerRanks ?? 0) + (skill?.rank.specializationRanks ?? 0);
+    const free = getSkillFreeRanks(skill);
+    const gear = skill?.rank.gearRanks ?? 0;
     const bought = skill?.rank.purchasedRanks ?? 0;
     const pips = Array.from({ length: Math.max(5, trained) }, (_, index) =>
-        index >= trained ? 'rank-pip' : index < free ? 'rank-pip rank-pip-free' : 'rank-pip rank-pip-bought');
-    const parts = [free && `${free} free`, bought && `${bought} bought`].filter(Boolean).join(', ');
+        index >= trained + gear ? 'rank-pip' : index >= trained ? 'rank-pip rank-pip-gear' : index < free ? 'rank-pip rank-pip-free' : 'rank-pip rank-pip-bought');
+    const parts = [free && `${free} free`, bought && `${bought} bought`, gear && `+${gear} from gear`].filter(Boolean).join(', ');
     return <span className="flex gap-0.5" title={`Trained rank ${trained}${parts ? `: ${parts}` : ''}`}>
         {pips.map((className, index) => <span key={index} className={className} />)}
     </span>;

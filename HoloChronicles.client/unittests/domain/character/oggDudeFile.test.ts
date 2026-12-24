@@ -77,6 +77,15 @@ describe('reading a file from OggDude\'s generator', () => {
         expect(portrait).toBe('aGVsbG8=');
     });
 
+    it('reads skill ranks from talents, the GM, rewards and gear, and keeps them in the file', () => {
+        const file = FILE.replace('<PurchasedRanks>2</PurchasedRanks>', '<TalentRanks>1</TalentRanks><GrantRanks>1</GrantRanks><RewardRanks>1</RewardRanks>'
+                + '<AttachRanks>1</AttachRanks><ItemRanks>1</ItemRanks><PurchasedRanks>2</PurchasedRanks>');
+        const { character, rest } = read(file);
+        expect(character.skills[1].rank).toEqual({ purchasedRanks: 2, nonCareerRanks: 1, talentRanks: 1, grantedRanks: 2, gearRanks: 2 });
+
+        expect(read(write(character, rest)).character.skills.find(skill => skill.key === 'STEALTH')?.rank).toEqual(character.skills[1].rank);
+    });
+
     it('reads bought talents, with the second copy of one without ranks for free', () => {
         const { character } = read(FILE);
         expect(character.talents).toEqual([{ specializationKey: 'TECH', talents: [

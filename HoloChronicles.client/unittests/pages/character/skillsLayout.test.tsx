@@ -66,6 +66,16 @@ describe('rolling a skill', () => {
     });
 });
 
+describe('ranks from gear', () => {
+    it('marks a skill rank from gear after the trained ranks', () => {
+        useCharacterStore.getState().updateCharacter({ skills: [{ key: 'ATHL', rank: { purchasedRanks: 1, gearRanks: 1 } }] });
+        render(<Skills />);
+        expect(screen.getByTitle('Trained rank 1: 1 bought, +1 from gear').querySelectorAll('.rank-pip-gear')).toHaveLength(1);
+        expect(screen.getByLabelText('Athletics total ranks')).toHaveTextContent('2');
+        expect(screen.getByText('from gear')).toBeInTheDocument();
+    });
+});
+
 describe('cybernetics', () => {
     it('marks a cybernetic bonus in its own box instead of a rank box', () => {
         useCharacterStore.getState().updateCharacter({ skills: [{ key: 'ATHL', rank: { purchasedRanks: 1, cyberRanks: 1 } }] });

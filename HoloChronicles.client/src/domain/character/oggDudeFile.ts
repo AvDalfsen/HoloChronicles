@@ -140,6 +140,9 @@ function readSkill(item: Element, root: Element): CharacterSkill {
     const rank = {
         speciesRanks: readNumber(ranks, 'SpeciesRanks'), careerRanks: free - specializationRanks, specializationRanks,
         purchasedRanks: readNumber(ranks, 'PurchasedRanks'), nonCareerRanks: readNumber(ranks, 'NonCareerRanks'), cyberRanks: readNumber(ranks, 'CyberRanks'),
+        // The app can't change these, so an export leaves them as they are in the file.
+        talentRanks: readNumber(ranks, 'TalentRanks'), grantedRanks: readNumber(ranks, 'GrantRanks') + readNumber(ranks, 'RewardRanks'),
+        gearRanks: readNumber(ranks, 'AttachRanks') + readNumber(ranks, 'ItemRanks'),
     };
     const charKeyOverride = readText(item, 'CharKeyOverride');
     return {
