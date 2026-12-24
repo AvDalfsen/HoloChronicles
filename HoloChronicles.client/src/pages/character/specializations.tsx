@@ -11,6 +11,7 @@ import {
     useCachedData, CAREERS_API_KEY, CAREERS_CACHE_KEY, SKILLS_API_KEY, SKILLS_CACHE_KEY,
     SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY, SPECIES_API_KEY, SPECIES_CACHE_KEY, TALENTS_API_KEY, TALENTS_CACHE_KEY,
 } from '@/pages/utils/fetcher';
+import { useArrowKeys } from '@/lib/useArrowKeys';
 import { MinusSquare, PlusSquare } from 'lucide-react';
 import { FormattedDescription } from '@/lib/descriptionFormatter';
 import { sourceAbbreviations } from '@/lib/sourceBooks';
@@ -78,6 +79,8 @@ export default function Specializations() {
     useEffect(() => {
         if (cardRef.current) cardRef.current.scrollTop = 0;
     }, [shownKey]);
+    const tableRef = useRef<HTMLTableElement>(null);
+    useArrowKeys(tableRef, shownKey, setSelectedKey);
 
     if (specs.loading || careers.loading || skills.loading || species.loading || talents.loading) return <p>Loading…</p>;
     if (specs.error || careers.error || skills.error) return <LoadError sources={[specs, careers, skills]} />;
@@ -158,7 +161,7 @@ export default function Specializations() {
             <FilterSummary groups={filterGroups} state={filterState} onChange={filters.setState} />
             {actionError && <p role="alert" className="error-text p-3">{actionError}</p>}
             <div className="overflow-auto flex-1 min-h-0">
-                <table aria-label="Specializations" className="data-table">
+                <table ref={tableRef} aria-label="Specializations" className="data-table">
                     <thead className="table-header"><tr>
                         <th className="table-cell w-[55%]">Name</th>
                         <th className="table-cell-small" title="XP to get it now">XP cost</th>
@@ -170,7 +173,7 @@ export default function Specializations() {
                         {group.specs.map(spec => {
                             const standing = standingOf(spec);
                             const isShown = shown?.key === spec.key;
-                            return <tr key={spec.key} onClick={() => setSelectedKey(spec.key)} className={`table-row ${isShown ? 'table-row-selected' : ''}`}>
+                            return <tr key={spec.key} data-key={spec.key} onClick={() => setSelectedKey(spec.key)} className={`table-row ${isShown ? 'table-row-selected' : ''}`}>
                                 <td className="table-cell font-medium">{spec.name}</td>
                                 <td className="table-cell-small">{standing !== 'available' ? '' : startingKey ? getSpecializationPurchaseCost(character, spec, career) : 'Free'}</td>
                                 <td className="table-cell-small text-xs hint" title={spec.sources?.join('; ')}>{sourceAbbreviations(spec.sources)}</td>

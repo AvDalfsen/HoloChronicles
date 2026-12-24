@@ -24,6 +24,7 @@ import {
     useCachedData, CAREERS_API_KEY, CAREERS_CACHE_KEY, SKILLS_API_KEY, SKILLS_CACHE_KEY,
     SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY, SPECIES_API_KEY, SPECIES_CACHE_KEY,
 } from '@/pages/utils/fetcher';
+import { useArrowKeys } from '@/lib/useArrowKeys';
 
 const freeRanksOf = (career: Career) => career.freeRanks ?? 4;
 const forceRatingOf = (career: Career) => career.attributes?.forceRating ?? career.forceRating ?? 0;
@@ -55,6 +56,8 @@ export default function Careers() {
     useEffect(() => {
         if (cardRef.current) cardRef.current.scrollTop = 0;
     }, [shownKey]);
+    const tableRef = useRef<HTMLTableElement>(null);
+    useArrowKeys(tableRef, shownKey, setSelectedKey);
 
     if (careers.loading || skills.loading || specializations.loading || species.loading) return <p>Loading…</p>;
     if (careers.error || skills.error || specializations.error) return <LoadError sources={[careers, skills, specializations]} />;
@@ -95,7 +98,7 @@ export default function Careers() {
                 </div>
                 <FilterSummary groups={filterGroups} state={filterState} onChange={filters.setState} />
                 <div className="overflow-auto flex-1 min-h-0">
-                    <table className="data-table" aria-label="Careers">
+                    <table ref={tableRef} className="data-table" aria-label="Careers">
                         <thead className="table-header"><tr>
                             <th className="table-cell w-[40%]">Name</th>
                             <th className="table-cell-small" title="Career skills you get a free rank in">Free ranks</th>
@@ -106,7 +109,7 @@ export default function Careers() {
                         {groups.map(group => <tbody key={group.line}>
                             <tr className="table-group-row"><td colSpan={5} className="px-4 py-1 text-xs font-semibold hint">{group.line}</td></tr>
                             {group.careers.map(career => (
-                                <tr key={career.key} onClick={() => setSelectedKey(career.key)} className={`table-row ${selected?.key === career.key ? 'table-row-selected' : ''}`}>
+                                <tr key={career.key} data-key={career.key} onClick={() => setSelectedKey(career.key)} className={`table-row ${selected?.key === career.key ? 'table-row-selected' : ''}`}>
                                     <td className="table-cell font-medium">
                                         {career.name}
                                         {career.key === character.career && <span className="ml-2 text-xs font-normal text-primary">(yours)</span>}

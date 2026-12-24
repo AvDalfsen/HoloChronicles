@@ -185,8 +185,7 @@ export default function SpeciesPage() {
                         onClick={filters.resetToDefault}>Reset to default</Button>
                 </div>
                 <FilterSummary groups={filterGroups} state={filterState} onChange={filters.setState} />
-                {/* The padding keeps a row that the arrow keys scroll to from ending up behind the table's header. */}
-                <div className="overflow-auto flex-1 min-h-0 scroll-pt-10">
+                <div className="overflow-auto flex-1 min-h-0">
                 <table ref={tableRef} className="data-table" aria-label="Species">
                     <thead className="table-header">
                         <tr>
@@ -229,7 +228,7 @@ export default function SpeciesPage() {
                                 </td>
                                 <td className="border-t px-1 py-2 w-9">
                                     {selectedSpecies?.key === s.key && s.key !== character.species && (
-                                        <button className="icon-button -my-2" title={selectLabel(s)} aria-label={selectLabel(s)}
+                                        <button className="icon-button" title={selectLabel(s)} aria-label={selectLabel(s)}
                                             onClick={event => { event.stopPropagation(); request({ type: 'species', key: s.key, subSpeciesKey: shownSubKey(s) }); }}>
                                             <PlusSquare className="w-5 h-5" />
                                         </button>

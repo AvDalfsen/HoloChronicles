@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useCharacterStore } from '@/stores/characterStore';
 import type { Talent } from '@/types/talent';
 import type { Career } from '@/types/career';
@@ -16,6 +16,7 @@ import {
     useCachedData, CAREERS_API_KEY, CAREERS_CACHE_KEY, TALENTS_API_KEY, TALENTS_CACHE_KEY,
     SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY, SPECIES_API_KEY, SPECIES_CACHE_KEY,
 } from '@/pages/utils/fetcher';
+import { useArrowKeys } from '@/lib/useArrowKeys';
 
 /** The character's own trees: always listed, even when empty, and never hidden by search or filters. */
 const OWNED_GROUPS = ['Starting Specialization', 'Purchased Specializations'];
@@ -32,13 +33,16 @@ export default function Talents() {
     const talents = useCachedData<Talent[]>(TALENTS_API_KEY, TALENTS_CACHE_KEY);
     const specs = useCachedData<Specialization[]>(SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY);
     const species = useCachedData<Species[]>(SPECIES_API_KEY, SPECIES_CACHE_KEY);
+    const shownKey = selectedKey ?? getStartingSpecializationKey(character);
+    const tableRef = useRef<HTMLTableElement>(null);
+    useArrowKeys(tableRef, shownKey, setSelectedKey);
 
     if (specs.loading || talents.loading || careers.loading || species.loading) return <p>Loading…</p>;
     if (specs.error || talents.error || careers.error) return <LoadError sources={[specs, talents, careers]} />;
     if (!specs.data || !talents.data || !careers.data) return <p role="alert">Data missing.</p>;
 
     const career = careers.data.find(item => item.key === character.career);
-    const selected = specs.data.find(spec => spec.key === (selectedKey ?? getStartingSpecializationKey(character)));
+    const selected = specs.data.find(spec => spec.key === shownKey);
     const speciesTalents = getSpeciesTalents(species.data ? getCharacterSpecies(character, species.data) : undefined, getSpeciesChoices(character));
     const speciesRanks = new Map(speciesTalents.map(talent => [talent.key, talent.ranks]));
 
@@ -58,7 +62,7 @@ export default function Talents() {
     const browseTotal = groups.filter(group => !OWNED_GROUPS.includes(group.label)).reduce((sum, group) => sum + group.specs.length, 0);
     const browseShown = browse.reduce((sum, group) => sum + group.specs.length, 0);
 
-    const row = (spec: Specialization) => <tr key={spec.key} onClick={() => { setSelectedKey(spec.key); setListOpen(false); }}
+    const row = (spec: Specialization) => <tr key={spec.key} data-key={spec.key} onClick={() => { setSelectedKey(spec.key); setListOpen(false); }}
         className={`table-row ${selected?.key === spec.key ? 'table-row-selected' : ''}`}>
         <td className="table-cell font-medium">{spec.name}</td>
     </tr>;
@@ -81,7 +85,7 @@ export default function Talents() {
             </div>
             <FilterSummary groups={filterGroups} state={filterState} onChange={filters.setState} />
             <div className="overflow-auto flex-1 min-h-0 pb-10">
-                <table className="data-table" aria-label="Specializations">
+                <table ref={tableRef} className="data-table" aria-label="Specializations">
                     {owned.map(({ label, specs: entries }) => <tbody key={label}>
                         <tr className="table-group-row"><td className="px-4 py-1 text-xs font-semibold hint">{label}</td></tr>
                         {entries.length > 0 ? [...entries].sort(byName).map(row)
