@@ -1,0 +1,39 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>SHEATHIPEDAUTO</Key>
+  <Name>Sheathipede-Class Shuttle (Automated Ferry)</Name>
+  <Description>
+    [H3]Sheathipede-Class Shuttle (Automated Ferry)[h3]
+    Please see page 73 of the Rise of the Separatists Sourcebook for details.
+    [P][I]The printed sidebar supplies these conversion changes. The remaining fields use the standard shuttle profile.[i]
+  </Description>
+  <Type>Shuttle</Type>
+  <Categories>
+    <Category>Starship</Category>
+    <Category>Non-Fighter Starship</Category>
+  </Categories>
+  <HP>2</HP>
+  <Price>120000</Price>
+  <Rarity>6</Rarity>
+  <HyperdrivePrimary>1</HyperdrivePrimary>
+  <HyperdriveBackup>10</HyperdriveBackup>
+  <NaviComputer>true</NaviComputer>
+  <SensorRangeValue>srShort</SensorRangeValue>
+  <Crew>Integrated pilot droid brain</Crew>
+  <EncumbranceCapacity>100</EncumbranceCapacity>
+  <Passengers>10</Passengers>
+  <Consumables>Two months</Consumables>
+  <Silhouette>4</Silhouette>
+  <Speed>3</Speed>
+  <Handling>1</Handling>
+  <DefFore>1</DefFore>
+  <DefAft>1</DefAft>
+  <Armor>4</Armor>
+  <HullTrauma>25</HullTrauma>
+  <SystemStrain>15</SystemStrain>
+  <Starship>true</Starship>
+  <SensorRange>Short</SensorRange>
+  <Sources>
+    <Source Page="73">Rise of the Separatists</Source>
+  </Sources>
+</Vehicle>

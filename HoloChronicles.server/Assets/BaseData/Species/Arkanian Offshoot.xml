@@ -1,0 +1,62 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>ARKANOFF</Key>
+  <Name>Arkanian Offshoot</Name>
+  <Description>
+    [H4]Arkanian Offshoot[h4]
+    Please see page 5 of the Unofficial Species Menagerie for details.
+  </Description>
+  <Source Page="5">Unofficial Species Menagerie</Source>
+  <StartingChars>
+    <Brawn>2</Brawn>
+    <Agility>2</Agility>
+    <Intellect>2</Intellect>
+    <Cunning>2</Cunning>
+    <Willpower>2</Willpower>
+    <Presence>2</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>9</WoundThreshold>
+    <StrainThreshold>10</StrainThreshold>
+    <Experience>110</Experience>
+  </StartingAttrs>
+  <SkillModifiers>
+  </SkillModifiers>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>ARKANOFFAB1</Key>
+      <Name>Skills</Name>
+      <Options>
+        <Option>
+          <Key>ARKANOFFAB1SK</Key>
+          <Name>Additional Career Skills</Name>
+          <Description>May train in two additional career skills</Description>
+          <StartingSkillTraining>
+            <SkillTraining>
+              <SkillCount>2</SkillCount>
+              <Requirement>
+                <Career>true</Career>
+              </Requirement>
+            </SkillTraining>
+          </StartingSkillTraining>
+        </Option>
+      </Options>
+    </OptionChoice>
+    <OptionChoice>
+      <Key>ARKANOFFAB2</Key>
+      <Name>Determination</Name>
+      <Options>
+        <Option>
+          <Key>ARKANOFFAB2CON</Key>
+          <Name>Genetically Engineered</Name>
+          <Description>
+            Arkanian Offshoots may choose
+            to suffer one Strain to receive a [BOOST] to a
+            single Brawn or Agility-based check made on
+            their turn.
+          </Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+</Species>

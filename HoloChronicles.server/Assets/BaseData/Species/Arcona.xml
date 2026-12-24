@@ -1,0 +1,73 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>ARCONA</Key>
+  <Name>Arcona</Name>
+  <Description>
+    [H4]Arcona[h4]
+    Please see page 19 of the Far Horizons Sourcebook for details.
+  </Description>
+  <Source Page="19">Far Horizons</Source>
+  <StartingChars>
+    <Brawn>1</Brawn>
+    <Agility>2</Agility>
+    <Intellect>2</Intellect>
+    <Cunning>2</Cunning>
+    <Willpower>3</Willpower>
+    <Presence>2</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>10</WoundThreshold>
+    <StrainThreshold>10</StrainThreshold>
+    <DefenseRanged>0</DefenseRanged>
+    <DefenseMelee>0</DefenseMelee>
+    <SoakValue>0</SoakValue>
+    <Experience>100</Experience>
+    <ForceRating>0</ForceRating>
+  </StartingAttrs>
+  <SkillModifiers>
+    <SkillModifier>
+      <Key>VIGIL</Key>
+      <RankStart>1</RankStart>
+    </SkillModifier>
+  </SkillModifiers>
+  <TalentModifiers/>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>ARCONAOC1</Key>
+      <Name>Environment</Name>
+      <Options>
+        <Option>
+          <Key>ARCONAOC1OP1</Key>
+          <Name>Environment</Name>
+          <Description>Arcona may remove [SETBACK] imposed due to arid or hot environmental conditions.</Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+    <OptionChoice>
+      <Key>ARCONAOC2</Key>
+      <Name>Mood</Name>
+      <Options>
+        <Option>
+          <Key>ARCONAOC2OP1</Key>
+          <Name>Mood Readers</Name>
+          <Description>
+            Arcona add [ADVANTAGE] to any Charm or Negotiation checks they make.
+          </Description>
+          <DieModifiers>
+            <DieModifier>
+              <SkillKey>CHARM</SkillKey>
+              <AdvantageCount>1</AdvantageCount>
+            </DieModifier>
+            <DieModifier>
+              <SkillKey>NEG</SkillKey>
+              <AdvantageCount>1</AdvantageCount>
+            </DieModifier>
+          </DieModifiers>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+  <WeaponModifiers>
+  </WeaponModifiers>
+  <NoForceAbilities>false</NoForceAbilities>
+</Species>

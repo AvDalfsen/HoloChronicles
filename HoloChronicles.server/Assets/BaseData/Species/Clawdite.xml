@@ -1,0 +1,48 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>CLAWDITE</Key>
+  <Name>Clawdite</Name>
+  <Description>
+    [H4]Clawdite[h4]
+    Please see page 20 of the No Disintegrations Sourcebook for details.
+  </Description>
+  <Source Page="20">No Disintegrations</Source>
+  <StartingChars>
+    <Brawn>2</Brawn>
+    <Agility>2</Agility>
+    <Intellect>2</Intellect>
+    <Cunning>3</Cunning>
+    <Willpower>1</Willpower>
+    <Presence>2</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>9</WoundThreshold>
+    <StrainThreshold>9</StrainThreshold>
+    <Experience>95</Experience>
+  </StartingAttrs>
+  <SkillModifiers>
+    <SkillModifier>
+      <Key>RESIL</Key>
+      <RankStart>1</RankStart>
+    </SkillModifier>
+  </SkillModifiers>
+  <TalentModifiers>
+    <TalentModifier>
+      <Key>INDIS</Key>
+      <RankAdd>1</RankAdd>
+    </TalentModifier>
+  </TalentModifiers>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>CLAWDITECH1</Key>
+      <Name>Appearance</Name>
+      <Options>
+        <Option>
+          <Key>CLAWDITECH1OP1</Key>
+          <Name>Changeling</Name>
+          <Description>As an action, may suffer 3 strain and make an [B]Average ([DI][DI]) Resilience check[b] to change appearance to match a previously-observed silhouette 1 character.  Observer must make an opposed [B]Perception vs. Deception check[b] to detect that something is amiss.      </Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+</Species>

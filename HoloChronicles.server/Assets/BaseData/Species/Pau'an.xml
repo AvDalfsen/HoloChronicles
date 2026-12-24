@@ -1,0 +1,66 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>PAUAN</Key>
+  <Name>Pau'an</Name>
+  <Description>
+    [H4]Pau'an[h4]
+    Please see page 19 of the Disciples of Harmony Sourcebook for details.
+  </Description>
+  <Source Page="19">Disciples of Harmony</Source>
+  <StartingChars>
+    <Brawn>1</Brawn>
+    <Agility>2</Agility>
+    <Intellect>2</Intellect>
+    <Cunning>2</Cunning>
+    <Willpower>3</Willpower>
+    <Presence>2</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>12</WoundThreshold>
+    <StrainThreshold>8</StrainThreshold>
+    <Experience>95</Experience>
+  </StartingAttrs>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>PAUANCH1</Key>
+      <Name>Skills</Name>
+      <Options>
+        <Option>
+          <Key>PAUANCH1OP1</Key>
+          <Name>Coercion</Name>
+          <Description>Pau'ans may begin the game with one free rank in Coercion.</Description>
+          <SkillModifiers>
+            <SkillModifier>
+              <Key>COERC</Key>
+              <RankStart>1</RankStart>
+            </SkillModifier>
+          </SkillModifiers>
+          <TalentModifiers/>
+        </Option>
+        <Option>
+          <Key>PAUANCH1OP2</Key>
+          <Name>Negotiation</Name>
+          <Description>Pau'an may begin the game with one free rank in Negotiation.</Description>
+          <SkillModifiers>
+            <SkillModifier>
+              <Key>NEG</Key>
+              <RankStart>1</RankStart>
+            </SkillModifier>
+          </SkillModifiers>
+          <TalentModifiers/>
+        </Option>
+      </Options>
+    </OptionChoice>
+    <OptionChoice>
+      <Key>PAUANCH2</Key>
+      <Name>Perceiving</Name>
+      <Options>
+        <Option>
+          <Key>PAUANCH2OP1</Key>
+          <Name>Sensitive Hearing</Name>
+          <Description>Pau'an's add [BO] to all Perception and Vigilance checks while wearing ear protection.  Without ear protection, they add [TH] to Perception and Vigilance checks instead.</Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+</Species>

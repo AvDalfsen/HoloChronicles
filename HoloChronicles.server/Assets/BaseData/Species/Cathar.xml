@@ -1,0 +1,79 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>CATHAR</Key>
+  <Name>Cathar</Name>
+  <Description>
+    [H4]Cathar[h4]
+    Please see page 8 of the Unofficial Species Menagerie for details.
+  </Description>
+  <Source Page="8">Unofficial Species Menagerie</Source>
+  <StartingChars>
+    <Brawn>2</Brawn>
+    <Agility>3</Agility>
+    <Intellect>1</Intellect>
+    <Cunning>2</Cunning>
+    <Willpower>2</Willpower>
+    <Presence>2</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>10</WoundThreshold>
+    <StrainThreshold>10</StrainThreshold>
+    <Experience>100</Experience>
+  </StartingAttrs>
+  <SkillModifiers>
+  </SkillModifiers>
+  <TalentModifiers>
+  </TalentModifiers>
+  <WeaponModifiers>
+    <WeaponModifier>
+      <AllSkillKey>BRAWL</AllSkillKey>
+      <DamageAdd>1</DamageAdd>
+      <Crit>3</Crit>
+    </WeaponModifier>
+  </WeaponModifiers>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>CATHABSK</Key>
+      <Name>Skills</Name>
+      <Options>
+        <Option>
+          <Key>CATHSKCH</Key>
+          <Name>One Rank in Athletics</Name>
+          <Description>Cathar may begin the game with one rank in Athletics.</Description>
+          <SkillModifiers>
+            <SkillModifier>
+              <Key>ATHL</Key>
+              <RankAdd>1</RankAdd>
+            </SkillModifier>
+          </SkillModifiers>
+        </Option>
+        <Option>
+          <Key>CATHSKDEC</Key>
+          <Name>One Rank in Stealth</Name>
+          <Description>Cathar may begin the game with one rank in Stealth.</Description>
+          <SkillModifiers>
+            <SkillModifier>
+              <Key>STEAL</Key>
+              <RankAdd>1</RankAdd>
+            </SkillModifier>
+          </SkillModifiers>
+        </Option>
+      </Options>
+    </OptionChoice>
+    <OptionChoice>
+      <Key>CATHAB1</Key>
+      <Name>Claws</Name>
+      <Options>
+        <Option>
+          <Key>CATHAB1CLAW</Key>
+          <Name>May use claws when brawling</Name>
+          <Description>
+            When a Cathar makes a
+            Brawl check to deal damage to an opponent,
+            their attack deals +1 point of damage and has
+            a Crit Rating of 3.
+          </Description>
+        </Option>
+      </Options>
+    </OptionChoice>  </OptionChoices>
+</Species>

@@ -1,0 +1,64 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>WAYFARER</Key>
+  <Name>Wayfarer-Class Medium Freighter</Name>
+  <Description>
+    [H3]Wayfarer-Class Medium Freighter[h3]
+    Please see page 263 of the Edge of the Empire Core Rulebook, or page 93 of the Starships and Speeders Sourcebook, for details.
+  </Description>
+  <Sources>
+    <Source Page="263">Edge of the Empire Core Rulebook</Source>
+    <Source Page="93">Starships and Speeders</Source>
+  </Sources>
+  <HyperdrivePrimary>2</HyperdrivePrimary>
+  <HyperdriveBackup>14</HyperdriveBackup>
+  <NaviComputer>true</NaviComputer>
+  <SensorRangeValue>srShort</SensorRangeValue>
+  <Crew>One pilot, one co-pilot, one engineer, one cargo master, six crew</Crew>
+  <EncumbranceCapacity>850</EncumbranceCapacity>
+  <Passengers>6</Passengers>
+  <Consumables>Three Months</Consumables>
+  <Silhouette>5</Silhouette>
+  <Speed>3</Speed>
+  <Handling>-2</Handling>
+  <DefFore>1</DefFore>
+  <DefAft>2</DefAft>
+  <DefPort>1</DefPort>
+  <DefStarboard>1</DefStarboard>
+  <Armor>4</Armor>
+  <HullTrauma>32</HullTrauma>
+  <SystemStrain>20</SystemStrain>
+  <HP>5</HP>
+  <Price>120000</Price>
+  <Rarity>5</Rarity>
+  <Categories>
+    <Category>Starship</Category>
+    <Category>Non-Fighter Starship</Category>
+  </Categories>
+  <Type>Freighter</Type>
+  <Starship>true</Starship>
+  <VehicleWeapons>
+    <VehicleWeapon>
+      <Key>LASERQUAD</Key>
+      <Location>Dorsal</Location>
+      <FiringArcs>
+        <Fore>true</Fore>
+        <Aft>false</Aft>
+        <Port>false</Port>
+        <Starboard>false</Starboard>
+        <Ventral>false</Ventral>
+        <Dorsal>true</Dorsal>
+      </FiringArcs>
+      <Qualities>
+        <Quality>
+          <Key>ACCURATE</Key>
+          <Count>1</Count>
+        </Quality>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>3</Count>
+        </Quality>
+      </Qualities>
+    </VehicleWeapon>
+  </VehicleWeapons>
+</Vehicle>

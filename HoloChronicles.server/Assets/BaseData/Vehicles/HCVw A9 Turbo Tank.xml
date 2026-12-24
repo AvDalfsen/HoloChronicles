@@ -1,0 +1,74 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>HCVWA9</Key>
+  <Name>HCVw A9 Turbo Tank</Name>
+  <Description>
+    [H3]HCVw A9 Turbo Tank[h3]
+    Please see page 35 of the Starships and Speeders Sourcebook for details.
+  </Description>
+  <Source Page="35">Starships and Speeders</Source>
+  <Type>Armored Fighting Vehicle</Type>
+  <Categories>
+    <Category>Land Vehicle</Category>
+  </Categories>
+  <Silhouette>4</Silhouette>
+  <Speed>3</Speed>
+  <Handling>-1</Handling>
+  <DefFore>1</DefFore>
+  <DefAft>1</DefAft>
+  <Armor>4</Armor>
+  <HullTrauma>45</HullTrauma>
+  <SystemStrain>28</SystemStrain>
+  <HP>2</HP>
+  <Price>180000</Price>
+  <Rarity>6</Rarity>
+  <Restricted>true</Restricted>
+  <SensorRangeValue>srShort</SensorRangeValue>
+  <Crew>One pilot, one co-pilot, one vehicle commander, one comms operator, four gunners, four technicians</Crew>
+  <EncumbranceCapacity>200</EncumbranceCapacity>
+  <Passengers>125</Passengers>
+  <VehicleWeapons>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+      </FiringArcs>
+      <Turret>true</Turret>
+      <Location>Forward</Location>
+      <Qualities>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>1</Count>
+        </Quality>
+      </Qualities>
+      <Key>VEHBLASTHVYREP</Key>
+      <Count>2</Count>
+    </VehicleWeapon>
+  </VehicleWeapons>
+  <WeaponModifiers>
+    <WeaponModifier>
+      <UnarmedName>Rapid-Fire Rotary Laser Cannon</UnarmedName>
+      <SkillKey>GUNN</SkillKey>
+      <Damage>5</Damage>
+      <Crit>3</Crit>
+      <Qualities>
+        <Quality>
+          <Key>AUTOFIRE</Key>
+        </Quality>
+      </Qualities>
+      <VehicleWeaponProperties>
+        <Location>Dorsal</Location>
+        <Turret>true</Turret>
+        <FiringArcs>
+          <Fore>true</Fore>
+          <Aft>true</Aft>
+          <Port>true</Port>
+          <Starboard>true</Starboard>
+          <Dorsal>true</Dorsal>
+          <Ventral>false</Ventral>
+        </FiringArcs>
+      </VehicleWeaponProperties>
+      <VehicleWeaponCount>1</VehicleWeaponCount>
+      <RangeValue>wrClose</RangeValue>
+    </WeaponModifier>
+  </WeaponModifiers>
+</Vehicle>

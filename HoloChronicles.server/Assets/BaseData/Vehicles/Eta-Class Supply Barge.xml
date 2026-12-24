@@ -1,0 +1,38 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>ETASUPPLYBARGE</Key>
+  <Name>Eta-Class Supply Barge</Name>
+  <Description>
+    [H3]Eta-Class Supply Barge[h3]
+    Please see page 81 of the Starships and Speeders Sourcebook for details.
+  </Description>
+  <Source Page="81">Starships and Speeders</Source>
+  <Type>Supply Barge</Type>
+  <Categories>
+    <Category>Starship</Category>
+    <Category>Non-Fighter Starship</Category>
+  </Categories>
+  <Silhouette>6</Silhouette>
+  <Speed>2</Speed>
+  <Handling>-3</Handling>
+  <DefFore>2</DefFore>
+  <DefPort>1</DefPort>
+  <DefStarboard>1</DefStarboard>
+  <DefAft>2</DefAft>
+  <Armor>2</Armor>
+  <HullTrauma>35</HullTrauma>
+  <SystemStrain>28</SystemStrain>
+  <HP>2</HP>
+  <Price>750000</Price>
+  <Rarity>7</Rarity>
+  <Consumables>Three weeks</Consumables>
+  <Restricted>true</Restricted>
+  <HyperdrivePrimary>3</HyperdrivePrimary>
+  <HyperdriveBackup>12</HyperdriveBackup>
+  <NaviComputer>true</NaviComputer>
+  <Starship>true</Starship>
+  <SensorRangeValue>srMedium</SensorRangeValue>
+  <Crew>One pilot, one co-pilot, one loadmaster</Crew>
+  <EncumbranceCapacity>12000</EncumbranceCapacity>
+  <Passengers>2</Passengers>
+</Vehicle>

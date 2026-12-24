@@ -1,0 +1,56 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>AO2ORBASPOD</Key>
+  <Name>AO-2 Cometstrike-Class Orbital Assault Pod</Name>
+  <Description>
+    [H3]AO-2 Cometstrike-Class Orbital Assault Pod[h3]
+    Please see pages 56-57 of the Knights of Fate Sourcebook for details.
+  </Description>
+  <Source Page="56-57">Knights of Fate</Source>
+  <Type>Orbital Assault Pod</Type>
+  <Categories>
+    <Category>Starship</Category>
+    <Category>Non-Fighter Starship</Category>
+  </Categories>
+  <HP>1</HP>
+  <Price>30000</Price>
+  <Rarity>5</Rarity>
+  <BaseMods>
+    <Mod>
+      <Count>1</Count>
+      <MiscDesc>[B]Orbital Assault[b]. The profile applies after the initial descent, when the pod flies on repulsorlifts. During descent its speed is 8, and it cannot significantly alter its trajectory.</MiscDesc>
+    </Mod>
+  </BaseMods>
+  <SensorRangeValue>srShort</SensorRangeValue>
+  <Crew>One pilot (optional)</Crew>
+  <Passengers>14</Passengers>
+  <Consumables>Two days</Consumables>
+  <Silhouette>4</Silhouette>
+  <Speed>2</Speed>
+  <Handling>-5</Handling>
+  <Armor>5</Armor>
+  <HullTrauma>12</HullTrauma>
+  <SystemStrain>6</SystemStrain>
+  <Starship>true</Starship>
+  <SinglePilot>true</SinglePilot>
+  <VehicleWeapons>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+      </FiringArcs>
+      <Location>Forward</Location>
+      <Retractable>true</Retractable>
+      <Key>VEHBLASTHVYREP</Key>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Aft>true</Aft>
+      </FiringArcs>
+      <Location>Aft</Location>
+      <Retractable>true</Retractable>
+      <Key>VEHBLASTHVYREP</Key>
+    </VehicleWeapon>
+  </VehicleWeapons>
+  <SensorRange>Short</SensorRange>
+  <EncumbranceCapacity>20</EncumbranceCapacity>
+</Vehicle>

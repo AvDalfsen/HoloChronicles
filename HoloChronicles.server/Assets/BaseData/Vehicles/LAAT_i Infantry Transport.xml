@@ -1,0 +1,87 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>LAATI</Key>
+  <Name>LAAT/i Infantry Transport (Forged in Battle)</Name>
+  <Description>
+    [H3]LAAT/i Infantry Transport (Forged in Battle)[h3]
+    Please see pages 61-62 of the Forged in Battle Sourcebook for details.
+    [P][I]This loadout follows Forged in Battle. The mass-driver launcher uses the Short range given for the same weapon in Rise of the Separatists. Both books list four speeder bikes and room for 30 combat-equipped troops. The later Rise of the Separatists configuration uses a different weapon layout, including an aft light laser and a personal-scale door gun, and its published price omits the Restricted designation.[i]
+  </Description>
+  <Type>Heavy Assault Airspeeder</Type>
+  <Categories>
+    <Category>Air Vehicle</Category>
+  </Categories>
+  <HP>2</HP>
+  <Price>85000</Price>
+  <Rarity>4</Rarity>
+  <Restricted>true</Restricted>
+  <MaxAltitude>100 kilometers</MaxAltitude>
+  <SensorRangeValue>srMedium</SensorRangeValue>
+  <Crew>One pilot, one co-pilot/gunner, two to four additional gunners</Crew>
+  <EncumbranceCapacity>30</EncumbranceCapacity>
+  <Passengers>30</Passengers>
+  <StarFighters>Four speeder bikes</StarFighters>
+  <Silhouette>3</Silhouette>
+  <Speed>4</Speed>
+  <Handling>-1</Handling>
+  <DefFore>1</DefFore>
+  <DefAft>1</DefAft>
+  <Armor>3</Armor>
+  <HullTrauma>20</HullTrauma>
+  <SystemStrain>15</SystemStrain>
+  <VehicleWeapons>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+      </FiringArcs>
+      <Turret>true</Turret>
+      <Key>LASERLT</Key>
+      <Count>4</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+      </FiringArcs>
+      <Location>Forward</Location>
+      <Key>LAATMDMISSILE</Key>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+      </FiringArcs>
+      <Location>Forward</Location>
+      <Key>ANTIAIR</Key>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Starboard>true</Starboard>
+      </FiringArcs>
+      <Turret>true</Turret>
+      <Location>Starboard</Location>
+      <Key>ANTIPERSLASER</Key>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Port>true</Port>
+      </FiringArcs>
+      <Turret>true</Turret>
+      <Location>Port</Location>
+      <Key>ANTIPERSLASER</Key>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Aft>true</Aft>
+      </FiringArcs>
+      <Turret>true</Turret>
+      <Location>Aft</Location>
+      <Key>ANTIPERSLASER</Key>
+    </VehicleWeapon>
+  </VehicleWeapons>
+  <Source Page="61-62">Forged in Battle</Source>
+  <BaseMods>
+    <Mod>
+      <Count>1</Count>
+      <MiscDesc>Vehicle complement: Four speeder bikes.</MiscDesc>
+    </Mod>
+  </BaseMods>
+</Vehicle>

@@ -1,0 +1,33 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>FG8T8T</Key>
+  <Name>FG 8T8-T</Name>
+  <Description>
+    [H3]FG 8T8-T[h3]
+    Please see page 56 of the Endless Vigil Sourcebook for details.
+  </Description>
+  <Source Page="56">Endless Vigil</Source>
+  <Type>Podracer</Type>
+  <Categories>
+    <Category>Land Vehicle</Category>
+  </Categories>
+  <HP>2</HP>
+  <Price>16200</Price>
+  <Rarity>7</Rarity>
+  <MaxAltitude>45 meters</MaxAltitude>
+  <Crew>One pilot</Crew>
+  <EncumbranceCapacity>2</EncumbranceCapacity>
+  <Silhouette>3</Silhouette>
+  <Speed>4</Speed>
+  <HullTrauma>4</HullTrauma>
+  <SystemStrain>8</SystemStrain>
+  <SinglePilot>true</SinglePilot>
+  <BuiltInAttachments>
+    <Key>PODEJECT</Key>
+  </BuiltInAttachments>
+  <SensorRangeValue>srClose</SensorRangeValue>
+  <SensorRange>Close</SensorRange>
+  <hc:HardPoints xmlns:hc="urn:holochronicles:vehicle:1" total="2" available="2" basis="Endless Vigil p56: ejection system included in the price">
+    <hc:Installed attachment="PODEJECT" hp="0" removable="false" builtIn="true" basis="EV p56: factory-equipped integrated ejection system, included in the price; the book does not count it against the 2 hard points (sold separately it needs 1) - GM call"/>
+  </hc:HardPoints>
+</Vehicle>

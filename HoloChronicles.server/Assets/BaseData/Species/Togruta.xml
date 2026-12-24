@@ -1,0 +1,48 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>TOGRUTA</Key>
+  <Name>Togruta</Name>
+  <Description>
+    [H4]Togruta[h4]
+    Please see page 60 of the Force and Destiny Core Rulebook for details.
+  </Description>
+  <Source Page="60">Force and Destiny Core Rulebook</Source>
+  <StartingChars>
+    <Brawn>1</Brawn>
+    <Agility>2</Agility>
+    <Intellect>2</Intellect>
+    <Cunning>3</Cunning>
+    <Willpower>2</Willpower>
+    <Presence>2</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>10</WoundThreshold>
+    <StrainThreshold>10</StrainThreshold>
+    <Experience>100</Experience>
+    <ForceRating>0</ForceRating>
+  </StartingAttrs>
+  <SkillModifiers>
+    <SkillModifier>
+      <Key>PERC</Key>
+      <RankStart>1</RankStart>
+    </SkillModifier>
+  </SkillModifiers>
+  <TalentModifiers/>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>TOGRUTAOC1</Key>
+      <Name>Combat</Name>
+      <Description/>
+      <Options>
+        <Option>
+          <Key>TOGRUTAOC1OP1</Key>
+          <Name>Pack Instincts</Name>
+          <Description>
+            When performing the assist maneuver, Togrutas grant [BOOST][BOOST] instead of [BOOST].
+          </Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+  <WeaponModifiers/>
+</Species>

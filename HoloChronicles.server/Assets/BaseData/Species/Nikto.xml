@@ -1,0 +1,158 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>NIKTO</Key>
+  <Name>Nikto</Name>
+  <Description>
+    [H4]Nikto[h4]
+    Please see page 96 of the Lords of Nal Hutta Sourcebook for details.
+  </Description>
+  <Source Page="96">Lords of Nal Hutta</Source>
+  <StartingChars>
+    <Brawn>3</Brawn>
+    <Agility>2</Agility>
+    <Intellect>2</Intellect>
+    <Cunning>2</Cunning>
+    <Willpower>2</Willpower>
+    <Presence>1</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>11</WoundThreshold>
+    <StrainThreshold>10</StrainThreshold>
+    <Experience>100</Experience>
+  </StartingAttrs>
+  <OptionChoices>
+  </OptionChoices>
+  <SubSpeciesList>
+    <SubSpecies>
+      <Key>NIKTOCH1OP1</Key>
+      <Name>Kajain'sa'Nikto (Red Nikto)</Name>
+      <Description>Please see page 96 of the Lords of Nal Hutta Sourcebook for details.</Description>
+      <SkillModifiers>
+        <SkillModifier>
+          <Key>RESIL</Key>
+          <RankStart>1</RankStart>
+        </SkillModifier>
+      </SkillModifiers>
+      <OptionChoices>
+        <OptionChoice>
+          <Key>NIKTOSP1OC1</Key>
+          <Name>Environmental</Name>
+          <Options>
+            <Option>
+              <Key>NIKTOSP1OC1OP1</Key>
+              <Name>Arid/Hot Environments</Name>
+              <Description>Red Niktos may remove [SETBACK] imposed due to arid or hot environmental conditions.</Description>
+            </Option>
+          </Options>
+        </OptionChoice>
+      </OptionChoices>
+    </SubSpecies>
+    <SubSpecies>
+      <Key>NIKTOCH1OP2</Key>
+      <Name>Kadas'sa'Nikto (Green Nikto)</Name>
+      <Description>Please see page 96 of the Lords of Nal Hutta Sourcebook for details.</Description>
+      <SkillModifiers>
+        <SkillModifier>
+          <Key>COORD</Key>
+          <RankStart>1</RankStart>
+        </SkillModifier>
+      </SkillModifiers>
+      <WeaponModifiers>
+        <WeaponModifier>
+          <AllSkillKey>BRAWL</AllSkillKey>
+          <DamageAdd>1</DamageAdd>
+          <Crit>3</Crit>
+        </WeaponModifier>
+      </WeaponModifiers>
+      <OptionChoices>
+        <OptionChoice>
+          <Key>NIKTOSP2OC1</Key>
+          <Name>Claws</Name>
+          <Options>
+            <Option>
+              <Key>NIKTOSP2OC1OP1</Key>
+              <Name>May use claws when brawling</Name>
+              <Description>When a Green Nikto makes Brawl checks to deal damage to an opponent, he deals +1 damage and has a Critical Rating of 3.</Description>
+            </Option>
+          </Options>
+        </OptionChoice>
+        <OptionChoice>
+          <Key>NIKTOSP2OC2</Key>
+          <Name>Athletics</Name>
+          <Options>
+            <Option>
+              <Key>NIKTOSP2OC2OP1</Key>
+              <Name>Climbing</Name>
+              <Description>Green Nikto gain [BOOST] to Athletics checks made to climb trees and other surfaces their claws can pierce.</Description>
+            </Option>
+          </Options>
+        </OptionChoice>
+      </OptionChoices>
+    </SubSpecies>
+    <SubSpecies>
+      <Key>NIKTOCH1OP3</Key>
+      <Name>Esral'sa'Nikto (Mountain Nikto)</Name>
+      <Description>Please see page 96 of the Lords of Nal Hutta Sourcebook for details.</Description>
+      <SkillModifiers>
+        <SkillModifier>
+          <Key>SURV</Key>
+          <RankStart>1</RankStart>
+        </SkillModifier>
+      </SkillModifiers>
+      <TalentModifiers>
+        <TalentModifier>
+          <Key>NATOUT</Key>
+          <RankAdd>1</RankAdd>
+        </TalentModifier>
+      </TalentModifiers>
+    </SubSpecies>
+    <SubSpecies>
+      <Key>NIKTOCH1OP4</Key>
+      <Name>Gluss'sa'Nikto (Pale Nikto)</Name>
+      <Description>Please see page 96 of the Lords of Nal Hutta Sourcebook for details.</Description>
+      <SkillModifiers>
+        <SkillModifier>
+          <Key>ATHL</Key>
+          <RankStart>1</RankStart>
+        </SkillModifier>
+      </SkillModifiers>
+      <OptionChoices>
+        <OptionChoice>
+          <Key>NIKTOSP4OC1</Key>
+          <Name>Aquatic</Name>
+          <Options>
+            <Option>
+              <Key>NIKTOSP4OC1OP1</Key>
+              <Name>Swimmer</Name>
+              <Description>A Pale Nikto never suffers movement penalties for traveling through water and can hold his breath for a number of rounds equal to twice his Brawn rating before beginning to drown.</Description>
+            </Option>
+          </Options>
+        </OptionChoice>
+      </OptionChoices>
+    </SubSpecies>
+    <SubSpecies>
+      <Key>NIKTOCH1OP5</Key>
+      <Name>M'shento'su'Nikto (Southern Nikto)</Name>
+      <Description>Please see page 96 of the Lords of Nal Hutta Sourcebook for details.</Description>
+      <SkillModifiers>
+        <SkillModifier>
+          <Key>PERC</Key>
+          <RankStart>1</RankStart>
+        </SkillModifier>
+      </SkillModifiers>
+      <OptionChoices>
+        <OptionChoice>
+          <Key>NIKTOSP5OC1</Key>
+          <Name>Detection</Name>
+          <Options>
+            <Option>
+              <Key>NIKTOSP5OC1OP1</Key>
+              <Name>Sounds</Name>
+              <Description>Southern Nikto may add [BOOST] to Perception and Vigilance checks to detect sounds.</Description>
+            </Option>
+          </Options>
+        </OptionChoice>
+      </OptionChoices>
+    </SubSpecies>
+  </SubSpeciesList>
+</Species>

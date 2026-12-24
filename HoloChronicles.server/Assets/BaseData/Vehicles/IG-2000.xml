@@ -1,0 +1,74 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>IG2000</Key>
+  <Name>IG-2000</Name>
+  <Description>
+    [H3]IG-2000[h3]
+    Please see page 40 of the Starships and Speeders Sourcebook for details.
+  </Description>
+  <Source Page="40">Starships and Speeders</Source>
+  <Type>Patrol Boat</Type>
+  <Categories>
+    <Category>Starship</Category>
+    <Category>Non-Fighter Starship</Category>
+  </Categories>
+  <Silhouette>4</Silhouette>
+  <Speed>6</Speed>
+  <Handling>-1</Handling>
+  <DefFore>2</DefFore>
+  <DefAft>1</DefAft>
+  <Armor>4</Armor>
+  <HullTrauma>31</HullTrauma>
+  <SystemStrain>14</SystemStrain>
+  <HP>0</HP>
+  <Price>203100</Price>
+  <Rarity>10</Rarity>
+  <Consumables>Three months</Consumables>
+  <HyperdrivePrimary>2</HyperdrivePrimary>
+  <HyperdriveBackup>15</HyperdriveBackup>
+  <NaviComputer>true</NaviComputer>
+  <Starship>true</Starship>
+  <SensorRangeValue>srShort</SensorRangeValue>
+  <Crew>One pilot, one droid brain autopilot, one gunnery droid brain, one medical droid</Crew>
+  <EncumbranceCapacity>20</EncumbranceCapacity>
+  <Passengers>8</Passengers>
+  <VehicleWeapons>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+      </FiringArcs>
+      <Location>Forward</Location>
+      <Qualities>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>1</Count>
+        </Quality>
+      </Qualities>
+      <Key>LASERHVY</Key>
+      <Count>1</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+      </FiringArcs>
+      <Location>Forward</Location>
+      <Qualities>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>1</Count>
+        </Quality>
+      </Qualities>
+      <Key>IONMED</Key>
+      <Count>1</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+      </FiringArcs>
+      <Location>Forward</Location>
+      <Key>TRACTLT</Key>
+      <Count>2</Count>
+    </VehicleWeapon>
+  </VehicleWeapons>
+  <hc:HardPoints xmlns:hc="urn:holochronicles:vehicle:1" total="3" available="0" basis="Starships and Speeders p40: 3 (0 available); modifications not itemised"/>
+</Vehicle>

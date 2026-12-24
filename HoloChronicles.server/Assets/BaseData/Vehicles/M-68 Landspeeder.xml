@@ -1,0 +1,29 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>M68LANDSPEEDER</Key>
+  <Name>M-68 Landspeeder</Name>
+  <Description>
+    [H3]M-68 Landspeeder[h3]
+    Please see page 16 of the Starships and Speeders Sourcebook for details.
+    [P][I]The book treats substantial modifications beyond factory options as capable of causing breakdowns.[i]
+  </Description>
+  <Source Page="16">Starships and Speeders</Source>
+  <Type>Landspeeder</Type>
+  <Categories>
+    <Category>Land Vehicle</Category>
+  </Categories>
+  <Silhouette>2</Silhouette>
+  <Speed>3</Speed>
+  <Handling>1</Handling>
+  <HullTrauma>5</HullTrauma>
+  <SystemStrain>4</SystemStrain>
+  <HP>2</HP>
+  <Price>9200</Price>
+  <Rarity>5</Rarity>
+  <MaxAltitude>2 meters</MaxAltitude>
+  <SinglePilot>true</SinglePilot>
+  <SensorRangeValue>srClose</SensorRangeValue>
+  <Crew>One driver</Crew>
+  <EncumbranceCapacity>10</EncumbranceCapacity>
+  <Passengers>1</Passengers>
+</Vehicle>

@@ -1,0 +1,83 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>CUTLASS9</Key>
+  <Name>Cutlass-9 Patrol fighter</Name>
+  <Description>
+    [H3]Cutlass-9 Patrol fighter[h3]
+    Please see page 78 of the Mask of the Pirate Queen Adventure Module for details.
+    [P][I]The ion turbine is listed as a built-in attachment, which supplies the +1 Speed and -1 System Strain Threshold; its cost is included in the price. It occupies one of the ship's three customization hard points, so 2 remain free.[i]
+  </Description>
+  <Source Page="78">Mask of the Pirate Queen</Source>
+  <Type>Starfighter</Type>
+  <Categories>
+    <Category>Starship</Category>
+  </Categories>
+  <Encumbrance>0</Encumbrance>
+  <HP>2</HP>
+  <Price>40000</Price>
+  <Rarity>4</Rarity>
+  <Restricted>false</Restricted>
+  <HyperdrivePrimary>2</HyperdrivePrimary>
+  <HyperdriveBackup>0</HyperdriveBackup>
+  <StarFighters/>
+  <NaviComputer>true</NaviComputer>
+  <SensorRangeValue>srClose</SensorRangeValue>
+  <Crew>One pilot</Crew>
+  <EncumbranceCapacity>12</EncumbranceCapacity>
+  <Passengers>0</Passengers>
+  <Consumables>2 days</Consumables>
+  <Silhouette>3</Silhouette>
+  <Speed>2</Speed>
+  <Handling>0</Handling>
+  <DefFore>1</DefFore>
+  <DefAft>1</DefAft>
+  <DefPort>0</DefPort>
+  <DefStarboard>0</DefStarboard>
+  <Armor>2</Armor>
+  <HullTrauma>8</HullTrauma>
+  <SystemStrain>9</SystemStrain>
+  <Starship>true</Starship>
+  <Massive>0</Massive>
+  <SinglePilot>true</SinglePilot>
+  <VehicleWeapons>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+      </FiringArcs>
+      <Location>Forward</Location>
+      <Qualities>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>1</Count>
+        </Quality>
+      </Qualities>
+      <Key>LASERMED</Key>
+      <Count>1</Count>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+      </FiringArcs>
+      <Location>Forward</Location>
+      <Qualities>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>1</Count>
+        </Quality>
+        <Quality>
+          <Key>LIMITEDAMMO</Key>
+          <Count>8</Count>
+        </Quality>
+      </Qualities>
+      <Key>CML</Key>
+      <Count>1</Count>
+    </VehicleWeapon>
+  </VehicleWeapons>
+  <BuiltInAttachments>
+    <Key>IONTURBINE</Key>
+  </BuiltInAttachments>
+  <SensorRange>Close</SensorRange>
+  <hc:HardPoints xmlns:hc="urn:holochronicles:vehicle:1" total="3" available="2" basis="Mask of the Pirate Queen p78">
+    <hc:Installed attachment="IONTURBINE" hp="1" removable="true" builtIn="true" basis="MotPQ p78: +1 speed, -1 system strain, occupies one hard point"/>
+  </hc:HardPoints>
+</Vehicle>

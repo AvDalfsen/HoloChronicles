@@ -1,0 +1,75 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>JAWAOFFICIAL</Key>
+  <Name>Jawa</Name>
+  <Description>
+    [H4]Jawa[h4]
+    Please see page 92 of the Allies and Adversaries Sourcebook for details.
+  </Description>
+  <Source Page="92">Allies and Adversaries</Source>
+  <StartingChars>
+    <Brawn>1</Brawn>
+    <Agility>2</Agility>
+    <Intellect>2</Intellect>
+    <Cunning>3</Cunning>
+    <Willpower>2</Willpower>
+    <Presence>1</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>8</WoundThreshold>
+    <StrainThreshold>8</StrainThreshold>
+    <Experience>120</Experience>
+  </StartingAttrs>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>JAWAOFFICIALSKILLS</Key>
+      <Name>Skills</Name>
+      <Options>
+        <Option>
+          <Key>JAWAOFFICIALSKILLNEG</Key>
+          <Name>One Rank in Negotiation</Name>
+          <Description>Start with one rank in Negotiation.</Description>
+          <SkillModifiers>
+            <SkillModifier>
+              <Key>NEG</Key>
+              <RankStart>1</RankStart>
+            </SkillModifier>
+          </SkillModifiers>
+        </Option>
+        <Option>
+          <Key>JAWAOFFICIALSKILLSKUL</Key>
+          <Name>One Rank in Skulduggery</Name>
+          <Description>Start with one rank in Skulduggery.</Description>
+          <SkillModifiers>
+            <SkillModifier>
+              <Key>SKUL</Key>
+              <RankStart>1</RankStart>
+            </SkillModifier>
+          </SkillModifiers>
+        </Option>
+      </Options>
+    </OptionChoice>
+    <OptionChoice>
+      <Key>JAWAOFFICIALCH1</Key>
+      <Name>Size</Name>
+      <Options>
+        <Option>
+          <Key>JAWAOFFICIALCH1OP1</Key>
+          <Name>Reduced Silhouette</Name>
+          <Description>Jawas have a silhouette of 0.</Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+    <OptionChoice>
+      <Key>JAWAOFFICIALCH2</Key>
+      <Name>Negotiation</Name>
+      <Options>
+        <Option>
+          <Key>JAWAOFFICIALCH2OP1</Key>
+          <Name>Clever Negotiators</Name>
+          <Description>When making a Negotiation check, a Jawa may use Cunning in place of Presence.</Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+</Species>

@@ -1,0 +1,60 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Vehicle>
+  <Key>TIEADVANCEDV1</Key>
+  <Name>TIE Advanced V1</Name>
+  <Description>
+    [H3]TIE Advanced V1[h3]
+    Please see page 59 of the Starships and Speeders Sourcebook, or page 64 of the Dawn of Rebellion Sourcebook, for details.
+  </Description>
+  <Sources>
+    <Source Page="59">Starships and Speeders</Source>
+    <Source Page="64">Dawn of Rebellion</Source>
+  </Sources>
+  <Type>Starfighter</Type>
+  <Categories>
+    <Category>Starship</Category>
+  </Categories>
+  <Price>150000</Price>
+  <Rarity>6</Rarity>
+  <HP>0</HP>
+  <Restricted>true</Restricted>
+  <HyperdrivePrimary>1</HyperdrivePrimary>
+  <NaviComputer>true</NaviComputer>
+  <SensorRangeValue>srMedium</SensorRangeValue>
+  <Crew>One pilot.</Crew>
+  <Passengers>0</Passengers>
+  <EncumbranceCapacity>8</EncumbranceCapacity>
+  <Consumables>Two days.</Consumables>
+  <Silhouette>3</Silhouette>
+  <Speed>5</Speed>
+  <Handling>2</Handling>
+  <DefFore>1</DefFore>
+  <DefAft>1</DefAft>
+  <Armor>3</Armor>
+  <HullTrauma>6</HullTrauma>
+  <SystemStrain>8</SystemStrain>
+  <Starship>true</Starship>
+  <SinglePilot>true</SinglePilot>
+  <VehicleWeapons>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+      </FiringArcs>
+      <Location>Forward</Location>
+      <Qualities>
+        <Quality>
+          <Key>LINKED</Key>
+          <Count>1</Count>
+        </Quality>
+      </Qualities>
+      <Key>LASERMED</Key>
+    </VehicleWeapon>
+    <VehicleWeapon>
+      <FiringArcs>
+        <Fore>true</Fore>
+      </FiringArcs>
+      <Key>XX23TRACER</Key>
+    </VehicleWeapon>
+  </VehicleWeapons>
+  <SensorRange>Medium</SensorRange>
+</Vehicle>

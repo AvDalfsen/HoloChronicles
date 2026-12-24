@@ -1,0 +1,72 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>DEFEL</Key>
+  <Name>Defel</Name>
+  <Description>
+    [H4]Defel[h4]
+    Please see page 11 of the Unofficial Species Menagerie for details.
+  </Description>
+  <Source Page="11">Unofficial Species Menagerie</Source>
+  <StartingChars>
+    <Brawn>2</Brawn>
+    <Agility>2</Agility>
+    <Intellect>1</Intellect>
+    <Cunning>3</Cunning>
+    <Willpower>2</Willpower>
+    <Presence>2</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>10</WoundThreshold>
+    <StrainThreshold>10</StrainThreshold>
+    <Experience>100</Experience>
+  </StartingAttrs>
+  <SkillModifiers>
+    <SkillModifier>
+      <Key>VIGIL</Key>
+      <RankStart>1</RankStart>
+    </SkillModifier>
+  </SkillModifiers>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>DEFAB1</Key>
+      <Name>Sensitivity</Name>
+      <Options>
+        <Option>
+          <Key>DEFAB1CON</Key>
+          <Name>Light Sensitive</Name>
+          <Description>
+            In bright light, without protective goggles,
+            Defel suffer [SETBACK][SETBACK] on all skill checks.
+          </Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+    <OptionChoice>
+      <Key>DEFAB2</Key>
+      <Name>Invisibility</Name>
+      <Options>
+        <Option>
+          <Key>DEFAB2SHA</Key>
+          <Name>Shadowed</Name>
+          <Description>
+            In darkness, Defel gain [BOOST][BOOST]
+            to Stealth checks.
+          </Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+    <OptionChoice>
+      <Key>DEFAB3</Key>
+      <Name>Size</Name>
+      <Options>
+        <Option>
+          <Key>DEFAB2SIZ</Key>
+          <Name>Reduced Silhouette</Name>
+          <Description>
+            Defel have a Silhouette of 0.
+          </Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+</Species>

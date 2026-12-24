@@ -1,0 +1,68 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>KUBAZ</Key>
+  <Name>Kubaz</Name>
+  <Description>
+    [H4]Kubaz[h4]
+    Please see page 20 of the Cyphers and Masks Sourcebook for details.
+  </Description>
+  <Source Page="20">Cyphers and Masks</Source>
+  <StartingChars>
+    <Brawn>2</Brawn>
+    <Agility>2</Agility>
+    <Intellect>2</Intellect>
+    <Cunning>2</Cunning>
+    <Willpower>3</Willpower>
+    <Presence>1</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>9</WoundThreshold>
+    <StrainThreshold>10</StrainThreshold>
+    <Experience>100</Experience>
+  </StartingAttrs>
+  <SkillModifiers>
+  </SkillModifiers>
+  <TalentModifiers>
+  </TalentModifiers>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>KUBAZCH1</Key>
+      <Name>Skills</Name>
+      <Options>
+        <Option>
+          <Key>KUBAZCH1OP1</Key>
+          <Name>Stealth</Name>
+          <Description>Kubaz may begin the game with one rank in Stealth.</Description>
+          <SkillModifiers>
+            <SkillModifier>
+              <Key>STEAL</Key>
+              <RankStart>1</RankStart>
+            </SkillModifier>
+          </SkillModifiers>
+        </Option>
+        <Option>
+          <Key>KUBAZCH1OP2</Key>
+          <Name>Survival</Name>
+          <Description>Kubaz may begin the game with one rank in Survival.</Description>
+          <SkillModifiers>
+            <SkillModifier>
+              <Key>SURV</Key>
+              <RankStart>1</RankStart>
+            </SkillModifier>
+          </SkillModifiers>
+        </Option>
+      </Options>
+    </OptionChoice>
+    <OptionChoice>
+      <Key>KUBAZCH2</Key>
+      <Name>Environmental</Name>
+      <Options>
+        <Option>
+          <Key>KUBAZCH2OP1</Key>
+          <Name>Enhanced Vision</Name>
+          <Description>When making Ranged combat or Perception checks, Kubaz may remove up to [SE][SE] due to concealment or environmental factors (but not defense).</Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+</Species>

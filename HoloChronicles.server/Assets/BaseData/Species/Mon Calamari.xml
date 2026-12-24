@@ -1,0 +1,49 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>MONCAL</Key>
+  <Name>Mon Calamari</Name>
+  <Description>
+    [H4]Mon Calamari[h4]
+    Please see page 59 of the Age of Rebellion Core Rulebook for details.
+  </Description>
+  <Source Page="59">Age of Rebellion Core Rulebook</Source>
+  <StartingChars>
+    <Brawn>2</Brawn>
+    <Agility>2</Agility>
+    <Intellect>3</Intellect>
+    <Cunning>1</Cunning>
+    <Willpower>2</Willpower>
+    <Presence>2</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>10</WoundThreshold>
+    <StrainThreshold>10</StrainThreshold>
+    <Experience>100</Experience>
+  </StartingAttrs>
+  <SkillModifiers>
+    <SkillModifier>
+      <Key>EDU</Key>
+      <RankStart>1</RankStart>
+      <RankAdd>0</RankAdd>
+      <isCareer>false</isCareer>
+    </SkillModifier>
+  </SkillModifiers>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>MONCALCH1</Key>
+      <Name>Water</Name>
+      <Description/>
+      <Options>
+        <Option>
+          <Key>MONCALCH1OP1</Key>
+          <Name>Amphibious</Name>
+          <Description>Mon Calamari can breathe
+underwater without penalty and never suffer
+movement penalties for traveling through
+water.</Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+  <NoForceAbilities>false</NoForceAbilities>
+</Species>

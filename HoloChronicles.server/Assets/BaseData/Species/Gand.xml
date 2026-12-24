@@ -1,0 +1,53 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>GAND</Key>
+  <Name>Gand</Name>
+  <Description>
+    [H4]Gand[h4]
+    Please see page 47 of the Edge of the Empire Core Rulebook, or page 18 of the Endless Vigil Sourcebook, for details.
+  </Description>
+  <Sources>
+    <Source Page="47">Edge of the Empire Core Rulebook</Source>
+    <Source Page="18">Endless Vigil</Source>
+  </Sources>
+  <StartingChars>
+    <Brawn>2</Brawn>
+    <Agility>2</Agility>
+    <Intellect>2</Intellect>
+    <Cunning>2</Cunning>
+    <Willpower>3</Willpower>
+    <Presence>1</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>10</WoundThreshold>
+    <StrainThreshold>10</StrainThreshold>
+    <Experience>100</Experience>
+  </StartingAttrs>
+  <SkillModifiers>
+    <SkillModifier>
+      <Key>DISC</Key>
+      <RankStart>1</RankStart>
+    </SkillModifier>
+  </SkillModifiers>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>GANDAB</Key>
+      <Name>Breathing</Name>
+      <Options>
+        <Option>
+          <Key>GANDABLUNG</Key>
+          <Name>Has Lungs</Name>
+          <Description>Gands with lungs breathe an ammonia mixture and start with an ammonia respirator. They treat oxygen as a dangerous atmosphere with rating 8 and gain 10 starting XP.</Description>
+          <StartingAttributes>
+            <Experience>10</Experience>
+          </StartingAttributes>
+        </Option>
+        <Option>
+          <Key>GANDABNOLUNG</Key>
+          <Name>Lungless</Name>
+          <Description>Lungless Gands do not breathe and are immune to suffocation. They can still suffer wounds from exposure to vacuum.</Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+</Species>

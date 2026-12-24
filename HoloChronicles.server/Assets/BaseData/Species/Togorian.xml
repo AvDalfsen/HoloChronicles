@@ -1,0 +1,63 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Species>
+  <Key>TOGORIAN</Key>
+  <Name>Togorian</Name>
+  <Description>
+    [H4]Togorian[h4]
+    Please see page 27 of the Unofficial Species Menagerie for details.
+  </Description>
+  <Source Page="27">Unofficial Species Menagerie</Source>
+  <StartingChars>
+    <Brawn>3</Brawn>
+    <Agility>2</Agility>
+    <Intellect>1</Intellect>
+    <Cunning>2</Cunning>
+    <Willpower>2</Willpower>
+    <Presence>2</Presence>
+  </StartingChars>
+  <StartingAttrs>
+    <WoundThreshold>14</WoundThreshold>
+    <StrainThreshold>8</StrainThreshold>
+    <Experience>90</Experience>
+  </StartingAttrs>
+  <SkillModifiers>
+    <SkillModifier>
+      <Key>COERC</Key>
+      <RankStart>1</RankStart>
+      <RankAdd>0</RankAdd>
+      <isCareer>false</isCareer>
+    </SkillModifier>
+  </SkillModifiers>
+  <TalentModifiers/>
+  <OptionChoices>
+    <OptionChoice>
+      <Key>TOGORIANCH1</Key>
+      <Name>Claws</Name>
+      <Description/>
+      <Options>
+        <Option>
+          <Key>TOGORIANCH1OP1</Key>
+          <Name>May use claws when brawling</Name>
+          <Description>When a Togorian makes a Brawl check
+to deal damage to an opponent, their attack
+deals +1 point of damage and has a Crit Rating
+of 3.</Description>
+        </Option>
+      </Options>
+    </OptionChoice>
+  </OptionChoices>
+  <WeaponModifiers>
+    <WeaponModifier>
+      <Unarmed>false</Unarmed>
+      <UnarmedName/>
+      <SkillKey/>
+      <AllSkillKey>BRAWL</AllSkillKey>
+      <Damage>0</Damage>
+      <DamageAdd>1</DamageAdd>
+      <Crit>3</Crit>
+      <CritSub>0</CritSub>
+      <Range/>
+      <Qualities/>
+    </WeaponModifier>
+  </WeaponModifiers>
+</Species>
