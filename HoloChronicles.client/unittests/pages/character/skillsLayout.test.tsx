@@ -75,6 +75,8 @@ describe('cybernetics', () => {
         render(<Skills />);
         const cyberPips = screen.getByRole('img', { name: 'Athletics: +1 from cybernetics' });
         expect(cyberPips.querySelectorAll('.rank-pip-cyber')).toHaveLength(1);
+        // Out of the flow, so the buttons stay in line with those of the other skills.
+        expect(cyberPips).toHaveClass('absolute');
         expect(screen.queryByRole('img', { name: /^Brawl: / })).not.toBeInTheDocument();
         expect(screen.getByRole('img', { name: 'Brawn: +1 from cybernetics' })).toHaveClass('char-cyber-badge');
         expect(screen.getByLabelText('Brawn total')).toHaveClass('char-medallion-cyber');

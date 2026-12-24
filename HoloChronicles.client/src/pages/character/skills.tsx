@@ -151,8 +151,8 @@ function SkillTable({ group, skills, character, definitions, careerKeys, onChang
         <table className="data-table" aria-label={`${group} skills`}>
             <thead className="table-header"><tr>
                 <th className="table-cell-small text-left">{group}</th>
-                <th className="table-cell-small w-14 text-center px-1" title="Career skills cost 5 XP less per rank">Career</th>
-                <th className="table-cell-small w-35 text-center">Rank</th>
+                <th className="table-cell-small w-12 text-center px-1" title="Career skills cost 5 XP less per rank">Career</th>
+                <th className="table-cell-small w-35 text-center pl-0 pr-6">Rank</th>
                 <th className="table-cell-small w-24 text-center px-1 whitespace-nowrap">Next rank</th>
                 <th className="table-cell-small w-36 text-left">Dice pool</th>
             </tr></thead>
@@ -184,16 +184,18 @@ function SkillRow({ skill, character, definitions, isCareer, onChange, highlight
             </span>
         </th>
         <td className="table-cell-small text-center">{isCareer && <Check aria-label="Career skill" className="w-4 h-4 inline text-success" />}</td>
-        <td className="table-cell-small">
-            <div className="flex items-center justify-center gap-1.5">
+        {/* The space on the right is for a rank from cybernetics. */}
+        <td className="table-cell-small pl-0 pr-6">
+            <div className="relative w-fit mx-auto flex items-center gap-1.5">
                 <Button size="icon" variant="step" className="w-6 h-6" aria-label={'Undo ' + skill.name + ' purchase'}
                     title={decrease.ok ? 'Refund ' + -decrease.xpChange + ' XP' : decrease.message}
                     disabled={!decrease.ok} onClick={() => onChange(skill.key, -1)}><Minus className="w-3.5 h-3.5" /></Button>
-                <RankPips name={skill.name} skill={saved} />
+                <RankPips skill={saved} />
                 <span className="sr-only" aria-label={skill.name + ' total ranks'}>{getSkillTotalRanks(saved)}</span>
                 <Button size="icon" variant="step" className="w-6 h-6" aria-label={'Increase ' + skill.name}
                     title={increase.ok ? 'Costs ' + increase.xpChange + ' XP' : increase.message}
                     disabled={!increase.ok} onClick={() => onChange(skill.key, 1)}><Plus className="w-3.5 h-3.5" /></Button>
+                <CyberPips name={skill.name} count={saved?.rank.cyberRanks ?? 0} />
             </div>
         </td>
         <td className="table-cell-small text-xs text-center px-1 whitespace-nowrap">
@@ -219,22 +221,23 @@ function SkillRow({ skill, character, definitions, isCareer, onChange, highlight
 }
 
 /** One box per trained rank, as on the printed character sheet, coloured by where the rank came from. */
-/** Trained ranks fill the five boxes; a rank from cybernetics shows as an extra orange box only when there is one. */
-function RankPips({ name, skill }: { name: string; skill: CharacterSkill | undefined }) {
+function RankPips({ skill }: { skill: CharacterSkill | undefined }) {
     const trained = getSkillTrainingRank(skill);
     const free = (skill?.rank.speciesRanks ?? 0) + (skill?.rank.careerRanks ?? 0) + (skill?.rank.specializationRanks ?? 0);
     const bought = skill?.rank.purchasedRanks ?? 0;
     const pips = Array.from({ length: Math.max(5, trained) }, (_, index) =>
         index >= trained ? 'rank-pip' : index < free ? 'rank-pip rank-pip-free' : 'rank-pip rank-pip-bought');
-    const cyber = skill?.rank.cyberRanks ?? 0;
     const parts = [free && `${free} free`, bought && `${bought} bought`].filter(Boolean).join(', ');
-    return <span className="flex items-center gap-0.5">
-        <span className="flex gap-0.5" title={`Trained rank ${trained}${parts ? `: ${parts}` : ''}`}>
-            {pips.map((className, index) => <span key={index} className={className} />)}
-        </span>
-        {cyber > 0 && <span role="img" aria-label={`${name}: +${cyber} from cybernetics`} title={`+${cyber} from cybernetics`}
-            className="flex gap-0.5 ml-1">
-            {Array.from({ length: cyber }, (_, index) => <span key={index} className="rank-pip rank-pip-cyber" />)}
-        </span>}
+    return <span className="flex gap-0.5" title={`Trained rank ${trained}${parts ? `: ${parts}` : ''}`}>
+        {pips.map((className, index) => <span key={index} className={className} />)}
+    </span>;
+}
+
+/** Extra boxes for ranks from cybernetics, beside the buttons and taking no space, so the buttons line up in every row. */
+function CyberPips({ name, count }: { name: string; count: number }) {
+    if (count <= 0) return null;
+    return <span role="img" aria-label={`${name}: +${count} from cybernetics`} title={`+${count} from cybernetics`}
+        className="absolute left-full ml-1 flex gap-0.5">
+        {Array.from({ length: count }, (_, index) => <span key={index} className="rank-pip rank-pip-cyber" />)}
     </span>;
 }
