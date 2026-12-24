@@ -13,7 +13,7 @@ services:
       - dbdata:/var/lib/postgresql/data
 
       # 2) Initialization scripts (runs only on first init):
-      - ./docker/postgres-init:/docker-entrypoint-initdb.d
+      - ./holochronicles_DB_schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
 
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
