@@ -24,6 +24,7 @@ import {
     SPECIES_API_KEY, SPECIES_CACHE_KEY, SKILLS_API_KEY, SKILLS_CACHE_KEY, TALENTS_API_KEY, TALENTS_CACHE_KEY,
     CAREERS_API_KEY, CAREERS_CACHE_KEY, SPECIALIZATIONS_API_KEY, SPECIALIZATIONS_CACHE_KEY,
 } from '@/pages/utils/fetcher';
+import { useArrowKeys } from '@/lib/useArrowKeys';
 import { SpeciesPicture } from '@/components/character/speciesPicture';
 import { Button } from '@/components/ui/button';
 import { Comparison, InfoToggle, Section, signed, StatStrip, type Change } from '@/components/character/detailCard';
@@ -80,6 +81,8 @@ export default function SpeciesPage() {
     useEffect(() => {
         if (cardRef.current) cardRef.current.scrollTop = 0;
     }, [selectedKey]);
+    const tableRef = useRef<HTMLTableElement>(null);
+    useArrowKeys(tableRef, selectedKey, setSelectedKey);
 
     const sources = [speciesData, skillsData, talentsData, careersData, specializationsData];
     if (sources.some(source => source.loading)) return <p>Loading…</p>;
@@ -182,8 +185,9 @@ export default function SpeciesPage() {
                         onClick={filters.resetToDefault}>Reset to default</Button>
                 </div>
                 <FilterSummary groups={filterGroups} state={filterState} onChange={filters.setState} />
-                <div className="overflow-auto flex-1 min-h-0">
-                <table className="data-table" aria-label="Species">
+                {/* The padding keeps a row that the arrow keys scroll to from ending up behind the table's header. */}
+                <div className="overflow-auto flex-1 min-h-0 scroll-pt-10">
+                <table ref={tableRef} className="data-table" aria-label="Species">
                     <thead className="table-header">
                         <tr>
                             <th className="table-cell w-[30%]">
@@ -205,6 +209,7 @@ export default function SpeciesPage() {
                         {sortedSpecies.map((s) => (
                             <tr
                                 key={s.key}
+                                data-key={s.key}
                                 className={`table-row ${selectedSpecies?.key === s.key ? 'table-row-selected' : ''}`}
                                 onClick={() => setSelectedKey(s.key)}
                             >
@@ -224,7 +229,7 @@ export default function SpeciesPage() {
                                 </td>
                                 <td className="border-t px-1 py-2 w-9">
                                     {selectedSpecies?.key === s.key && s.key !== character.species && (
-                                        <button className="icon-button" title={selectLabel(s)} aria-label={selectLabel(s)}
+                                        <button className="icon-button -my-2" title={selectLabel(s)} aria-label={selectLabel(s)}
                                             onClick={event => { event.stopPropagation(); request({ type: 'species', key: s.key, subSpeciesKey: shownSubKey(s) }); }}>
                                             <PlusSquare className="w-5 h-5" />
                                         </button>
@@ -308,9 +313,9 @@ export default function SpeciesPage() {
 }
 
 /**
- * Picture, name and whether this is the character's species, with the numbers a character starts with: XP, wounds and
- * strain beside the name, the six characteristics as small sheet medallions below it, and anything else the species
- * changes after them. `starting` is the species with the shown sub-species applied.
+ * Picture, name and whether this is the character's species, with the numbers a character starts with: XP, wounds,
+ * strain and anything else the species changes beside the picture, and the six characteristics as small sheet
+ * medallions below them. `starting` is the species with the shown sub-species applied.
  */
 function SpeciesHeader({ species, isCurrent, starting, choices, onChoose }: {
     species: Species; isCurrent: boolean; starting: Species; choices: SpeciesChoices; onChoose: () => void;
@@ -321,12 +326,13 @@ function SpeciesHeader({ species, isCurrent, starting, choices, onChoose }: {
     const extras = startingExtras(starting);
     return <header className="species-head">
         <SpeciesPicture species={species} />
-        <div className="min-w-0 flex flex-wrap items-start justify-between gap-3 col-end-[-1]">
-            <div className="space-y-1">
-                <h2 className="card-title">{species.name}</h2>
-                {!isCurrent && <Button size="sm" className="mt-1" onClick={onChoose}>Choose {species.name}</Button>}
+        <div className="species-intro">
+            <h2 className="card-title">{species.name}</h2>
+            <div className="species-actions">
+                {!isCurrent && <Button size="sm" className="shrink-0" onClick={onChoose}>Choose {species.name}</Button>}
+                {extras.length > 0 && <p className="text-sm leading-tight hint">{extras.join(' · ')}</p>}
             </div>
-            <div className="w-64 max-w-full">
+            <div className="mt-auto">
                 <StatStrip label="Starting values" columns={3} tiles={[
                     { label: 'Starting XP', value: getSpeciesExperience(starting, choices) },
                     { label: 'Wounds', value: (attrs?.woundThreshold ?? 0) + brawn, note: `${attrs?.woundThreshold ?? 0} + Br` },
@@ -340,7 +346,6 @@ function SpeciesHeader({ species, isCurrent, starting, choices, onChoose }: {
                 <span className="char-banner">{CHAR_NAMES[key]}</span>
             </li>)}
         </ul>
-        {extras.length > 0 && <p className="text-sm hint species-extra">{extras.join(' · ')}</p>}
     </header>;
 }
 

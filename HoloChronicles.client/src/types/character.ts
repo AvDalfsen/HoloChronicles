@@ -3,6 +3,8 @@
     /** A few words by the player, shown in the list of characters. */
     description?: string;
     details?: CharacterDetails;
+    /** The id of the portrait, which is stored apart from the character (see portraitStorage.ts). */
+    portrait?: string;
     species: string;
     /** Choices made for the species (OggDude's CharSpecies). Missing means the defaults. */
     speciesChoices?: SpeciesChoices;

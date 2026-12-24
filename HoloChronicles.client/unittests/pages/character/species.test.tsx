@@ -48,6 +48,27 @@ describe('species page', () => {
         expect(features).toHaveTextContent('Convincing Demeanor');
     });
 
+    it('goes through the listed species with the arrow keys, except in a dialog', () => {
+        Element.prototype.scrollIntoView = vi.fn(); // jsdom doesn't have it
+        useCharacterStore.getState().adjustCharacteristicPurchase('brawn', 1, human);
+        render(<SpeciesPage />);
+        const shown = () => within(screen.getByLabelText('Species details')).getAllByRole('heading')[0].textContent;
+        const press = (key: string, target: Element = document.body) => fireEvent.keyDown(target, { key });
+        fireEvent.click(screen.getByText('Aqualish'));
+        for (const [key, name] of [['ArrowDown', 'Bothan'], ['ArrowDown', 'Human'], ['ArrowDown', 'Aqualish'], ['ArrowUp', 'Human'], ['ArrowUp', 'Bothan']]) {
+            expect(press(key)).toBe(false); // false: the page doesn't scroll
+            expect(shown()).toBe(name);
+        }
+        press('ArrowUp', screen.getByLabelText('Find a species'));
+        expect(shown()).toBe('Aqualish');
+        press('ArrowDown');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Select Bothan' }));
+        expect(press('ArrowDown', screen.getByRole('dialog'))).toBe(true);
+        expect(press('ArrowDown')).toBe(true);
+        expect(shown()).toBe('Bothan');
+    });
+
     it('asks before refunding bought characteristics, and cancelling changes nothing', () => {
         useCharacterStore.getState().adjustCharacteristicPurchase('brawn', 1, human);
         const before = useCharacterStore.getState().character;

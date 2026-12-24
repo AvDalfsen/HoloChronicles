@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { PersistStorage } from 'zustand/middleware';
 import type { Character } from '@/types/character';
 import { readCharacter } from '@/domain/character/validation';
+import { newRandomId } from '@/lib/randomId';
 
 /**
  * Every character has its own localStorage entry: this key, a dot and the character's id. An entry without an id comes
@@ -12,11 +13,6 @@ export const CHARACTER_KEY = 'swrpg-character';
 const OPEN_KEY = 'swrpg-open-character';
 
 export const characterKey = (id: string) => id ? `${CHARACTER_KEY}.${id}` : CHARACTER_KEY;
-
-/** A random id. crypto.randomUUID would do, but browsers only offer it on https and localhost. */
-export function newCharacterId(): string {
-    return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
-}
 
 /** The id in a localStorage key, or null when the key belongs to something else. */
 function characterId(key: string): string | null {
@@ -75,7 +71,7 @@ function findOpenCharacter(): string | null {
 function giveOldSaveAnId(): string | null {
     const text = localStorage.getItem(CHARACTER_KEY);
     if (text === null) return null;
-    const id = newCharacterId();
+    const id = newRandomId();
     try {
         localStorage.setItem(characterKey(id), text);
     } catch {

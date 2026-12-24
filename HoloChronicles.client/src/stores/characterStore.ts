@@ -6,7 +6,9 @@ import { createDefaultCharacter } from '@/types/defaultCharacter';
 import { applyDerivedStats } from '@/lib/derivedStats';
 import { readCharacter, type ReadCharacterResult } from '@/domain/character/validation';
 import { downloadJson } from '@/lib/download';
-import { characterKey, characterStorage, newCharacterId, rememberOpenCharacter, SAVE_VERSION, useSaveStatus } from './characterStorage';
+import { newRandomId } from '@/lib/randomId';
+import { deletePortrait, savePortrait } from './portraitStorage';
+import { characterKey, characterStorage, listSavedCharacters, rememberOpenCharacter, SAVE_VERSION, useSaveStatus } from './characterStorage';
 import { planCharacteristicPurchaseChange, type CharacteristicPurchaseResult } from '@/domain/character/characteristics';
 import { getExperienceSummary, grantExperience, type GrantExperienceResult } from '@/domain/character/experience';
 import { planSkillPurchaseChange, type SkillPurchaseResult, type SkillDefinitions } from '@/domain/character/skills';
@@ -158,7 +160,7 @@ export function openCharacter(id: string): boolean {
 
 /** Save a new character next to the others, and open it in this tab. */
 export function createCharacter(name = ''): void {
-    const id = newCharacterId();
+    const id = newRandomId();
     rememberOpenCharacter(id);
     useCharacterStore.persist.setOptions({ name: characterKey(id) });
     useCharacterStore.getState().resetCharacter(name);
@@ -172,8 +174,25 @@ export function closeCharacter(): void {
 
 /** Permanently delete a character from this browser. Only for when the player asks for it. */
 export function deleteCharacter(id: string): void {
+    const portrait = listSavedCharacters().find(item => item.id === id)?.character?.portrait;
     if (useSaveStatus.getState().openId === id) closeCharacter();
     localStorage.removeItem(characterKey(id));
+    if (portrait) void deletePortrait(portrait);
+}
+
+/** Give the open character this picture as its portrait, or none. Throws a PortraitError when the picture can't be used. */
+export async function changePortrait(file: Blob | null): Promise<void> {
+    const { openId } = useSaveStatus.getState();
+    const portrait = file ? await savePortrait(file) : undefined;
+    if (useSaveStatus.getState().openId !== openId) {
+        // The player opened another character while the picture was being stored.
+        if (portrait) await deletePortrait(portrait);
+        return;
+    }
+    const previous = useCharacterStore.getState().character.portrait;
+    useCharacterStore.getState().updateCharacter({ portrait });
+    // While the character isn't saved, its saved copy still needs the previous one.
+    if (previous && !useSaveStatus.getState().failed) await deletePortrait(previous);
 }
 
 function checkUpdates(state: CharacterState, changes: Partial<Character>, updatedCharacter: Character, originalCharacter: Character): Character {

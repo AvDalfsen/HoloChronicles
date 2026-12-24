@@ -94,7 +94,8 @@ Repeated pieces have a class name in `@layer components`, so restyling one of th
   `inline`) map to `btn-primary`, `btn-outline`, … and `btn-md`, `btn-sm`, … in `index.css`. Bare icon buttons in table
   rows use `icon-button`.
 - Filter chips: `chip` (with `chip-tag` for a marked chip, such as a Force talent) plus `chip-off`, `chip-include`, `chip-include-secondary`, `chip-exclude`, `chip-remove-overlay`
-- Species card: `species-head`, `species-pic`, `species-chars` (always six across), `species-extra`, `stat-tile`, `stat-label`, `choice-card`, `choice-card-selected`, `change-gain`, `change-loss`
+- Pictures: `picture-box` (the bordered box for species art and portraits, use `PictureBox`; its size comes from `--picture-width`, never from the picture), `picture-full` (a picture at its own size, after a click)
+- Species card: `species-head`, `species-intro`, `species-chars` (always six across), `stat-tile`, `stat-label`, `choice-card`, `choice-card-selected`, `change-gain`, `change-loss`
 - Character Details page: `details-columns` (two columns when the main area is at least 48rem wide) with `details-biography`
 - Range slider: `range-track`, `range-fill`
 - Talent tree: `talent-sheet`, `talent-grid`, `talent-box` (with `active`, `unavailable`, `unaffordable`, `purchased`), `talent-toggle`, `talent-head` (slanted header band: `talent-passive` or `talent-active` colour token), `talent-check`, `talent-activation`, `talent-force` (star badge for Force talents, `force` colour token), `talent-cost-tab`, …

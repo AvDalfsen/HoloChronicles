@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
-import { SpeciesPicture } from '@/components/character/speciesPicture';
+import { CharacterPicture } from '@/components/character/characterPicture';
 import { Button } from '@/components/ui/button';
 import { LoadError } from '@/components/ui/loadError';
 import { getExperienceSummary } from '@/domain/character/experience';
@@ -148,7 +148,7 @@ function CharacterSummary({ saved, character, data }: { saved: SavedCharacter; c
     ];
     return <>
         <div className="flex flex-wrap items-start gap-4">
-            {species && <SpeciesPicture species={species} />}
+            <CharacterPicture character={character} species={species} />
             <div className="flex-1 min-w-48 space-y-3">
                 <h2 className="card-title break-words">{displayName(saved)}</h2>
                 {character.description?.trim() && <p className="whitespace-pre-line break-words">{character.description.trim()}</p>}

@@ -264,9 +264,21 @@
   @container list (max-width: 33rem) { .col-source { display: none; } .long-label { display: none; } .short-label { display: inline; } .data-table .table-cell, .data-table .table-cell-small { @apply px-2; } }
   @container list (min-width: 33.01rem) { .short-label { display: none; } }
   /* Species header: picture and name on top, characteristics always six across */
-  .species-head { @apply grid gap-x-4 gap-y-3 items-start; grid-template-columns: auto minmax(0, 1fr); }
+  .species-head { @apply grid gap-x-4 gap-y-3; grid-template-columns: auto minmax(0, 1fr); --picture-width: 7.5rem; }
+  /* The picture is exactly as tall as what's beside it */
+  .species-head > .picture-box { @apply relative self-stretch; aspect-ratio: auto; }
+  .species-head > .picture-box > button { @apply absolute inset-0 p-1; }
+  .species-intro { @apply min-w-0 flex flex-col gap-2; }
+  /* Keeps the height of its button when there is none, so the header is equally tall for every species */
+  .species-actions { @apply min-h-9 flex items-center gap-3; }
+  /* Its size never depends on the picture, so nothing around it moves. Set --picture-width around it for another size. */
+  .picture-box { @apply shrink-0 self-start p-1 flex items-center justify-center rounded border-2 border-primary/50; width: var(--picture-width, 11rem); aspect-ratio: 4 / 5; }
+  /* A light spot in the theme's own colour, so that dark art stands out on dark themes too */
+  .picture-box, .picture-full { background: radial-gradient(color-mix(in oklab, var(--muted), white 45%), color-mix(in oklab, var(--muted), white 15%)); }
+  .picture-box img { @apply w-full h-full min-h-0 object-contain; }
+  .picture-full { @apply max-w-full max-h-full rounded shadow-xl object-contain; }
   .species-chars { @apply grid grid-cols-6 gap-1.5; grid-column: 1 / -1; }
-  @container detail (min-width: 44rem) { .species-pic { grid-row: 1 / span 3; } .species-chars, .species-extra { grid-column: 2; } }
+  @container detail (min-width: 38rem) { .species-head { --picture-width: 11.5rem; } .species-head > .picture-box { grid-row: 1 / span 2; } .species-chars { grid-column: 2; } }
   .species-chars .char-tile-sm { width: auto; }
   @container detail (max-width: 28rem) { .species-chars { gap: 3px; } .species-chars .char-banner { letter-spacing: 0; } .talent-preview .hint { display: none; } }
   .talent-preview { overflow-wrap: anywhere; }

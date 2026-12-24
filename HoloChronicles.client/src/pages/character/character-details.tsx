@@ -1,7 +1,10 @@
 import { useId } from 'react';
 import { Section } from '@/components/character/detailCard';
+import { PortraitEditor } from '@/components/character/portraitEditor';
+import { SPECIES_API_KEY, SPECIES_CACHE_KEY, useCachedData } from '@/pages/utils/fetcher';
 import { useCharacterStore } from '@/stores/characterStore';
 import type { CharacterDetails as Details } from '@/types/character';
+import type { Species } from '@/types/species';
 
 const APPEARANCE = [
     ['gender', 'Gender'],
@@ -16,6 +19,8 @@ const APPEARANCE = [
 export default function CharacterDetails() {
     const character = useCharacterStore(state => state.character);
     const updateCharacter = useCharacterStore(state => state.updateCharacter);
+    // Only for the picture of the species, so the page doesn't wait for it.
+    const { data: species } = useCachedData<Species[]>(SPECIES_API_KEY, SPECIES_CACHE_KEY);
     const detail = (key: keyof Details) => ({
         value: character.details?.[key] ?? '',
         onChange: (value: string) => updateCharacter({ details: { ...character.details, [key]: value } }),
@@ -30,13 +35,16 @@ export default function CharacterDetails() {
             <div className="details-columns">
                 <div className="card space-y-6">
                     <Section title="Character">
-                        <div className="grid grid-cols-2 gap-3">
-                            <Field label="Name" wide placeholder="New character" value={character.name}
-                                onChange={name => updateCharacter({ name })} />
-                            <Field label="Player name" {...detail('playerName')} />
-                            <Field label="Campaign" {...detail('campaign')} />
-                            <Field label="Short description" wide rows={2} hint="Shown with your character in the list of characters."
-                                value={character.description ?? ''} onChange={description => updateCharacter({ description })} />
+                        <div className="flex gap-4">
+                            <PortraitEditor species={species?.find(item => item.key === character.species)} />
+                            <div className="flex-1 min-w-0 space-y-3">
+                                <Field label="Name" placeholder="New character" value={character.name}
+                                    onChange={name => updateCharacter({ name })} />
+                                <Field label="Player name" {...detail('playerName')} />
+                                <Field label="Campaign" {...detail('campaign')} />
+                                <Field label="Short description" rows={2} hint="Shown in the list of characters."
+                                    value={character.description ?? ''} onChange={description => updateCharacter({ description })} />
+                            </div>
                         </div>
                     </Section>
                     <Section title="Appearance">

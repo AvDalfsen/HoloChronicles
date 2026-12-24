@@ -43,6 +43,7 @@ const CHARACTER = fields({
         playerName: optional(text), campaign: optional(text), gender: optional(text), age: optional(text), height: optional(text),
         build: optional(text), hair: optional(text), eyes: optional(text), otherFeatures: optional(text),
     } satisfies Record<keyof CharacterDetails, Check>)),
+    portrait: optional(text),
     species: text,
     speciesChoices: optional(fields({
         subSpeciesKey: optional(text),
