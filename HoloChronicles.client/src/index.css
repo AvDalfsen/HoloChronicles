@@ -343,6 +343,10 @@
 
   /* Text */
   .hint { @apply text-muted-foreground; }
+  /* The books something is in, one on each line with its pages in a column beside them (see bookList.tsx) */
+  .book-list { @apply grid w-fit gap-x-3 gap-y-0.5 text-sm leading-snug; grid-template-columns: auto max-content; }
+  .book-list > li { @apply grid col-span-2 grid-cols-subgrid; }
+  .book-list-pages { @apply tabular-nums text-muted-foreground; }
   .error-text { @apply text-destructive-text; }
   .link { @apply text-primary underline; }
   /* Optional background behind an info button (see InfoToggle and Section in detailCard.tsx) */
@@ -520,6 +524,9 @@
   .talent-name { @apply flex-1 min-w-0 font-display font-semibold text-base uppercase tracking-wide leading-tight; }
   .talent-rank { @apply shrink-0 text-xs font-bold; }
   .talent-desc { @apply px-3 pt-1 text-sm leading-tight text-muted-foreground; }
+  /* Cards are narrow, and the name of a game line on its own means its core rulebook */
+  .talent-desc .book-list { @apply gap-x-2 leading-tight; }
+  .talent-desc .book-list-core { display: none; }
 
   /* Talent tree preview (components/character/talentTreePreview.tsx): read-only, small enough to sit in a detail card */
   .talent-preview { @apply rounded-md border bg-card px-1.5 py-1 text-xs leading-tight flex flex-col gap-0.5; }

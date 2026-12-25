@@ -72,3 +72,37 @@ export function bookAbbreviation(book: string): string {
 export function sourceAbbreviations(sources: readonly string[] | undefined): string {
     return [...new Set((sources ?? []).map(source => bookAbbreviation(sourceBook(source))))].join(', ');
 }
+
+/** A book with the pages to read, such as "149" or "12 and 14". Pages are empty when they aren't known. */
+export interface BookPages {
+    book: string;
+    pages: string;
+}
+
+/** "Edge of the Empire Core Rulebook - p. 49" as a book and its page. */
+export function sourceBookPages(source: string): BookPages {
+    return { book: sourceBook(source), pages: /-\s*p\.?\s*(\d+.*)$/i.exec(source)?.[1].trim() ?? '' };
+}
+
+/**
+ * OggDude's own data has no rules text. Its descriptions only say "Please see page 149 of the Force and Destiny Core
+ * Rulebook, or page 35 of the No Disintegrations Sourcebook for details." This takes that sentence out of a description
+ * and gives its books. A description without such a sentence comes back whole, with no books.
+ */
+export function splitPageReferences(description: string): { before: string; books: BookPages[]; after: string } {
+    const whole = { before: description, books: [], after: '' };
+    const sentence = /Please see (pages? \d.*?),? for details\.?/.exec(description);
+    if (!sentence) return whole;
+
+    const books: BookPages[] = [];
+    for (const part of sentence[1].split(/,?\s+(?:or\s+)?(?=pages? \d)/)) {
+        const reference = /^pages? (\d[\d\s,–-]*(?:and \d+)?) (?:of|in) (?:the )?(.+)$/.exec(part);
+        if (!reference) return whole;
+        books.push({ book: reference[2].replace(/ (Sourcebook|Adventure Module)$/, ''), pages: reference[1] });
+    }
+    return {
+        before: description.slice(0, sentence.index).trim(),
+        books,
+        after: description.slice(sentence.index + sentence[0].length).trim(),
+    };
+}

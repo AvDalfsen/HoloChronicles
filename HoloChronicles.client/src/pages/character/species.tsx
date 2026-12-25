@@ -27,7 +27,7 @@ import {
 import { useArrowKeys } from '@/lib/useArrowKeys';
 import { SpeciesPicture } from '@/components/character/speciesPicture';
 import { Button } from '@/components/ui/button';
-import { Comparison, InfoToggle, Section, signed, StatStrip, type Change } from '@/components/character/detailCard';
+import { BackgroundAndSources, Comparison, InfoToggle, Section, signed, StatStrip, type Change } from '@/components/character/detailCard';
 
 export const CHAR_ORDER: [keyof StartingChars, string][] = [
     ['brawn', 'Br'],
@@ -223,7 +223,7 @@ export default function SpeciesPage() {
                                         {s.startingChars?.[key] ?? '—'}
                                     </td>
                                 ))}
-                                <td className="border-t px-2 py-2 text-xs hint col-source" title={s.sources?.join('; ')}>
+                                <td className="border-t px-2 py-2 text-xs hint col-source" title={s.sources?.join('\n')}>
                                     {[...new Set((s.sources ?? []).map(source => bookAbbreviation(sourceBook(source))))].join(', ')}
                                 </td>
                                 <td className="border-t px-1 py-2 w-9">
@@ -259,12 +259,7 @@ export default function SpeciesPage() {
                     {error && <p role="alert" className="error-text">{error}</p>}
                     <SpeciesFeatures species={selectedSpecies} subSpeciesKey={shownSubKey(selectedSpecies)} character={character} isCurrent={isCurrent}
                         definitions={definitions} names={names} request={request} chooseSubSpecies={chooseSubSpecies} />
-                    <Section title="Background">
-                        <FormattedDescription description={selectedSpecies.description} />
-                    </Section>
-                    {(selectedSpecies.sources?.length ?? 0) > 0 && <Section title="Sources">
-                        <ul className="text-sm">{selectedSpecies.sources!.map((source, index) => <li key={index}>{source}</li>)}</ul>
-                    </Section>}
+                    <BackgroundAndSources description={selectedSpecies.description} sources={selectedSpecies.sources} />
                 </div>
             ) : (
                 <div className="card flex-1 max-w-3xl h-fit hint">

@@ -1,6 +1,8 @@
 import React from 'react';
 import * as dI from '@/components/ui/diceIcons';
 import { JSX } from 'react/jsx-runtime';
+import { BookList } from '@/components/ui/bookList';
+import { splitPageReferences } from '@/lib/sourceBooks';
 
 interface FormattedDescriptionProps {
     description: string;
@@ -174,5 +176,11 @@ export function formatDescription(description: string): React.ReactNode[] {
 
 //TODO: Add tooltips to icons.
 export function FormattedDescription({ description }: FormattedDescriptionProps) {
-    return <div>{formatDescription(description)}</div>;
+    const { before, books, after } = splitPageReferences(description ?? '');
+    if (books.length === 0) return <div>{formatDescription(description)}</div>;
+    return <div className="space-y-1">
+        {before && <div>{formatDescription(before)}</div>}
+        <BookList books={books} />
+        {after && <div>{formatDescription(after)}</div>}
+    </div>;
 }

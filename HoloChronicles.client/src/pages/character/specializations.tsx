@@ -13,7 +13,6 @@ import {
 } from '@/pages/utils/fetcher';
 import { useArrowKeys } from '@/lib/useArrowKeys';
 import { MinusSquare, PlusSquare } from 'lucide-react';
-import { FormattedDescription } from '@/lib/descriptionFormatter';
 import { sourceAbbreviations } from '@/lib/sourceBooks';
 import { getFreeSkillAllowance, planCharacterChoice } from '@/domain/character/careerChoices';
 import { resolveCareerSkillKeys } from '@/domain/character/careerSkills';
@@ -23,7 +22,7 @@ import {
 } from '@/domain/character/specializationSelections';
 import { useCharacterChoiceAction, type CharacterChoiceAction } from '@/features/character/useCharacterChoiceAction';
 import { CharacterChoiceFeedback } from '@/components/character/choiceConfirmation';
-import { FreeRanksLeft, InfoToggle, Section, StatStrip, type StatTile } from '@/components/character/detailCard';
+import { BackgroundAndSources, FreeRanksLeft, InfoToggle, Section, StatStrip, type StatTile } from '@/components/character/detailCard';
 import { ForceWarning } from '@/components/character/forceWarning';
 import { TalentTreePreview } from '@/components/character/talentTreePreview';
 import { Button } from '@/components/ui/button';
@@ -176,7 +175,7 @@ export default function Specializations() {
                             return <tr key={spec.key} data-key={spec.key} onClick={() => setSelectedKey(spec.key)} className={`table-row ${isShown ? 'table-row-selected' : ''}`}>
                                 <td className="table-cell font-medium">{spec.name}</td>
                                 <td className="table-cell-small">{standing !== 'available' ? '' : startingKey ? getSpecializationPurchaseCost(character, spec, career) : 'Free'}</td>
-                                <td className="table-cell-small text-xs hint" title={spec.sources?.join('; ')}>{sourceAbbreviations(spec.sources)}</td>
+                                <td className="table-cell-small text-xs hint" title={spec.sources?.join('\n')}>{sourceAbbreviations(spec.sources)}</td>
                                 <td className="table-cell-small">{isShown && <button className="icon-button"
                                     title={selection && !selection.ok ? selection.message : standing === 'available' ? 'Select this specialization' : 'Unselect this specialization'}
                                     aria-label={`${standing === 'available' ? 'Select' : 'Remove'} ${spec.name}`}
@@ -220,12 +219,7 @@ export default function Specializations() {
                 </>}>
                     <TalentTreePreview specialization={shown} talents={talents.data ?? []} owned={ownedTalents(character, shown)} />
                 </Section>
-                <Section title="Background">
-                    <FormattedDescription description={shown.description} />
-                </Section>
-                {(shown.sources?.length ?? 0) > 0 && <Section title="Sources">
-                    <ul className="text-sm">{shown.sources.map((source, index) => <li key={index}>{source}</li>)}</ul>
-                </Section>}
+                <BackgroundAndSources description={shown.description} sources={shown.sources} />
             </div>
         ) : (
             // Nothing to show yet; the empty space keeps the table from moving when a specialization is clicked.

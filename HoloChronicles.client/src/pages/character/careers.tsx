@@ -7,7 +7,6 @@ import type { Species } from '@/types/species';
 import { CHARACTERISTIC_SHORT } from './skillGroups';
 import { useCharacterStore } from '@/stores/characterStore';
 import { PlusSquare } from 'lucide-react';
-import { FormattedDescription } from '@/lib/descriptionFormatter';
 import { bookLine, BOOK_LINES, sourceAbbreviations, sourceBook } from '@/lib/sourceBooks';
 import { Button } from '@/components/ui/button';
 import { LoadError } from '@/components/ui/loadError';
@@ -16,7 +15,7 @@ import { matchesFilters } from '@/lib/filters';
 import { careerFilterGroups } from './careerFilters';
 import { CharacterChoiceFeedback } from '@/components/character/choiceConfirmation';
 import { ForceWarning } from '@/components/character/forceWarning';
-import { Comparison, FreeRanksLeft, InfoToggle, Section, signed, StatStrip, type Change } from '@/components/character/detailCard';
+import { BackgroundAndSources, Comparison, FreeRanksLeft, InfoToggle, Section, signed, StatStrip, type Change } from '@/components/character/detailCard';
 import { useCharacterChoiceAction, type CharacterChoiceAction } from '@/features/character/useCharacterChoiceAction';
 import { getFreeSkillAllowance, planCharacterChoice } from '@/domain/character/careerChoices';
 import { getStartingSpecializationKey } from '@/domain/character/specializationSelections';
@@ -116,7 +115,7 @@ export default function Careers() {
                                     </td>
                                     <td className="table-cell-small">{career.key === character.career ? allowance.allowance : freeRanksOf(career)}</td>
                                     <td className="table-cell-small">{forceRatingOf(career) || '—'}</td>
-                                    <td className="table-cell-small text-xs hint" title={career.sources?.join('; ')}>{sourceAbbreviations(career.sources)}</td>
+                                    <td className="table-cell-small text-xs hint" title={career.sources?.join('\n')}>{sourceAbbreviations(career.sources)}</td>
                                     <td className="table-cell-small">
                                         {selected?.key === career.key && career.key !== character.career && (
                                             <button className="icon-button" title={selection && !selection.ok ? selection.message : 'Select this career'}
@@ -167,12 +166,7 @@ export default function Careers() {
                         changes={careerChanges(selected, current, definitions.skills)} sameText="Same career skills, free ranks and Force rating." />}
                     <CareerSkills career={selected} character={character} isCurrent={isCurrent} definitions={definitions} action={action} />
                     <CareerSpecializations career={selected} character={character} definitions={definitions} />
-                    <Section title="Background">
-                        <FormattedDescription description={selected.description} />
-                    </Section>
-                    {(selected.sources?.length ?? 0) > 0 && <Section title="Sources">
-                        <ul className="text-sm">{selected.sources!.map((source, index) => <li key={index}>{source}</li>)}</ul>
-                    </Section>}
+                    <BackgroundAndSources description={selected.description} sources={selected.sources} />
                 </div>
             ) : (
                 <div className="card flex-1 max-w-3xl h-fit hint">
@@ -254,7 +248,7 @@ function CareerSpecializations({ career, character, definitions }: { career: Car
             {specs.map(spec => <li key={spec.key} className="text-sm">
                 <span className="font-medium">{spec.name}</span>
                 {spec.key === startingKey && <span className="ml-2 text-xs text-primary">(your starting specialization)</span>}
-                {(spec.sources?.length ?? 0) > 0 && <span className="ml-2 text-xs hint" title={spec.sources!.join('; ')}>{sourceAbbreviations(spec.sources)}</span>}
+                {(spec.sources?.length ?? 0) > 0 && <span className="ml-2 text-xs hint" title={spec.sources!.join('\n')}>{sourceAbbreviations(spec.sources)}</span>}
                 <span className="block hint">{spec.careerSkills.map(skillName).join(', ')}</span>
             </li>)}
         </ul>

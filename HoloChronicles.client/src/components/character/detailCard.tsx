@@ -1,5 +1,8 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Info } from 'lucide-react';
+import { BookList } from '@/components/ui/bookList';
+import { FormattedDescription } from '@/lib/descriptionFormatter';
+import { sourceBookPages, splitPageReferences } from '@/lib/sourceBooks';
 
 /** Room left between the box and the window's edge. */
 const EDGE = 12;
@@ -89,6 +92,17 @@ export function Section({ title, help, children }: { title: string; help?: React
         </h3>
         {children}
     </section>;
+}
+
+/** The last parts of a detail card: the description, and the books it comes from. */
+export function BackgroundAndSources({ description, sources = [] }: { description: string; sources?: readonly string[] }) {
+    // OggDude's own descriptions only name the books, which the list of sources does too.
+    const { before, after } = splitPageReferences(description);
+    const background = sources.length > 0 ? [before, after].filter(Boolean).join('[P]') : description;
+    return <>
+        {background && <Section title="Background"><FormattedDescription description={background} /></Section>}
+        {sources.length > 0 && <Section title="Sources"><BookList books={sources.map(sourceBookPages)} /></Section>}
+    </>;
 }
 
 export interface StatTile {
