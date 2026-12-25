@@ -7,8 +7,9 @@ import { fetchDataWithRetryAndCache } from '@/api/dataFetcher';
  * (a parser reads more of OggDude's XML, a field changes type), so browsers fetch it again instead of using old copies.
  * 2: species parser reads sub-species modifiers and options, isCareer, talent ranks and boolean requirements.
  * 3: Karkarodon description written out.
+ * 4: descriptions keep their headings, except the one at the top. Skills have sources instead of source.
  */
-export const DATA_CACHE_VERSION = 3;
+export const DATA_CACHE_VERSION = 4;
 const versionedCacheKey = (name: string) => `HoloChronicles${name}Cache.v${DATA_CACHE_VERSION}`;
 
 export const CAREERS_CACHE_KEY = versionedCacheKey('Careers');

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as cache from '@/api/cache';
 import { getLoadedData } from '@/api/cache';
 import { fetchDataWithRetryAndCache } from '@/api/dataFetcher';
 
@@ -27,6 +28,13 @@ describe('loading game data', () => {
         expect(await load()).toEqual([{ key: 'A' }]);
         expect(await load()).toEqual([{ key: 'A' }]);
         expect(fetchMock.mock.calls).toEqual([['/api/things']]);
+    });
+
+    it('does not store a list from which the server left something out', async () => {
+        const store = vi.spyOn(cache, 'setCachedData');
+        fetchMock.mockResolvedValue(new Response('[{"key":"A"}]', { headers: { 'X-Dataset-Incomplete': 'true' } }));
+        expect(await load()).toEqual([{ key: 'A' }]);
+        expect(store.mock.calls[0]?.[2]).toBe(false);
     });
 
     it('waits longer after each failure and carries on when the server recovers', async () => {

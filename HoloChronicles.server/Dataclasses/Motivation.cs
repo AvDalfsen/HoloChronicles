@@ -1,20 +1,13 @@
-﻿namespace HoloChronicles.Server.Dataclasses
+namespace HoloChronicles.Server.Dataclasses
 {
-    public class SpecificMotivation
+    public class Motivation : DataItem
     {
-        public string? Key { get; set; }
-        public string? Name { get; set; }
-        public string? Description { get; set; }
-        public List<string>? Source { get; set; }
-        public string? Custom { get; set; }
+        public List<string> SpecificMotivations { get; set; } = [];
+    }
 
-        public SpecificMotivation(string? key = null, string? name = null, string? description = null, List<string>? source = null, string? custom = null)
-        {
-            Key = key;
-            Name = name;
-            Description = description;
-            Source = source ?? new List<string>();
-            Custom = custom;
-        }
+    public class SpecificMotivation : DataItem
+    {
+        /// <summary>The name of the motivation it belongs to, not its key.</summary>
+        public string? Motivation { get; set; }
     }
 }

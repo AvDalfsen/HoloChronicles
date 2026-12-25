@@ -35,9 +35,9 @@ const anySkill = base('GEO', { optionChoices: [{ key: 'GEOSK', name: 'Skills', o
 const definitions: SpeciesDefinitions = {
     ...skillDefinitions,
     skills: [...skillDefinitions.skills,
-        { key: 'SW', name: 'Streetwise', charKey: 'CUN', description: '', typeValue: 'stGeneral', source: [] },
-        { key: 'LORE', name: 'Lore', charKey: 'INT', description: '', typeValue: 'stKnowledge', source: [] },
-        { key: 'BRAWL', name: 'Brawl', charKey: 'BR', description: '', typeValue: 'stCombat', source: [] }],
+        { key: 'SW', name: 'Streetwise', charKey: 'CUN', description: '', typeValue: 'stGeneral', sources: [] },
+        { key: 'LORE', name: 'Lore', charKey: 'INT', description: '', typeValue: 'stKnowledge', sources: [] },
+        { key: 'BRAWL', name: 'Brawl', charKey: 'BR', description: '', typeValue: 'stCombat', sources: [] }],
     species: [human, bothan, droid, cerean, twoOptions, withSubs, anySkill],
 };
 

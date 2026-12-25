@@ -4,5 +4,5 @@ export type Skill = {
     description: string;
     charKey: string;
     typeValue: string;
-    source: string[];
+    sources: string[];
 };

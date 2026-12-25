@@ -34,6 +34,13 @@ describe('game data cache', () => {
         expect(await page.getCachedData('Skills')).toBeNull();
     });
 
+    it('keeps incomplete data for this tab only', async () => {
+        const page = await openPage();
+        await page.setCachedData('Skills', [{ key: 'ATHL' }], false);
+        expect(page.getLoadedData('Skills')).toEqual([{ key: 'ATHL' }]);
+        expect(await (await openPage()).getCachedData('Skills')).toBeNull();
+    });
+
     it('removes only the data that should not be kept', async () => {
         const page = await openPage();
         await page.setCachedData('Skills.v1', [1]);

@@ -12,7 +12,7 @@ vi.mock('@/pages/utils/fetcher', async importOriginal => ({
 }));
 
 const skill = (key: string, name: string, charKey: string, typeValue: string): Skill =>
-    ({ key, name, charKey, typeValue, description: `${name} covers things.`, source: [] } as Skill);
+    ({ key, name, charKey, typeValue, description: `${name} covers things.`, sources: [] } as Skill);
 const skills = [
     skill('ATHL', 'Athletics', 'BR', 'stGeneral'),
     skill('CHARM', 'Charm', 'PR', 'stGeneral'),

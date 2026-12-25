@@ -14,7 +14,10 @@ class RequestError extends Error {
     }
 }
 
-async function requestJson<T>(url: string): Promise<T> {
+/** Complete is false when the server had to leave something out, because it couldn't read one of its files. */
+type Answer<T> = { data: T; complete: boolean };
+
+async function requestJson<T>(url: string): Promise<Answer<T>> {
     let response: Response;
     try {
         response = await fetch(url);
@@ -24,7 +27,7 @@ async function requestJson<T>(url: string): Promise<T> {
     if (response.status >= 500) throw new RequestError(SERVER_DOWN, true);
     if (!response.ok) throw new RequestError(`The server refused the request for game data (error ${response.status}).`, false);
     try {
-        return await response.json() as T;
+        return { data: await response.json() as T, complete: !response.headers.has('X-Dataset-Incomplete') };
     } catch (error) {
         // Text that isn't JSON stays wrong; anything else means that the connection broke halfway.
         if (error instanceof SyntaxError) throw new RequestError('The server sent game data that can\'t be read.', false);
@@ -32,7 +35,7 @@ async function requestJson<T>(url: string): Promise<T> {
     }
 }
 
-async function requestWithRetry<T>(url: string): Promise<T> {
+async function requestWithRetry<T>(url: string): Promise<Answer<T>> {
     for (let attempt = 0; ; attempt++) {
         try {
             return await requestJson<T>(url);
@@ -61,8 +64,8 @@ export async function fetchDataWithRetryAndCache<T>(url: string, cacheKey: strin
         request = getCachedData<T>(cacheKey)
             .then(async cached => {
                 if (cached) return cached;
-                const data = await requestWithRetry<T>(url);
-                void setCachedData(cacheKey, data); // storing it needn't delay the page
+                const { data, complete } = await requestWithRetry<T>(url);
+                void setCachedData(cacheKey, data, complete); // storing it needn't delay the page
                 return data;
             })
             .finally(() => running.delete(cacheKey));

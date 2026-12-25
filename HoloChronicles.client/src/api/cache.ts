@@ -37,10 +37,14 @@ export async function getCachedData<T>(key: string): Promise<T | null> {
     return getLoadedData<T>(key);
 }
 
-/** Usable in this tab at once. The promise resolves when the browser has stored it for later visits, or has refused to. */
-export async function setCachedData<T>(key: string, data: T): Promise<void> {
+/**
+ * Usable in this tab at once. The promise resolves when the browser has stored it for later visits, or has refused to.
+ * With keep false, the data is only for this tab, so that the next visit requests it again.
+ */
+export async function setCachedData<T>(key: string, data: T, keep = true): Promise<void> {
     if (!isUsable(data)) return;
     loaded.set(key, data);
+    if (!keep) return;
     await runRequest('readwrite', store => store.put(data, key));
 }
 

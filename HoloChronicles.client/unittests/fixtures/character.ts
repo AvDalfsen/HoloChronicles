@@ -11,8 +11,8 @@ export const humanSpecies: Species = {
 
 export const skillDefinitions: SkillDefinitions = {
     skills: [
-        { key: 'ATHL', name: 'Athletics', charKey: 'BR', description: '', typeValue: 'General', source: [] },
-        { key: 'STEALTH', name: 'Stealth', charKey: 'AG', description: '', typeValue: 'General', source: [] },
+        { key: 'ATHL', name: 'Athletics', charKey: 'BR', description: '', typeValue: 'General', sources: [] },
+        { key: 'STEALTH', name: 'Stealth', charKey: 'AG', description: '', typeValue: 'General', sources: [] },
     ],
     careers: [
         { key: 'CAREER', name: 'Test career', description: '', careerSkills: ['ATHL'], specializations: ['SPEC'] },
