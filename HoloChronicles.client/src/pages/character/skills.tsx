@@ -140,7 +140,7 @@ function SkillNotes({ careerOnly, onCareerOnly, hasGearRanks }: {
             {hasGearRanks && <span className="flex items-center gap-1"><span className="rank-pip rank-pip-gear" /> from gear</span>}
         </p>
         <p className="hint">During character creation no skill can be trained above rank 2, unless a species ability allows more.
-            Afterwards the limit is rank 5, or 6 with a cybernetic implant.</p>
+            Afterwards, the limit is rank 5, or 6 with a cybernetic implant.</p>
     </section>;
 }
 
