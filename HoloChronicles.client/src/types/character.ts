@@ -1,4 +1,6 @@
-﻿export interface Character {
+﻿import type { EquipmentStats, OwnedItem, Schematic } from './equipment';
+
+export interface Character {
     name: string;
     /** A few words by the player, shown in the list of characters. */
     description?: string;
@@ -53,7 +55,11 @@
         ranged: number;
     };
     forceRating: number;
-    gear: string[];
+    equipment: OwnedItem[];
+    /** What the equipped items add to the values above. Missing means nothing. */
+    equipmentStats?: EquipmentStats;
+    /** For crafting. */
+    schematics?: Schematic[];
     credits: number;
     /** The biography (OggDude's Story). */
     background: string;
@@ -108,7 +114,7 @@ export interface CharacterSkill {
         talentRanks?: number;
         /** Ranks from the GM or a reward, only read from an OggDude file for now. */
         grantedRanks?: number;
-        /** Ranks from items and attachments, only read from an OggDude file for now. They don't count for prices. */
+        /** Ranks from items and attachments. They don't count for prices. */
         gearRanks?: number;
     };
     /** Legacy display cache; purchase eligibility uses resolved career/specialization grants. */

@@ -1,8 +1,8 @@
 import type { Option, Species, StartingChars } from '@/types/species';
 import type { Skill } from '@/types/skill';
 import { completeSpecies } from '@/domain/character/species';
-import { includeAll, optionsFrom, type FilterGroup, type FilterState } from '@/lib/filters';
-import { bookAbbreviation, bookLine, compareBooks, sourceBook } from '@/lib/sourceBooks';
+import { optionsFrom, type FilterGroup } from '@/lib/filters';
+import { bookFilterGroup, officialBooksOnly } from '@/lib/officialBooks';
 
 const CHARACTERISTICS: [keyof StartingChars, string][] = [
     ['brawn', 'Brawn'], ['agility', 'Agility'], ['intellect', 'Intellect'],
@@ -52,7 +52,6 @@ function features(species: Species): string[] {
 
 /** The species page's filters, built from the data so every chip matches at least one species. */
 export function speciesFilterGroups(species: readonly Species[], skills: readonly Skill[]): FilterGroup<Species>[] {
-    const books = (item: Species) => (item.sources?.length ? item.sources.map(sourceBook) : ['No source']);
     const skillName = (key: string) => skills.find(skill => skill.key === key)?.name ?? key;
     const featureOrder = Object.values(FEATURES) as string[];
     const numeric = (a: string, b: string) => Number(a) - Number(b);
@@ -60,10 +59,7 @@ export function speciesFilterGroups(species: readonly Species[], skills: readonl
     const allExperience = species.length ? species.flatMap(experience) : [0];
 
     return [
-        {
-            key: 'source', label: 'Source', values: books, selectAll: true, primary: true,
-            options: optionsFrom(species, books, undefined, compareBooks).map(option => ({ ...option, short: bookAbbreviation(option.value), category: bookLine(option.value) })),
-        },
+        bookFilterGroup(species),
         ...CHARACTERISTICS.map(([key, label]): FilterGroup<Species> => {
             const values = (item: Species) => [...new Set(versions(item).map(version => String(version.startingChars?.[key] ?? 0)))];
             return { key, label, section: 'Characteristics (including sub-species)', layout: 'row', options: optionsFrom(species, values, undefined, numeric), values };
@@ -82,12 +78,4 @@ export function speciesFilterGroups(species: readonly Species[], skills: readonl
     ];
 }
 
-/** Without a saved default, every book is selected ("any of"), so a click on a book's chip rules its species out. */
-export function speciesFilterDefault(groups: readonly FilterGroup<Species>[]): FilterState {
-    const source = groups.find(group => group.key === 'source');
-    if (!source) return {};
-    // Official books only by default: unofficial content is there to opt into.
-    const official = includeAll(source);
-    for (const option of source.options) if (option.category === 'Unofficial') delete official.chips[option.value];
-    return { source: official };
-}
+export const speciesFilterDefault = officialBooksOnly<Species>;

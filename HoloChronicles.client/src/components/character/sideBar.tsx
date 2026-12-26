@@ -2,6 +2,11 @@ import { Link, useLocation } from 'react-router-dom';
 import { useCharacterStore } from '@/stores/characterStore';
 import { getExperienceSummary } from '@/domain/character/experience';
 import { getStartingSpecializationKey } from '@/domain/character/specializationSelections';
+import { getEncumbrance } from '@/domain/equipment/totals';
+import { useEquipmentData } from '@/pages/utils/equipmentData';
+import { SPECIES_API_KEY, SPECIES_CACHE_KEY, useCachedData } from '@/pages/utils/fetcher';
+import type { Character } from '@/types/character';
+import type { Species } from '@/types/species';
 
 export default function Sidebar() {
     const character = useCharacterStore(state => state.character);
@@ -10,6 +15,8 @@ export default function Sidebar() {
     const hasStartingSpecialization = Boolean(character.career && getStartingSpecializationKey(character));
 
     const { pathname } = useLocation();
+    // A page can have its own pages, such as crafting.
+    const isCurrent = (to: string) => pathname === to || pathname.startsWith(`${to}/`);
     const links = [
         {
             label: 'Overview',
@@ -54,6 +61,11 @@ export default function Sidebar() {
             enabled: hasStartingSpecialization,
             reason: 'Please choose a career and specialization first',
         },
+        {
+            label: 'Equipment',
+            to: '/character/build/equipment',
+            enabled: true,
+        },
     ];
 
     // Shamelessly AI-generated UI stuff
@@ -66,8 +78,8 @@ export default function Sidebar() {
                         <li key={link.to}>
                             <Link
                                 to={link.to}
-                                className={`sidebar-link ${pathname === link.to ? 'sidebar-link-current' : ''}`}
-                                aria-current={pathname === link.to ? 'page' : undefined}
+                                className={`sidebar-link ${isCurrent(link.to) ? 'sidebar-link-current' : ''}`}
+                                aria-current={isCurrent(link.to) ? 'page' : undefined}
                             >
                                 {link.label}
                             </Link>
@@ -108,8 +120,26 @@ export default function Sidebar() {
                         <div><dt>Soak</dt><dd>{character.soak}</dd></div>
                         <div><dt>Defense</dt><dd>{character.defense.melee}/{character.defense.ranged}</dd></div>
                     </dl>
+                    <dl className="grid gap-y-1 text-xs tabular-nums border-t pt-2 [&_dt]:text-muted-foreground [&>div]:flex [&>div]:justify-between">
+                        <EncumbranceLine character={character} />
+                        <div title="Add credits in Overview"><dt>Credits</dt><dd className={character.credits < 0 ? 'error-text' : ''}>{character.credits.toLocaleString('en')}</dd></div>
+                    </dl>
                 </div>
             )}
         </aside>
     );
+}
+
+/** What the character carries and how much it can carry. Without equipment, there's no need to load the equipment data. */
+function EncumbranceLine({ character }: { character: Character }) {
+    const { data: definitions } = useEquipmentData(character.equipment.length > 0);
+    const { data: species } = useCachedData<Species[]>(SPECIES_API_KEY, SPECIES_CACHE_KEY);
+    const ownSpecies = species?.find(item => item.key === character.species);
+    const isReady = (!character.equipment.length || definitions) && (!character.species || species);
+    if (!isReady) return <div><dt>Encumbrance</dt><dd>—</dd></div>;
+    const { carried, threshold } = getEncumbrance(character, definitions, ownSpecies);
+    const over = carried - threshold;
+    return <div title={over > 0 ? `Over the limit by ${over}: that many setback dice on Agility and Brawn checks` : 'What the character carries, and how much it can carry without trouble'}>
+        <dt>Encumbrance</dt><dd className={over > 0 ? 'error-text font-medium' : ''}>{carried}/{threshold}</dd>
+    </div>;
 }

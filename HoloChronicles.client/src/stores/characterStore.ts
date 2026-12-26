@@ -15,6 +15,8 @@ import { planCharacterChoice, type CharacterChoice, type CharacterChoiceResult }
 import { planSpeciesChange, type SpeciesChange, type SpeciesChangeResult, type SpeciesDefinitions } from '@/domain/character/speciesChoices';
 import { planPaidSpecializationChange, type PaidSpecializationChange, type PaidSpecializationDefinitions, type PaidSpecializationResult } from '@/domain/character/paidSpecializations';
 import { planTalentChange, type TalentChange, type TalentChangeResult } from '@/domain/character/talents';
+import { planEquipmentChange, type EquipmentChange, type EquipmentChangeResult } from '@/domain/equipment/changes';
+import type { EquipmentDefinitions } from '@/domain/equipment/definitions';
 import type { Specialization } from '@/types/specialization';
 
 export interface CharacterState {
@@ -28,6 +30,7 @@ export interface CharacterState {
     setFreeSkillChoice: (choice: Omit<Extract<CharacterChoice, { type: 'free-skill' }>, 'type'>, definitions: SkillDefinitions, expectedCharacter?: Character) => CharacterChoiceResult;
     changeTalent: (change: TalentChange, specialization: Specialization) => TalentChangeResult;
     changeSpecies: (change: SpeciesChange, definitions: SpeciesDefinitions, expectedCharacter?: Character) => SpeciesChangeResult;
+    changeEquipment: (change: EquipmentChange, definitions: EquipmentDefinitions) => EquipmentChangeResult;
     grantExperience: (amount: number) => GrantExperienceResult;
     resetCharacter: (name?: string) => void;
 }
@@ -90,6 +93,11 @@ export const useCharacterStore = create<CharacterState>()(
                     }
                     const result = planSpeciesChange(before, change, definitions);
                     if (result.ok && result.character !== before) set({ character: result.character });
+                    return result;
+                },
+                changeEquipment: (change, definitions) => {
+                    const result = planEquipmentChange(get().character, change, definitions);
+                    if (result.ok) set({ character: result.character });
                     return result;
                 },
                 grantExperience: (amount) => {

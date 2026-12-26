@@ -11,6 +11,7 @@ import { closeCharacter, createCharacter, useCharacterStore } from '@/stores/cha
 import { createDefaultCharacter } from '@/types/defaultCharacter';
 import { humanSpecies, skillDefinitions } from '../fixtures/character';
 
+vi.mock('@/pages/utils/equipmentData', () => ({ loadItemAttachments: vi.fn(async () => []), loadEquipmentData: vi.fn(), useEquipmentData: () => ({ data: null }) }));
 vi.mock('@/lib/download', () => ({ downloadFile: vi.fn() }));
 vi.mock('@/pages/utils/fetcher', async importOriginal => ({
     ...await importOriginal<typeof import('@/pages/utils/fetcher')>(),

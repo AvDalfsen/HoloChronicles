@@ -257,9 +257,9 @@
   .section-title { @apply font-display text-base font-semibold uppercase tracking-wider text-foreground border-b pb-1; }
 
   /* List and details share the room; neither can push the other off the screen */
-  .split-list { @apply min-w-0 flex flex-col; flex: 5 1 0; max-width: 46rem; height: calc(100vh - 3.5rem - 2rem); container: list / inline-size; }
-  .split-detail { @apply min-w-0 overflow-auto space-y-4; flex: 6 1 0; max-width: 62rem; height: calc(100vh - 3.5rem - 2rem); container: detail / inline-size; }
-  @media (min-width: 1700px) { .split-list, .split-detail { height: calc(100vh - 3.5rem - 3rem); } }
+  .split-list { @apply min-w-0 flex flex-col; flex: 5 1 0; max-width: 46rem; height: calc(100vh - 3.5rem - 2rem - var(--split-top, 0rem)); container: list / inline-size; }
+  .split-detail { @apply min-w-0 overflow-auto space-y-4; flex: 6 1 0; max-width: 62rem; height: calc(100vh - 3.5rem - 2rem - var(--split-top, 0rem)); container: detail / inline-size; }
+  @media (min-width: 1700px) { .split-list, .split-detail { height: calc(100vh - 3.5rem - 3rem - var(--split-top, 0rem)); } }
   .split-detail p { max-width: 80ch; }
   @container list (max-width: 33rem) { .col-source { display: none; } .long-label { display: none; } .short-label { display: inline; } .data-table .table-cell, .data-table .table-cell-small { @apply px-2; } }
   @container list (min-width: 33.01rem) { .short-label { display: none; } }
@@ -276,6 +276,29 @@
   /* A light spot in the theme's own colour, so that dark art stands out on dark themes too */
   .picture-box, .picture-full { background: radial-gradient(color-mix(in oklab, var(--muted), white 45%), color-mix(in oklab, var(--muted), white 15%)); }
   .picture-box img { @apply w-full h-full min-h-0 object-contain; }
+  /* Equipment: tabs and totals above the list and details, which leave room for them */
+  .equipment-page { @apply space-y-3; --split-top: 3rem; }
+  .equipment-bar { @apply min-h-9 flex flex-wrap items-center gap-x-5 gap-y-2 mx-auto; max-width: 109.5rem; }
+  .tabs { @apply flex gap-1 rounded-md bg-muted p-1; }
+  .tab { @apply rounded px-3 py-1 text-sm font-medium text-muted-foreground hover:text-foreground outline-none focus-visible:ring-ring/50 focus-visible:ring-[3px]; }
+  .tab[aria-selected="true"] { @apply bg-card text-foreground shadow-sm; }
+  .item-head { @apply flex flex-wrap items-start gap-4; --picture-width: 9rem; }
+  .item-head .picture-box { aspect-ratio: 4 / 3; }
+  .item-lines { @apply space-y-1 text-sm list-disc pl-5; }
+  /* What the character has, below the shop: it scrolls when it's long, so that the shop keeps most of the room */
+  .owned-of-kind { @apply shrink-0 flex flex-col overflow-hidden; max-height: 34%; }
+  .sort-button { @apply inline-flex items-center gap-0.5 hover:text-foreground; }
+  .attachment { @apply border rounded p-3 space-y-2 text-sm; }
+  /* Crafting: what helps on the left and flaws on the right, when there's room */
+  @container detail (max-width: 30rem) { .stat-tile dd { @apply text-sm; } }
+  .effect-columns { @apply grid gap-4; }
+  @container detail (min-width: 44rem) { .effect-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .effect { @apply flex items-start gap-2 rounded px-2 py-1.5 text-sm; }
+  .effect-picked { @apply bg-primary/10; }
+  .symbol-cost { @apply inline-flex items-center gap-0.5 whitespace-nowrap tabular-nums; }
+  /* Flush with the bottom of the card, over the room that the card leaves for the dice button */
+  .crafting-balance { @apply sticky -bottom-14 -mb-14 z-10 -mx-4 min-[1500px]:-mx-6 pl-4 min-[1500px]:pl-6 pr-18 py-3 bg-card border-t flex flex-wrap items-center gap-x-4 gap-y-1 text-sm; }
+  .split-empty { height: fit-content; @apply pb-4; }
   .picture-full { @apply max-w-full max-h-full rounded shadow-xl object-contain; }
   .species-chars { @apply grid grid-cols-6 gap-1.5; grid-column: 1 / -1; }
   @container detail (min-width: 38rem) { .species-head { --picture-width: 11.5rem; } .species-head > .picture-box { grid-row: 1 / span 2; } .species-chars { grid-column: 2; } }
@@ -329,7 +352,7 @@
 
   /* Tables and lists */
   .data-table { @apply w-full table-fixed text-sm text-left border-collapse; }
-  .table-header { @apply sticky top-0 z-10 bg-muted border-b text-xs text-muted-foreground; }
+  .table-header { @apply sticky -top-px z-10 bg-muted border-b text-xs text-muted-foreground; }
   .table-header th { @apply text-xs; }
   .table-group-row { @apply bg-muted; }
   /* Separates what the character has from what can only be browsed */

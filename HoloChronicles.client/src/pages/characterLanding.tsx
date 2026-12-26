@@ -15,6 +15,7 @@ import {
     SPECIES_API_KEY, SPECIES_CACHE_KEY,
     TALENTS_API_KEY, TALENTS_CACHE_KEY,
 } from '@/pages/utils/fetcher';
+import { loadEquipmentData, loadItemAttachments } from '@/pages/utils/equipmentData';
 import { exportCharacter, importCharacter } from '@/stores/characterFiles';
 import { isCharacterEvent, listSavedCharacters, type SavedCharacter } from '@/stores/characterStorage';
 import { createCharacter, deleteCharacter, openCharacter } from '@/stores/characterStore';
@@ -85,11 +86,22 @@ export default function CharacterLanding() {
     };
     const importFile = async (file: File) => {
         if (!definitions) return;
-        const result = await importCharacter(await file.text(), definitions.talents);
+        const text = await file.text();
+        // An OggDude file only names the mods on an item. Which ones those are is in the game data.
+        const attachments = text.trimStart().startsWith('<') ? await loadItemAttachments().catch(() => null) : [];
+        if (!attachments) return setFileMessage(`${file.name} wasn't imported. The game data couldn't be loaded.`);
+        const result = await importCharacter(text, definitions.talents, attachments);
         setFileMessage(result.ok ? result.warning ?? null : `${file.name} wasn't imported. ${result.message}`);
         if (!result.ok) return;
         refresh();
         setSelectedId(result.id);
+    };
+    const exportFile = async (character: Character) => {
+        if (!definitions) return;
+        // Most characters in the list aren't exported, so this is only loaded when one is.
+        const equipment = character.equipment.length || character.oggDudeFile ? await loadEquipmentData().catch(() => null) : undefined;
+        if (equipment === null) return setFileMessage('The character wasn\'t exported. The game data couldn\'t be loaded.');
+        setFileMessage(await exportCharacter(character, { ...definitions, equipment }));
     };
     const confirmDelete = (item: SavedCharacter) => {
         deleteCharacter(item.id);
@@ -151,7 +163,7 @@ export default function CharacterLanding() {
                             <div className="flex justify-end gap-2">
                                 {selected.character && <Button size="sm" variant="outline" disabled={!definitions}
                                     title="Save this character as a file that OggDude's generator can read too"
-                                    onClick={async () => definitions && setFileMessage(await exportCharacter(selected.character, definitions))}>
+                                    onClick={() => void exportFile(selected.character)}>
                                     <Download aria-hidden /> Export
                                 </Button>}
                                 <Button size="sm" variant="destructive" onClick={() => setDeleting(selected)}><Trash2 aria-hidden /> Delete</Button>

@@ -8,6 +8,8 @@ import Skills from '@/pages/character/skills';
 import Careers from '@/pages/character/careers';
 import Specializations from '@/pages/character/specializations';
 import Talents from '@/pages/character/talents';
+import Equipment from '@/pages/character/equipment';
+import Crafting from '@/pages/character/crafting';
 import NotFound from '@/pages/notFound';
 
 export default function CharacterRouter() {
@@ -23,6 +25,8 @@ export default function CharacterRouter() {
                 <Route path="careers" element={<Careers />} />
                 <Route path="specializations" element={<Specializations />} />
                 <Route path="talents" element={<Talents />} />
+                <Route path="equipment" element={<Equipment />} />
+                <Route path="equipment/craft" element={<Crafting />} />
                 {/* Add more character creation routes here */}
                 <Route path="*" element={<NotFound />} />
             </Route>

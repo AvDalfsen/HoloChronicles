@@ -1,4 +1,5 @@
 import type { Character, CharacterDetails, CharacteristicKey } from '@/types/character';
+import { ITEM_KINDS, type CraftedItem, type EquipmentStats, type OwnedItem } from '@/types/equipment';
 import { createDefaultCharacter } from '@/types/defaultCharacter';
 import { CHARACTERISTIC_KEYS } from './derivedStats';
 
@@ -37,6 +38,20 @@ const oneOf = (values: readonly string[]): Check => value => values.includes(val
 
 const characteristic = fields({ total: number, species: number, bought: number, gear: number, cybernetics: number });
 const threshold = fields({ threshold: number, current: number });
+
+const mods = optional(listOf(fields({ key: optional(text), count: optional(number), miscDesc: optional(text) })));
+/** A whole item that isn't in the game data. */
+const customItem = fields({
+    name: text, description: optional(text), type: optional(text), categories: optional(listOf(text)), price: optional(number), rarity: optional(number),
+    encumbrance: optional(number), hp: optional(number), skillKey: optional(text), damage: optional(number), damageAdd: optional(number),
+    crit: optional(number), rangeValue: optional(text), hands: optional(text), soak: optional(number), defense: optional(number), qualities: mods, baseMods: mods,
+});
+const craftedItem = fields({
+    templateKey: text, skillKey: optional(text), description: optional(text), price: optional(number),
+    effects: listOf(fields({ key: text, count: number, choice: optional(text) })),
+    results: fields({ advantage: number, triumph: number, despair: number, light: number, dark: number }),
+});
+export const isCraftedItem = (value: unknown): value is CraftedItem => craftedItem(value) === null;
 
 // `satisfies` makes the compiler ask for a check when Character gets a new field.
 const CHARACTER = fields({
@@ -90,14 +105,22 @@ const CHARACTER = fields({
     soak: number,
     defense: fields({ melee: number, ranged: number }),
     forceRating: number,
-    gear: listOf(text),
+    equipment: listOf(fields({
+        id: text, kind: oneOf(ITEM_KINDS), key: text, count: number, equipped: yesNo, carried: yesNo, name: optional(text), notes: optional(text),
+        attachments: listOf(fields({
+            key: text, builtIn: optional(yesNo), mods: listOf(fields({ index: number, installed: number, failed: optional(number) })),
+        })),
+        extraHardPoints: optional(number), crafted: optional(craftedItem), custom: optional(customItem),
+    } satisfies Record<keyof OwnedItem, Check>)),
+    equipmentStats: optional(fields({ soak: number, melee: number, ranged: number, strain: number, force: number } satisfies Record<keyof EquipmentStats, Check>)),
+    schematics: optional(listOf(fields({ templateKey: text, level: number }))),
     credits: number,
     background: text,
     motivations: listOf(text),
 } satisfies Record<keyof Character, Check>);
 
 /** Fields that no rule depends on yet, so a character without them gets the values of a new one. */
-const REPLACEABLE = ['gear', 'credits', 'background', 'motivations'] as const satisfies readonly (keyof Character)[];
+const REPLACEABLE = ['equipment', 'credits', 'background', 'motivations'] as const satisfies readonly (keyof Character)[];
 
 export type ReadCharacterResult =
     | { ok: true; character: Character }

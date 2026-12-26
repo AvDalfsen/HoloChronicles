@@ -31,7 +31,7 @@ export function recalculateTotalCharacteristic(character: Character, key: Charac
 }
 
 export function recalculateSoak(character: Character, species?: Species): number {
-    return recalculateTotalCharacteristic(character, 'brawn') + (species?.startingAttrs.soakValue ?? 0);
+    return recalculateTotalCharacteristic(character, 'brawn') + (species?.startingAttrs.soakValue ?? 0) + (character.equipmentStats?.soak ?? 0);
 }
 
 /**
@@ -50,7 +50,7 @@ export function recalculateWoundThreshold(character: Character, species?: Specie
 }
 
 export function recalculateStrainThreshold(character: Character, species?: Species): number {
-    return creationRating(character, 'willpower') + (species?.startingAttrs.strainThreshold ?? 0);
+    return creationRating(character, 'willpower') + (species?.startingAttrs.strainThreshold ?? 0) + (character.equipmentStats?.strain ?? 0);
 }
 
 export function deriveCharacteristicStats(character: Character, species: Species): Character {

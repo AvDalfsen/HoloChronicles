@@ -10,9 +10,13 @@ import { creationRating, getCharacteristicKey, getTalentBonus, recalculateTotalC
 import { getExperienceSummary } from './experience';
 import { getCharacterSpecies, getSelectedOptions, getSpeciesChoices, getSpeciesTalents, getSubSpeciesKey } from './species';
 import { getOwnedSpecializationKeys, getStartingSpecializationKey } from './specializationSelections';
+import { add, child, ensure, ensureItem, find, listOf, NOT_IN_XML, readFlag, readKeys, readNumber, readSum, readText, write, writeAll } from './oggDudeXml';
+import { readEquipment, readSchematics, writeEquipment } from '@/domain/equipment/oggDudeEquipment';
+import type { EquipmentDefinitions } from '@/domain/equipment/definitions';
+import type { AttachmentDefinition } from '@/types/equipment';
 
 // The character files of OggDude's character generator (XML). The app doesn't support everything in them yet, such as
-// gear, vehicles and force powers. So an import keeps the whole file, and an export writes the character over that file.
+// vehicles and force powers. So an import keeps the whole file, and an export writes the character over that file.
 // What OggDude has no place for goes in an element of our own, which his generator leaves alone.
 
 /** The game data that a file needs, because OggDude also stores what isn't bought. */
@@ -22,6 +26,8 @@ export interface OggDudeDefinitions {
     specializations: readonly Specialization[];
     skills: readonly Skill[];
     talents: readonly Talent[];
+    /** Without it, the equipment in an imported file stays as it is. */
+    equipment?: EquipmentDefinitions;
 }
 
 const OUR_ELEMENT = 'HoloChronicles';
@@ -43,17 +49,7 @@ const EMPTY_FILE = `<Character xmlns:xsi="http://www.w3.org/2001/XMLSchema-insta
     'Schematics', 'Rewards', 'UseGrants', 'Portrait', 'AutoRecalc',
 ].map(name => `<${name} />`).join('')}</Character>`;
 
-// Reading. Everything can be missing: OggDude leaves out zeros, false and empty text.
-
-const child = (parent: Element | undefined, name: string) => parent && Array.from(parent.children).find(item => item.tagName === name);
-const find = (parent: Element | undefined, ...path: string[]) => path.reduce(child, parent);
-const readText = (parent: Element | undefined, ...path: string[]) => find(parent, ...path)?.textContent ?? '';
-/** Not a number when the file is damaged there, which readCharacter then refuses. */
-const readNumber = (parent: Element | undefined, ...path: string[]) => Number(readText(parent, ...path));
-const readFlag = (parent: Element | undefined, name: string) => readText(parent, name).trim() === 'true';
-const listOf = (parent: Element | undefined, ...path: string[]) => Array.from(find(parent, ...path)?.children ?? []);
-const readKeys = (parent: Element | undefined, ...path: string[]) => listOf(parent, ...path).map(item => item.textContent ?? '');
-const readSum = (parent: Element | undefined, ...path: string[]) => listOf(parent, ...path).reduce((sum, item) => sum + Number(item.textContent), 0);
+// Reading.
 
 function parse(xml: string): Element | null {
     const root = new DOMParser().parseFromString(xml, 'text/xml').documentElement;
@@ -70,7 +66,7 @@ export interface OggDudeFile {
 }
 
 /** Null when it isn't a character file of OggDude's. */
-export function readOggDudeFile(xml: string, talents: readonly Talent[]): OggDudeFile | null {
+export function readOggDudeFile(xml: string, talents: readonly Talent[], attachments: readonly AttachmentDefinition[] = []): OggDudeFile | null {
     const root = parse(xml);
     if (!root) return null;
     const description = child(root, 'Description');
@@ -112,6 +108,13 @@ export function readOggDudeFile(xml: string, talents: readonly Talent[]): OggDud
         soak: readSum(root, 'Attributes', 'SoakValue'),
         defense: { melee: readSum(root, 'Attributes', 'DefenseMelee'), ranged: readSum(root, 'Attributes', 'DefenseRanged') },
         forceRating: readSum(root, 'Attributes', 'ForceRating'),
+        equipment: readEquipment(root, attachments, ours),
+        equipmentStats: {
+            soak: readNumber(root, 'Attributes', 'SoakValue', 'PurchasedRanks'), melee: readNumber(root, 'Attributes', 'DefenseMelee', 'PurchasedRanks'),
+            ranged: readNumber(root, 'Attributes', 'DefenseRanged', 'PurchasedRanks'), strain: readNumber(root, 'Attributes', 'StrainThreshold', 'PurchasedRanks'),
+            force: readNumber(root, 'Attributes', 'ForceRating', 'PurchasedRanks'),
+        },
+        schematics: readSchematics(root),
         credits: readNumber(root, 'Credits'),
         background: readText(root, 'Story'),
     };
@@ -140,7 +143,7 @@ function readSkill(item: Element, root: Element): CharacterSkill {
     const rank = {
         speciesRanks: readNumber(ranks, 'SpeciesRanks'), careerRanks: free - specializationRanks, specializationRanks,
         purchasedRanks: readNumber(ranks, 'PurchasedRanks'), nonCareerRanks: readNumber(ranks, 'NonCareerRanks'), cyberRanks: readNumber(ranks, 'CyberRanks'),
-        // The app can't change these, so an export leaves them as they are in the file.
+        // The app can't change those of talents and the GM, so an export leaves them as they are in the file.
         talentRanks: readNumber(ranks, 'TalentRanks'), grantedRanks: readNumber(ranks, 'GrantRanks') + readNumber(ranks, 'RewardRanks'),
         gearRanks: readNumber(ranks, 'AttachRanks') + readNumber(ranks, 'ItemRanks'),
     };
@@ -174,33 +177,12 @@ function readTalents(specializations: Element[], definitions: readonly Talent[])
 
 // Writing. As in OggDude's own files, zeros, false and empty text are left out.
 
-/** Characters that XML can't hold, which a player could still paste into a text field. */
-const NOT_IN_XML = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g;
-type Content = string | number | boolean | undefined;
-
-function add(parent: Element, name: string): Element {
-    return parent.appendChild(parent.ownerDocument.createElementNS(null, name));
-}
-const ensure = (parent: Element, ...path: string[]) => path.reduce((element, name) => child(element, name) ?? add(element, name), parent);
-
-function write(parent: Element, name: string, content: Content) {
-    if (!content) child(parent, name)?.remove();
-    else ensure(parent, name).textContent = String(content).replace(NOT_IN_XML, '');
-}
-function writeAll(parent: Element, contents: Record<string, Content>): Element {
-    for (const [name, content] of Object.entries(contents)) write(parent, name, content);
-    return parent;
-}
 function writeKeys(parent: Element, name: string, keys: readonly string[]) {
     const list = ensure(parent, name);
     // The order says nothing, so what is already there keeps its place.
     for (const item of Array.from(list.children)) if (!keys.includes(item.textContent ?? '')) item.remove();
     const present = readKeys(parent, name);
     for (const key of keys) if (!present.includes(key)) add(list, 'Key').textContent = key;
-}
-/** The item of a list with this key, added when it isn't there. */
-function ensureItem(list: Element, name: string, key: string): Element {
-    return Array.from(list.children).find(item => readText(item, 'Key') === key) ?? writeAll(add(list, name), { Key: key });
 }
 const serialize = (root: Element) => '<?xml version="1.0"?>\n' + new XMLSerializer().serializeToString(root);
 
@@ -234,8 +216,7 @@ export function writeOggDudeFile(character: Character, definitions: OggDudeDefin
         const item = ensureItem(characteristics, 'CharCharacteristic', oggDudeKey);
         write(item, 'Name', name);
         const rank = ensure(item, 'Rank');
-        const gear = value.gear - readNumber(rank, 'ItemRanks');
-        writeAll(rank, { SpeciesRanks: value.species, PurchasedRanks: value.bought, AttachRanks: gear, CyberRanks: value.cybernetics,
+        writeAll(rank, { SpeciesRanks: value.species, PurchasedRanks: value.bought, ...gearRanks(rank, value.gear), CyberRanks: value.cybernetics,
             TalentRanks: getTalentBonus(character, characteristicKey) });
     }
 
@@ -243,6 +224,8 @@ export function writeOggDudeFile(character: Character, definitions: OggDudeDefin
     writeSpecializations(root, character, definitions);
     writeSkills(root, character, definitions);
     writeAttributes(root, character, definitions);
+    // A character that was imported before the app read equipment, and hasn't been to that page yet, doesn't know what it has.
+    if (character.equipmentStats && definitions.equipment) writeEquipment(root, character, definitions.equipment, ensure(root, OUR_ELEMENT));
     writeAll(ensure(root, 'Experience', 'ExperienceRanks'), {
         StartingRanks: character.experience.experienceRanks.startingRanks, SpeciesRanks: character.experience.experienceRanks.speciesRanks,
         PurchasedRanks: character.experience.experienceRanks.purchasedRanks,
@@ -260,6 +243,12 @@ export function writeOggDudeFile(character: Character, definitions: OggDudeDefin
     // OggDude makes a picture of every portrait, also those of vehicles, and refuses the whole file when one is empty.
     for (const picture of Array.from(root.getElementsByTagName('Portrait'))) if (!picture.textContent?.trim()) picture.remove();
     return serialize(root);
+}
+
+/** OggDude keeps the ranks from items and from their attachments apart. */
+function gearRanks(rank: Element, ranks: number) {
+    const items = Math.min(ranks, readNumber(rank, 'ItemRanks'));
+    return { ItemRanks: items, AttachRanks: ranks - items };
 }
 
 function writeSpecies(root: Element, character: Character, definitions: OggDudeDefinitions) {
@@ -363,7 +352,8 @@ function writeSkills(root: Element, character: Character, definitions: OggDudeDe
         const skill = saved.get(key);
         const { speciesRanks, careerRanks = 0, specializationRanks = 0, purchasedRanks, nonCareerRanks, cyberRanks } = skill?.rank ?? {};
         const item = ensureItem(list, 'CharSkill', key);
-        writeAll(ensure(item, 'Rank'), { SpeciesRanks: speciesRanks, CareerRanks: careerRanks + specializationRanks,
+        const rank = ensure(item, 'Rank');
+        writeAll(rank, { SpeciesRanks: speciesRanks, CareerRanks: careerRanks + specializationRanks, ...gearRanks(rank, skill?.rank.gearRanks ?? 0),
             PurchasedRanks: purchasedRanks, NonCareerRanks: nonCareerRanks, CyberRanks: cyberRanks });
         // A character can have career skills that the game data doesn't explain, such as from an option of the generator.
         writeAll(item, { isCareer: skill?.isCareer || (membership.ok && membership.keys.has(key)), CharKeyOverride: skill?.charKeyOverride });
@@ -382,6 +372,11 @@ function writeAttributes(root: Element, character: Character, definitions: OggDu
     write('StrainThreshold', 'willpower', species?.strainThreshold);
     ensure(attributes, 'DefenseRanged');
     ensure(attributes, 'DefenseMelee');
+    if (character.equipmentStats) {
+        const { soak, strain, melee, ranged, force } = character.equipmentStats;
+        const ranks = { SoakValue: soak, StrainThreshold: strain, DefenseMelee: melee, DefenseRanged: ranged, ForceRating: force };
+        for (const [name, value] of Object.entries(ranks)) writeAll(ensure(attributes, name), { PurchasedRanks: value });
+    }
     // OggDude counts the rating of a career or specialization as TalentRanks too.
     const forceRating = ensure(attributes, 'ForceRating');
     const change = character.forceRating - readSum(attributes, 'ForceRating');

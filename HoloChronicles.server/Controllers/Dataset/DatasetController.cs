@@ -6,15 +6,17 @@ using Microsoft.AspNetCore.Mvc;
 namespace HoloChronicles.Server.Controllers
 {
     /// <summary>
-    /// The game data from OggDude's files in Assets/BaseData, one address for each kind. The addresses of pictures answer
-    /// 404 when an item has none. The general pictures have the key Default, and for vehicles also DefaultFreighter,
-    /// DefaultShuttle and so on.
+    /// The game data from OggDude's files, one address for each kind. Assets/CustomData goes first, a folder that Git
+    /// ignores, so it's only there for who has a dataset of their own. What it doesn't have comes from the stock data in
+    /// Assets/BaseData. The addresses of pictures answer 404 when an item has none. The general pictures have the key
+    /// Default, and for vehicles also DefaultFreighter, DefaultShuttle and so on.
     /// </summary>
     [ApiController]
     [Route("api")]
     public class DatasetController(ILogger<DatasetController> logger) : ControllerBase
     {
         private static readonly string BaseData = Path.Combine(AppContext.BaseDirectory, "Assets", "BaseData");
+        private static readonly string CustomData = Path.Combine(AppContext.BaseDirectory, "Assets", "CustomData");
 
         // The character
         [HttpGet("careers")] public List<Career> GetCareers() => Load<Career>("Careers", "Career");
@@ -78,10 +80,18 @@ namespace HoloChronicles.Server.Controllers
 
         private List<T> Load<T>(string fileOrFolder, string elementName) where T : new()
         {
-            var dataset = DatasetLoader.Load<T>(Path.Combine(BaseData, fileOrFolder), elementName, logger);
+            var dataset = DatasetLoader.Load<T>(Find(fileOrFolder), elementName, logger);
             // Tells the client not to keep this list, so that it asks again once the file is repaired.
             if (!dataset.Complete) Response.Headers["X-Dataset-Incomplete"] = "true";
             return dataset.Items;
+        }
+
+        /// <summary>A file, or a folder with files, of the custom data. Or else that of the stock data, which may not exist either.</summary>
+        private static string Find(string fileOrFolder)
+        {
+            string custom = Path.Combine(CustomData, fileOrFolder);
+            bool exists = System.IO.File.Exists(custom) || (Directory.Exists(custom) && Directory.EnumerateFiles(custom, "*.xml").Any());
+            return exists ? custom : Path.Combine(BaseData, fileOrFolder);
         }
 
         private IActionResult Picture(string folder, string key, string prefix = "")
@@ -91,7 +101,7 @@ namespace HoloChronicles.Server.Controllers
             string name = key == "Default" ? key : prefix + key.Trim();
             // Refusing anything that doesn't look like a key keeps the path inside the folder.
             if (!Regex.IsMatch(name, "^[A-Za-z0-9 _-]+$")) return NotFound();
-            string path = Path.Combine(BaseData, folder, name + ".png");
+            string path = Find(Path.Combine(folder, name + ".png"));
             return System.IO.File.Exists(path) ? PhysicalFile(path, "image/png") : NotFound();
         }
     }

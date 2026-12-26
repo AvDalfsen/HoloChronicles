@@ -1,3 +1,4 @@
+import { ReloadDataButton } from '@/components/ui/reloadDataButton';
 import { ThemeMenu } from '@/components/ui/themeMenu';
 import { X } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -80,6 +81,7 @@ const TopBar = () => {
                             Login
                         </Button>
                     )}
+                    <ReloadDataButton />
                     <ThemeMenu />
                 </div>
             </header>

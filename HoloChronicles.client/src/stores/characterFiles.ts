@@ -1,7 +1,10 @@
+import { recalculateTotalCharacteristic } from '@/domain/character/derivedStats';
 import { readOggDudeFile, writeOggDudeFile, type OggDudeDefinitions } from '@/domain/character/oggDudeFile';
+import { NO_EQUIPMENT_STATS } from '@/domain/equipment/totals';
 import { downloadFile } from '@/lib/download';
 import { newRandomId } from '@/lib/randomId';
 import type { Character } from '@/types/character';
+import type { AttachmentDefinition } from '@/types/equipment';
 import type { Talent } from '@/types/talent';
 import { addCharacter, SAVE_VERSION, upgradeCharacter } from './characterStorage';
 import { deleteOggDudeFile, loadOggDudeFile, saveOggDudeFile } from './oggDudeStorage';
@@ -19,7 +22,7 @@ export async function exportCharacter(character: Character, definitions: OggDude
         else missing.push('its portrait');
     }
     const imported = character.oggDudeFile ? await loadOggDudeFile(character.oggDudeFile) : undefined;
-    if (character.oggDudeFile && !imported) missing.push('what only OggDude\'s generator supports, such as gear and vehicles');
+    if (character.oggDudeFile && !imported) missing.push('what only OggDude\'s generator supports, such as vehicles and Force powers');
 
     const fileName = toFileName(character.name) + '.xml';
     const xml = writeOggDudeFile(character, definitions, { imported, portrait, fileName, key: newRandomId() });
@@ -41,13 +44,29 @@ export type ImportResult =
  * Add the character in a file to this browser, always next to the ones that are there. It reads the files of OggDude's
  * generator, and the ones that the app offers when a character can't be opened or a page crashes.
  */
-export async function importCharacter(text: string, talents: readonly Talent[]): Promise<ImportResult> {
+export async function importCharacter(text: string, talents: readonly Talent[], attachments: readonly AttachmentDefinition[] = []): Promise<ImportResult> {
     if (!text.trimStart().startsWith('<')) return importRawCharacter(text);
-    const file = readOggDudeFile(text, talents);
+    const file = readOggDudeFile(text, talents, attachments);
     if (!file) return { ok: false, message: 'This isn\'t a character from OggDude\'s generator, or it\'s damaged.' };
     const read = upgradeCharacter(file.character, SAVE_VERSION);
     if (!read.ok) return read;
     return addWithFiles(read.character, async () => file.portrait ? fromBase64(file.portrait) : null, file.rest);
+}
+
+/**
+ * The equipment of a character that was imported before the app read it, from the file that was kept. Its credits stay,
+ * because those could be changed already.
+ */
+export async function readOldEquipment(character: Character, attachments: readonly AttachmentDefinition[]): Promise<Partial<Character>> {
+    const xml = character.oggDudeFile && await loadOggDudeFile(character.oggDudeFile);
+    const file = xml ? readOggDudeFile(xml, [], attachments) : null;
+    // Read like any import, so that a damaged file can't break the character.
+    const read = file && upgradeCharacter(file.character, SAVE_VERSION);
+    if (!read?.ok) return { equipmentStats: NO_EQUIPMENT_STATS };
+    const { equipment, equipmentStats = NO_EQUIPMENT_STATS, schematics } = read.character;
+    // The imported soak has that of the equipment in it, until something like a new species worked it out again without.
+    const isWithout = character.soak <= recalculateTotalCharacteristic(character, 'brawn');
+    return { equipment, equipmentStats, schematics, soak: character.soak + (isWithout ? equipmentStats.soak : 0) };
 }
 
 async function importRawCharacter(text: string): Promise<ImportResult> {

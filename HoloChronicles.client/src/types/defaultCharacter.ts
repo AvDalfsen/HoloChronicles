@@ -40,7 +40,7 @@ export function createDefaultCharacter(name = ''): Character {
             ranged: 0,
         },
         forceRating: 0,
-        gear: [],
+        equipment: [],
         credits: 500,
         background: '',
         motivations: [],

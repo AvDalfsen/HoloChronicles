@@ -23,8 +23,8 @@ describe('reading a character from outside the app', () => {
     });
 
     it('fills in fields that no rule depends on', () => {
-        const { gear: _gear, credits: _credits, ...rest } = complete;
-        expect(readCharacter(rest)).toMatchObject({ ok: true, character: { gear: [], credits: 500, name: 'Vette' } });
+        const { equipment: _equipment, credits: _credits, ...rest } = complete;
+        expect(readCharacter(rest)).toMatchObject({ ok: true, character: { equipment: [], credits: 500, name: 'Vette' } });
     });
 
     it.each([null, undefined, [], 'text', 5])('refuses %j, which is no character', value => {
