@@ -1,12 +1,11 @@
 import type { Character } from '@/types/character';
 import type { CraftedItem, ItemDefinition, ItemKind, OwnedAttachment, OwnedItem, Schematic } from '@/types/equipment';
 import { newRandomId } from '@/lib/randomId';
-import { getAttachmentProblem } from './attachments';
+import { getAttachmentProblem, hasOwnAttachments } from './attachments';
 import { buildCraftedItem } from './crafting';
 import { getItemDefinition, isLooseCrystal, type EquipmentDefinitions } from './definitions';
 import { withEquipment } from './totals';
 
-const MAX_WEAPONS_IN_HAND = 2;
 export const MAX_COUNT = 999;
 
 /** `price` is what the player pays or gets for the whole change. Zero when it's free. */
@@ -19,7 +18,7 @@ export type EquipmentChange =
     /** A crystal has to be in the equipment already, and goes back there when it's taken off. */
     | { type: 'attach'; id: string; key: string; price: number }
     | { type: 'detach'; id: string; index: number; price: number }
-    | { type: 'mod'; id: string; attachment: number; mod: number; installed: number; failed: number; price: number }
+    | { type: 'mod'; id: string; attachment: number; mod: number; installed: number; failed: number; price: number; /** Gives the price back instead. */ refunds?: boolean }
     /** `replaces` is the id of the crafted item that this one is a new version of. */
     | { type: 'craft'; crafted: CraftedItem; name: string; price: number; replaces?: string };
 
@@ -33,7 +32,8 @@ const isPrice = (price: number) => Number.isSafeInteger(price) && price >= 0;
 const isCount = (count: number, least = 1) => Number.isSafeInteger(count) && count >= least && count <= MAX_COUNT;
 
 /** Items that can be changed are kept apart, because each can get its own attachments. */
-const stacks = (definition: ItemDefinition) => !definition.hp && !definition.builtInAttachments?.length;
+const stacks = (kind: ItemKind, definition: ItemDefinition, definitions: EquipmentDefinitions) =>
+    !definition.hp && !definition.builtInAttachments?.length && !hasOwnAttachments(kind, definition, definitions);
 
 function createItem(kind: ItemKind, key: string, count: number, definition: ItemDefinition): OwnedItem {
     return {
@@ -50,7 +50,7 @@ const findStack = (equipment: readonly OwnedItem[], kind: ItemKind, key: string)
 export function planEquipmentChange(character: Character, change: EquipmentChange, definitions: EquipmentDefinitions): EquipmentChangeResult {
     const price = 'price' in change ? change.price : 0;
     if (!isPrice(price)) return reject('invalid-change', 'Enter a price of 0 credits or more.');
-    const pays = change.type !== 'remove' && change.type !== 'detach';
+    const pays = change.type !== 'remove' && change.type !== 'detach' && !(change.type === 'mod' && change.refunds);
     const credits = character.credits + (pays ? -price : price);
     // Sandbox mode is for trying things out, so it doesn't stop at the money either.
     if (pays && price > 0 && credits < 0 && !character.unlimitedExperience) {
@@ -63,7 +63,7 @@ export function planEquipmentChange(character: Character, change: EquipmentChang
         const definition = definitions.items[change.kind].get(change.key);
         if (!definition) return reject('missing-definition', 'This item is missing from the game data.');
         if (!isCount(change.count)) return reject('invalid-change', `Enter a number from 1 to ${MAX_COUNT}.`);
-        if (!stacks(definition)) {
+        if (!stacks(change.kind, definition, definitions)) {
             const items = Array.from({ length: change.count }, () => createItem(change.kind, change.key, 1, definition));
             return finish([...character.equipment, ...items], items[0].id);
         }
@@ -92,14 +92,12 @@ export function planEquipmentChange(character: Character, change: EquipmentChang
             return update({ carried: change.carried, equipped: item.equipped && change.carried });
         case 'equip': {
             if (!change.equipped) return update({ equipped: false });
-            const others = character.equipment.filter(entry => entry !== item && entry.kind === item.kind && entry.equipped);
-            if (item.kind === 'weapon' && others.length >= MAX_WEAPONS_IN_HAND) {
-                return reject('no-room', 'You can have two weapons in hand. Put one away first.');
-            }
+            // Only one suit gives its soak. What has none of its own, such as a deflector shield, can go with a suit.
+            const isSuit = (entry: OwnedItem) => entry.kind === 'armor' && !!getItemDefinition(entry, definitions)?.soak;
             return finish(character.equipment.map(entry => {
                 if (entry === item) return { ...entry, equipped: true, carried: true };
                 // Another suit of armor comes off, but stays with the character.
-                return item.kind === 'armor' && others.includes(entry) ? { ...entry, equipped: false } : entry;
+                return entry.equipped && isSuit(item) && isSuit(entry) ? { ...entry, equipped: false } : entry;
             }), item.id);
         }
         case 'describe':

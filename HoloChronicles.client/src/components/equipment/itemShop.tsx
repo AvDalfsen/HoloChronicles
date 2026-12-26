@@ -1,19 +1,28 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { BackgroundAndSources } from '@/components/character/detailCard';
+import { BackgroundAndSources, Section } from '@/components/character/detailCard';
+import { Die } from '@/components/dice/die';
 import { Button } from '@/components/ui/button';
 import { FilterDialog, FilterSummary, usePersistentFilters } from '@/components/ui/filterPanel';
-import { getItemDefinition, getItemName, type EquipmentDefinitions } from '@/domain/equipment/definitions';
-import { damageText, getArmorStats, getHardPoints, getItemEncumbrance, getWeaponStats, NO_PARTS, RANGES, rangeName, type ItemParts } from '@/domain/equipment/itemStats';
+import { getSkillDicePool } from '@/domain/character/skills';
+import { createPool, listDice } from '@/domain/dice/dice';
+import { getAttackPool } from '@/domain/equipment/attack';
+import { CRYSTAL_TYPE, getItemDefinition, getItemName, type EquipmentDefinitions } from '@/domain/equipment/definitions';
+import { damageText, getArmorStats, getHardPoints, getItemEncumbrance, getItemMods, getWeaponStats, NO_PARTS, RANGES, rangeName, type ItemParts } from '@/domain/equipment/itemStats';
 import { matchesFilters } from '@/lib/filters';
 import { officialBooksOnly } from '@/lib/officialBooks';
 import { useArrowKeys } from '@/lib/useArrowKeys';
 import { equipmentFilterGroups } from '@/pages/character/equipmentFilters';
 import type { Character } from '@/types/character';
 import type { ItemDefinition, ItemKind, OwnedItem } from '@/types/equipment';
+import { AttackDice } from './attackDice';
 import { creditsText, ItemHeader, ItemStats, KIND_NAMES, rarityText, type ChangeEquipment } from './itemInfo';
 import { OwnedDetail } from './ownedItems';
+import { QuickFilter } from './quickFilter';
+
+/** The filter that's always in view. Armor has none that sorts it as clearly. */
+const QUICK_FILTERS: Record<ItemKind, string | null> = { weapon: 'skill', armor: null, gear: 'type' };
 
 interface Column {
     key: string;
@@ -56,15 +65,18 @@ const ColumnWidths = ({ columns }: { columns: Column[] }) => <colgroup><col clas
 interface Row {
     item: ItemDefinition;
     cells: (string | number)[];
+    priceIndex: number;
 }
 
 /** Everything of one kind that can be bought: a list to pick from, and what the picked one does. */
-export function ItemShop({ kind, definitions, character, onChange, onFindCrystal, onRemake, startSearch = '' }: {
+export function ItemShop({ kind, definitions, character, onChange, onFindCrystal, onRemake, startType }: {
     kind: ItemKind; definitions: EquipmentDefinitions; character: Character; onChange: ChangeEquipment;
-    onFindCrystal: () => void; onRemake: (item: OwnedItem) => void; startSearch?: string;
+    onFindCrystal: () => void; onRemake: (item: OwnedItem) => void;
+    /** Shows only this type of gear at first. */
+    startType?: string;
 }) {
-    const [selectedKey, setSelectedKey] = useState<string | null>(null);
-    const [search, setSearch] = useState(startSearch);
+    const [pickedKey, setPickedKey] = useState<string | null>(null);
+    const [search, setSearch] = useState('');
     /** Something the character has, when that's open instead of something from the shop. */
     const [ownedId, setOwnedId] = useState<string | null>(null);
     const [message, setMessage] = useState<string | null>(null);
@@ -74,16 +86,11 @@ export function ItemShop({ kind, definitions, character, onChange, onFindCrystal
     const tableRef = useRef<HTMLTableElement>(null);
     const cardRef = useRef<HTMLDivElement>(null);
     const select = useCallback((key: string) => {
-        setSelectedKey(key);
+        setPickedKey(key);
         setOwnedId(null);
         setMessage(null);
     }, []);
-    useArrowKeys(tableRef, selectedKey, select);
-    useEffect(() => {
-        if (cardRef.current) cardRef.current.scrollTop = 0;
-    }, [selectedKey]);
     const showOwned = (id: string) => {
-        setSelectedKey(null);
         setOwnedId(id);
         setMessage(null);
     };
@@ -97,8 +104,12 @@ export function ItemShop({ kind, definitions, character, onChange, onFindCrystal
     const columns = useMemo(() => getColumns(kind, definitions), [definitions, kind]);
     const owned = character.equipment.filter(item => item.kind === kind);
     const ownedItem = owned.find(item => item.id === ownedId);
-    const rows = useMemo(() => new Map(items.map(item => [item, { item, cells: columns.map(column => column.text(item, NO_PARTS)) }])), [items, columns]);
-    const filterGroups = useMemo(() => equipmentFilterGroups(kind, items, definitions, character.credits), [kind, items, definitions, character.credits]);
+    const rows = useMemo(() => new Map(items.map(item => [item, {
+        item, cells: columns.map(column => column.text(item, NO_PARTS)), priceIndex: columns.findIndex(({ key }) => key === 'price'),
+    }])), [items, columns]);
+    const { credits, forceRating } = character;
+    const brawn = character.characteristics.brawn.total;
+    const filterGroups = useMemo(() => equipmentFilterGroups(kind, items, definitions, { credits, brawn, forceRating }), [kind, items, definitions, credits, brawn, forceRating]);
     const filters = savedFilters.forData(filterGroups, officialBooksOnly(filterGroups));
     const needle = search.trim().toLowerCase();
     const shown = items.filter(item => (!needle || [item.name, item.type].some(text => text?.toLowerCase().includes(needle))) && matchesFilters(item, filterGroups, filters.state));
@@ -115,10 +126,26 @@ export function ItemShop({ kind, definitions, character, onChange, onFindCrystal
     for (const item of shown) groups.set(heading(item), [...groups.get(heading(item)) ?? [], rows.get(item)!]);
     const sortedGroups = [...groups].sort(([a], [b]) => a.localeCompare(b));
 
+    // Something is always open: at first, that's the top of the list.
+    const selectedKey = ownedItem ? null : pickedKey ?? sortedGroups[0]?.[1][0].item.key ?? null;
+    useArrowKeys(tableRef, selectedKey, select);
+    useEffect(() => {
+        if (cardRef.current) cardRef.current.scrollTop = 0;
+    }, [selectedKey]);
+    const quickGroup = filterGroups.find(({ key }) => key === QUICK_FILTERS[kind]);
+    useEffect(() => {
+        if (startType) filters.setState({ ...filters.state, type: { combine: 'or', chips: { [startType]: 'include' } } });
+        // Only when the page opens: after that, it's up to the player.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+    const isTooExpensive = (item: ItemDefinition) => (item.price ?? 0) > character.credits && !character.unlimitedExperience;
+
     const counts = new Map<string, number>();
     for (const item of owned) if (item.key) counts.set(item.key, (counts.get(item.key) ?? 0) + item.count);
     const selected = definitions.items[kind].get(selectedKey ?? '');
     const names = KIND_NAMES[kind];
+    const attack = selected && kind === 'weapon'
+        ? getAttackPool(getWeaponStats(selected, NO_PARTS, definitions), getItemMods(selected, NO_PARTS, definitions), definitions, character) : null;
 
     const sortHeader = (key: string, label: string, title?: string) => {
         const isSorted = sort.column === key;
@@ -143,7 +170,8 @@ export function ItemShop({ kind, definitions, character, onChange, onFindCrystal
                     <span className="text-xs hint tabular-nums" aria-label={`${shown.length} of ${items.length} shown`}>{shown.length}/{items.length}</span>
                     <Button variant="outline" size="sm" title="Back to your default filters" onClick={filters.resetToDefault}>Reset to default</Button>
                 </div>
-                <FilterSummary groups={filterGroups} state={filters.state} onChange={filters.setState} />
+                {quickGroup && <QuickFilter group={quickGroup} state={filters.state} onChange={filters.setState} />}
+                <FilterSummary groups={filterGroups.filter(group => group !== quickGroup)} state={filters.state} onChange={filters.setState} />
                 <div className="overflow-auto flex-1 min-h-0">
                     <table ref={tableRef} className="data-table" aria-label={names.many}>
                         <ColumnWidths columns={columns} />
@@ -152,8 +180,9 @@ export function ItemShop({ kind, definitions, character, onChange, onFindCrystal
                             {columns.map(({ key, label, title }) => <th key={key} className="table-cell-small" aria-sort={sorted(key)}>{sortHeader(key, label, title)}</th>)}
                         </tr></thead>
                         {sortedGroups.map(([name, rows]) => <tbody key={name}>
-                            {name && <tr className="table-group-row"><td colSpan={columns.length + 1} className="px-4 py-1 text-xs font-semibold hint">{name}</td></tr>}
-                            {rows.map(row => <ShopRow key={row.item.key} row={row} owned={counts.get(row.item.key) ?? 0} selected={row.item.key === selectedKey} onSelect={select} />)}
+                            {name && <tr className="table-group-row"><td colSpan={columns.length + 1} className="px-4 py-1 text-xs font-semibold hint">
+                                <span className="flex items-center gap-2">{name}{kind === 'weapon' && <SkillDice skillKey={rows[0].item.skillKey} definitions={definitions} character={character} />}</span></td></tr>}
+                            {rows.map(row => <ShopRow key={row.item.key} row={row} owned={counts.get(row.item.key) ?? 0} tooExpensive={isTooExpensive(row.item)} selected={row.item.key === selectedKey} onSelect={select} />)}
                         </tbody>)}
                     </table>
                     {shown.length === 0 && <p className="hint p-4">Nothing matches your search and filters.</p>}
@@ -172,22 +201,24 @@ export function ItemShop({ kind, definitions, character, onChange, onFindCrystal
                     You have {counts.get(selected.key)}. <Button variant="link" size="inline" className="text-sm"
                         onClick={() => showOwned(owned.find(item => item.key === selected.key)!.id)}>Show it</Button>
                 </p>}
+                <BuyBox key={selected.key} kind={kind} item={selected} character={character} onChange={onChange} />
             </ItemHeader>
-            <BuyBox key={selected.key} kind={kind} item={selected} character={character} onChange={onChange} />
             <ItemStats kind={kind} definition={selected} parts={NO_PARTS} definitions={definitions}
                 brawn={character.characteristics.brawn.total} forceRating={character.forceRating} />
+            {attack && <Section title="Your attack"><AttackDice attack={attack} name={selected.name} /></Section>}
             <BackgroundAndSources description={selected.description ?? ''} sources={selected.sources} />
         </div> : <div className="card split-detail split-empty hint">
-            Pick a {names.one} in the table to see what it does, and to buy it or add it for free.
+            Nothing matches, so there's nothing to show. Try fewer filters.
         </div>}
     </div>;
 }
 
 /** Drawn again only when it changes, because these lists have hundreds of rows. */
-const ShopRow = memo(function ShopRow({ row: { item, cells }, owned, selected, onSelect }: { row: Row; owned: number; selected: boolean; onSelect: (key: string) => void }) {
+const ShopRow = memo(function ShopRow({ row: { item, cells, priceIndex }, owned, tooExpensive, selected, onSelect }: { row: Row; owned: number; tooExpensive: boolean; selected: boolean; onSelect: (key: string) => void }) {
     return <tr data-key={item.key} onClick={() => onSelect(item.key)} className={`table-row ${selected ? 'table-row-selected' : ''}`}>
         <td className="table-cell font-medium">{item.name}{owned > 0 && <span className="ml-2 text-xs font-normal text-primary">(owned{owned > 1 && `: ${owned}`})</span>}</td>
-        {cells.map((cell, index) => <td key={index} className="table-cell-small tabular-nums">{cell}</td>)}
+        {cells.map((cell, index) => <td key={index} className={`table-cell-small tabular-nums ${tooExpensive && index === priceIndex ? 'hint' : ''}`}
+            title={tooExpensive && index === priceIndex ? 'More than you have' : undefined}>{cell}</td>)}
     </tr>;
 });
 
@@ -212,7 +243,7 @@ function OwnedOfKind({ kind, owned, columns, definitions, selectedId, onSelect, 
                     return <tr key={item.id} data-key={item.id} onClick={() => onSelect(item.id)} className={`table-row ${item.id === selectedId ? 'table-row-selected' : ''}`}>
                         <td className="table-cell font-medium">
                             {getItemName(item, definitions)}{item.count > 1 && <span className="font-normal hint"> × {item.count}</span>}
-                            {item.equipped && <span className="ml-2 text-xs font-normal text-primary">(equipped)</span>}
+                            {item.equipped && <span className="ml-2 text-xs font-normal text-primary">(in use)</span>}
                         </td>
                         {columns.map(column => <td key={column.key} className="table-cell-small tabular-nums">{definition ? column.text(definition, item) : '—'}</td>)}
                     </tr>;
@@ -223,24 +254,42 @@ function OwnedOfKind({ kind, owned, columns, definitions, selectedId, onSelect, 
     </section>;
 }
 
-/** How many, and for how much each: as an amount, or as a percentage of the list price. */
+/** The dice that the character rolls with a skill, beside its heading. */
+function SkillDice({ skillKey, definitions, character }: { skillKey: string | undefined; definitions: EquipmentDefinitions; character: Character }) {
+    const skill = definitions.skills.get(skillKey ?? '');
+    const dice = skill && getSkillDicePool(character, skill);
+    if (!dice?.ok) return null;
+    return <span className="inline-flex items-center gap-0.5 text-sm" title={`What you roll for ${skill!.name}`}>
+        {listDice(createPool({ proficiency: dice.proficiency, ability: dice.ability })).map((type, index) => <Die key={index} type={type} />)}
+    </span>;
+}
+
+/** One click for the list price or for free. Another number or price is there for who needs it. */
 function BuyBox({ kind, item, character, onChange }: { kind: ItemKind; item: ItemDefinition; character: Character; onChange: ChangeEquipment }) {
     const listPrice = item.price ?? 0;
+    const [open, setOpen] = useState(false);
     const [count, setCount] = useState('1');
     const [price, setPrice] = useState(listPrice ? String(listPrice) : '');
-    const [message, setMessage] = useState<{ text: string; failed: boolean } | null>(null);
+    const [message, setMessage] = useState<{ text: string; failed: boolean; id?: string } | null>(null);
     const total = Number(count) * Number(price);
     const isCount = Number.isSafeInteger(Number(count)) && Number(count) > 0;
     const isValid = isCount && price !== '' && Number.isSafeInteger(total) && total >= 0;
     const tooExpensive = isValid && total > character.credits && !character.unlimitedExperience;
     const add = (paid: number) => {
         const result = onChange({ type: 'add', kind, key: item.key, count: Number(count), price: paid });
-        setMessage(result.ok ? { text: `Added${Number(count) > 1 ? ` ${count}` : ''}${paid ? ` for ${creditsText(paid)}` : ' for free'}. It's in your inventory.`, failed: false }
+        setMessage(result.ok ? { text: `Added${Number(count) > 1 ? ` ${count}` : ''}${paid ? ` for ${creditsText(paid)}` : ' for free'}.`, failed: false, id: result.id }
             : { text: result.message, failed: true });
     };
+    const added = character.equipment.find(({ id }) => id === message?.id);
     const percent = listPrice > 0 && price !== '' ? Math.round(Number(price) / listPrice * 100) : '';
-    return <section aria-label="Buy" className="callout space-y-2 p-3">
-        <div className="flex flex-wrap items-end gap-3">
+    return <section aria-label="Buy" className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+            {(listPrice > 0 || open) && <Button size="sm" disabled={!isValid || tooExpensive} onClick={() => add(total)}>Buy{isValid ? ` for ${creditsText(total)}` : ''}</Button>}
+            <Button size="sm" variant="outline" disabled={!isCount} onClick={() => add(0)}>Add for free</Button>
+            <Button size="inline" variant="link" aria-expanded={open} onClick={() => setOpen(!open)}>Other number or price</Button>
+        </div>
+        {listPrice === 0 && <p className="text-sm hint">The game data has no price for this. Agree on one with your GM, or add it for free.</p>}
+        {open && <div className="callout flex flex-wrap items-end gap-3">
             <label className="flex flex-col text-xs hint">Number
                 <input type="number" min={1} value={count} onChange={event => setCount(event.target.value)} className="input w-20 py-1.5" /></label>
             <label className="flex flex-col text-xs hint">Price each
@@ -248,13 +297,11 @@ function BuyBox({ kind, item, character, onChange }: { kind: ItemKind; item: Ite
             {listPrice > 0 && <label className="flex flex-col text-xs hint">% of list price
                 <input type="number" min={0} step={5} value={percent} onChange={event => setPrice(event.target.value === '' ? '' : String(Math.round(listPrice * Number(event.target.value) / 100)))}
                     className="input w-24 py-1.5" /></label>}
-            <span className="flex flex-wrap gap-2">
-                <Button size="sm" disabled={!isValid || tooExpensive} onClick={() => add(total)}>Buy{isValid ? ` for ${creditsText(total)}` : ''}</Button>
-                <Button size="sm" variant="outline" disabled={!isCount} onClick={() => add(0)}>Add for free</Button>
-            </span>
-        </div>
-        {!listPrice && <p className="text-sm hint">The game data has no price for this. Fill in what you pay, or add it for free.</p>}
+        </div>}
         {tooExpensive && <p className="text-sm hint">You have {creditsText(character.credits)}. You can add more in <Link className="link" to="/character/build/overview">Overview</Link>.</p>}
-        {message && <p role="status" className={message.failed ? 'text-sm error-text' : 'text-sm text-success'}>{message.text}</p>}
+        {message && <p role="status" className={message.failed ? 'text-sm error-text' : 'text-sm text-success'}>{message.text}
+            {added && !added.equipped && item.type !== CRYSTAL_TYPE && <> <Button size="inline" variant="link" className="text-sm"
+                onClick={() => onChange({ type: 'equip', id: added.id, equipped: true })}>Put it in use</Button></>}
+            {added?.equipped && ' It\'s in use.'}</p>}
     </section>;
 }

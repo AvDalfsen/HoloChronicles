@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-    activeChipCount, clearGroup, fromSavedFilters, includeAll, matchesFilters, nextChipState, optionsFrom, pruneState, setChip, setCombine, setRange, toSavedFilters, type FilterGroup, type FilterState,
+    activeChipCount, clearGroup, fromSavedFilters, includeAll, matchesFilters, nextChipState, optionsFrom, pruneState, rangeText, setChip, setCombine, setRange, toSavedFilters, type FilterGroup, type FilterState,
 } from '@/lib/filters';
 
 interface Item { name: string; tags: string[] }
@@ -44,6 +44,14 @@ describe('filters', () => {
         expect(tags.options.map(option => option.value)).toEqual(['x', 'y', 'z']);
         const state = setChip(setChip({}, 'tags', 'gone', 'include'), 'other', 'q', 'include');
         expect(pruneState(state, [tags])).toEqual({ tags: { combine: 'or', chips: {} } });
+    });
+
+    it('keeps a side without a limit open when the scale grows, also after saving', () => {
+        const scale = (max: number): FilterGroup<number> => ({ key: 'damage', label: 'Damage', options: [], values: () => [], range: { min: 0, max, step: 1, numbers: item => [item] } });
+        const saved = JSON.parse(JSON.stringify(setRange({}, scale(10), [5, 10]))) as FilterState;
+        expect(rangeText(scale(20), saved.damage)).toBe('from 5');
+        expect([4, 5, 20].map(item => matchesFilters(item, [scale(20)], saved))).toEqual([false, true, true]);
+        expect(rangeText(scale(20), setRange({}, scale(20), [0, 5]).damage)).toBe('up to 5');
     });
 
     it('keeps items with a number inside the slider range, and drops the limit when it spans everything', () => {

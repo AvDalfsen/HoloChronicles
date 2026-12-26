@@ -17,10 +17,13 @@ export const equipmentLists = {
     armor: [
         { key: 'PADDED', name: 'Padded Armor', sources: CORE, soak: 2, price: 500, rarity: 1, encumbrance: 3 },
         { key: 'LAMINATE', name: 'Laminate', sources: CORE, soak: 2, defense: 1, price: 2500, rarity: 5, encumbrance: 4, hp: 3, restricted: true },
+        { key: 'DEFLECTOR', name: 'Deflector Shield', sources: CORE, defense: 2, price: 20000 },
     ],
     gear: [
         { key: 'BACKPACK', name: 'Backpack', type: 'Carrying/Storage', sources: CORE, price: 50, baseMods: [{ key: 'ENCTADD', count: 4 }] },
+        { key: 'MODPACK', name: 'Modular Backpack', type: 'Carrying/Storage', sources: ['Unofficial Species Menagerie'], price: 75, baseMods: [{ key: 'ENCTADD', count: 3 }] },
         { key: 'LEGS', name: 'Cybernetic Legs', type: 'Cybernetics', sources: CORE, price: 10000, baseMods: [{ key: 'BR', count: 1 }, { key: 'ATHL', count: 1 }] },
+        { key: 'SLOTS', name: 'Implant Housing', type: 'Cybernetics', sources: ['Unofficial Species Menagerie'], baseMods: [{ key: 'CYBERADD', count: 2 }, { key: 'CYBERNONE', count: 1 }] },
         { key: 'GLOVES', name: 'Climbing Gloves', type: 'Survival', sources: CORE, price: 100, baseMods: [{ key: 'ATHL', count: 1 }] },
     ],
     attachments: [
@@ -32,6 +35,10 @@ export const equipmentLists = {
         // Without a price or a limit, as in the real data.
         { key: 'CRACKED', name: 'Cracked Crystal', type: 'Weapon', isCrystal: true, sources: CORE, hp: 2, baseMods: [{ key: 'DAMSET', count: 7 }] },
         { key: 'PLATING', name: 'Extra Plating', type: 'Armor', price: 100, hp: 1, baseMods: [{ key: 'SOAKADD', count: 1 }] },
+        { key: 'POUCH', name: 'Accessory Pouch', type: 'Gear', itemLimit: ['MODPACK'], price: 15, useModPrice: true, modPrice: 15,
+            baseMods: [{ key: 'ENCTADD', count: 1 }], addedMods: [{ key: 'ENCTADD', count: 2 }] },
+        { key: 'HIDDEN', name: 'Hidden Compartment', type: 'Gear', price: 50 },
+        { key: 'MOUNTING', name: 'Weapon Mounting', type: 'Armor', price: 3000, hp: 2, baseMods: [{ key: 'MOUNT3', count: 1 }] },
     ],
     descriptors: [
         { key: 'STUNSETTING', name: 'Stun Setting Quality', qualDesc: 'Stun Setting', isQuality: true, isBoolean: true },
@@ -39,6 +46,7 @@ export const equipmentLists = {
         { key: 'PIERCE', name: 'Pierce Quality', qualDesc: 'Pierce {0}', isQuality: true },
         { key: 'BREACH', name: 'Breach Quality', qualDesc: 'Breach {0}', isQuality: true },
         { key: 'DAMADD', name: 'Damage', modDesc: 'Damage +{0}' }, { key: 'SETBACKADD', name: 'Setback', modDesc: 'Add {0} [SETBACK] to attacks' }, { key: 'SOAKADD', name: 'Soak', modDesc: 'Soak +{0}' },
+        { key: 'MOUNT3', name: 'Weapon mount', modDesc: 'Mount {0} weapon up to encumbrance 3' },
         { key: 'ENCTADD', name: 'Encumbrance threshold', modDesc: 'Encumbrance threshold +{0}' },
         { key: 'DAMSET', name: 'Base damage', modDesc: 'Base damage {0}' }, { key: 'CRITSET', name: 'Base critical', modDesc: 'Base critical {0}' },
     ],

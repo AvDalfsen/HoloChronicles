@@ -35,6 +35,14 @@ describe('buying and selling', () => {
         expect(apply(start({ unlimitedExperience: true }), change).credits).toBe(-1500);
     });
 
+    it('keeps items with attachments of their own apart, and puts each of those on once', () => {
+        const owner = add(start(), 'gear', 'MODPACK', 2);
+        expect(owner.equipment).toMatchObject([{ count: 1 }, { count: 1 }]);
+        const attach: EquipmentChange = { type: 'attach', id: last(owner).id, key: 'POUCH', price: 0 };
+        expect(refusal(apply(owner, attach), attach)).toMatchObject({ ok: false, code: 'no-room' });
+        expect(refusal(owner, { ...attach, key: 'HIDDEN' })).toMatchObject({ ok: false, code: 'no-room' });
+    });
+
     it('stacks the same items, but keeps those with hard points apart', () => {
         expect(add(add(start(), 'gear', 'BACKPACK', 2), 'gear', 'BACKPACK').equipment).toMatchObject([{ count: 3 }]);
         expect(add(start(), 'weapon', 'PISTOL', 2).equipment).toMatchObject([{ count: 1 }, { count: 1 }]);
@@ -60,9 +68,15 @@ describe('using equipment', () => {
         expect(wear(wear(start(), 'armor', 'PADDED'), 'armor', 'LAMINATE').equipment.map(item => item.equipped)).toEqual([false, true]);
     });
 
-    it('has two hands for weapons', () => {
-        const armed = add(wear(wear(start(), 'weapon', 'PISTOL'), 'weapon', 'PISTOL'), 'weapon', 'CLUB');
-        expect(refusal(armed, { type: 'equip', id: last(armed).id, equipped: true })).toMatchObject({ ok: false, code: 'no-room' });
+    it('wears something without soak together with a suit, and uses the best defense', () => {
+        const worn = wear(wear(start(), 'armor', 'LAMINATE'), 'armor', 'DEFLECTOR');
+        expect(worn).toMatchObject({ soak: 4, defense: { melee: 2, ranged: 2 }, equipment: [{ equipped: true }, { equipped: true }] });
+        expect(wear(worn, 'armor', 'PADDED').equipment.map(item => item.equipped)).toEqual([false, true, true]);
+    });
+
+    it('sets no limit on weapons, because of extra arms and mounted weapons', () => {
+        const armed = ['PISTOL', 'PISTOL', 'CLUB', 'PISTOL'].reduce((character, key) => wear(character, 'weapon', key), start());
+        expect(armed.equipment.every(item => item.equipped)).toBe(true);
     });
 
     it('raises a characteristic with cybernetics, and soak with that Brawn', () => {

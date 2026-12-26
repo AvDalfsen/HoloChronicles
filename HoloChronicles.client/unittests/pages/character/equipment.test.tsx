@@ -62,11 +62,47 @@ describe('the shop', () => {
         tab(/Weapons/);
         pick('Blaster Pistol');
         expect(within(details()).getByLabelText('Weapon at a glance')).toHaveTextContent('Damage6Critical3RangeMediumEncumbrance1Hard points3');
+        click('Other number or price');
         fireEvent.change(screen.getByLabelText('% of list price'), { target: { value: '50' } });
         click('Buy for 200 credits');
         expect(character()).toMatchObject({ credits: 800, equipment: [{ key: 'PISTOL' }] });
         expect(names('Your weapons')).toEqual(['Blaster Pistol']);
         expect(details()).toHaveTextContent('You have 1');
+        click('Put it in use');
+        expect(character().equipment[0].equipped).toBe(true);
+        expect(details()).toHaveTextContent('It\'s in use');
+    });
+
+    it('opens the first item, and shows the dice of its attack', () => {
+        open();
+        tab(/Weapons/);
+        expect(within(details()).getByRole('heading', { name: 'Club' })).toBeInTheDocument();
+        click('Roll Club');
+        expect(useDiceStore.getState().request).toMatchObject({ label: 'Club', pool: { ability: 2, difficulty: 4 } });
+    });
+
+    it('shows the weapons of one skill with one click', () => {
+        open();
+        tab(/Weapons/);
+        click('Ranged - Light');
+        expect(names('Weapons')).toEqual(['Ranged - Light', 'Blaster Pistol']);
+        expect(within(details()).getByRole('heading', { name: 'Blaster Pistol' })).toBeInTheDocument();
+        click('All');
+        expect(names('Weapons')).toHaveLength(4);
+    });
+
+    it('filters on price and stats, and says so under the search bar', () => {
+        open();
+        tab(/Weapons/);
+        click('Filter');
+        const dialog = within(screen.getByRole('dialog', { name: 'Filters' }));
+        const highest = dialog.getByLabelText('Highest Price');
+        fireEvent.change(highest, { target: { value: '100' } });
+        fireEvent.blur(highest);
+        click('Done');
+        expect(names('Weapons')).toEqual(['Melee', 'Club']);
+        click('Remove Price up to 100');
+        expect(names('Weapons')).toHaveLength(4);
     });
 
     it('doesn\'t sell what is too expensive, but gives it for free', () => {
@@ -104,6 +140,8 @@ describe('an item without a price', () => {
         tab(/Gear/);
         pick('Cracked Crystal');
         expect(details()).toHaveTextContent('The game data has no price for this');
+        expect(screen.queryByRole('button', { name: /^Buy/ })).toBeNull();
+        click('Other number or price');
         expect(button('Buy')).toBeDisabled();
         fireEvent.change(screen.getByLabelText('Price each'), { target: { value: '300' } });
         click('Buy for 300 credits');
@@ -120,16 +158,25 @@ describe('what the character has', () => {
         own('armor', 'PADDED');
         open();
         const { soak } = character();
-        fireEvent.click(screen.getByRole('switch', { name: 'Padded Armor equipped' }));
+        fireEvent.click(screen.getByRole('switch', { name: 'Padded Armor in use' }));
         expect(character()).toMatchObject({ soak: soak + 2, equipment: [{ equipped: true }] });
     });
 
-    it('says why a third weapon can\'t be equipped', () => {
-        own('weapon', 'CLUB', 'PISTOL', 'PISTOL');
+    it('starts with what is in use, and groups the list the same way', () => {
+        own('weapon', 'CLUB', 'PISTOL');
+        own('gear', 'BACKPACK');
         open();
-        for (const toggle of screen.getAllByRole('switch')) fireEvent.click(toggle);
-        expect(character().equipment.filter(item => item.equipped)).toHaveLength(2);
-        expect(screen.getByRole('alert')).toHaveTextContent('Put one away first');
+        const loadout = within(screen.getByLabelText('Loadout'));
+        expect(loadout.getByText('No weapon in use.')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('switch', { name: 'Club in use' }));
+        fireEvent.click(screen.getByRole('switch', { name: 'Blaster Pistol in use' }));
+        expect(names('Inventory')).toEqual(['Weapons in use', 'Club', 'Blaster Pistol', 'Carried', 'Backpack']);
+        expect(loadout.getByRole('button', { name: 'Roll Club' })).toBeInTheDocument();
+        fireEvent.click(loadout.getByRole('button', { name: 'Blaster Pistol' }));
+        expect(within(details()).getByRole('heading', { name: 'Blaster Pistol' })).toBeInTheDocument();
+        click('Loadout');
+        click('Browse armor');
+        expect(screen.getByRole('tab', { name: 'Armor' })).toHaveAttribute('aria-selected', 'true');
     });
 
     it('buys an attachment that fits, installs its mods, and sells everything again', () => {
@@ -147,7 +194,7 @@ describe('what the character has', () => {
         expect(mod.getByRole('button', { name: 'Install this mod' })).toBeDisabled();
         expect(character().credits).toBe(300);
         expect(within(details()).getByLabelText('Weapon at a glance')).toHaveTextContent('Damage8');
-        click('Roll');
+        click('Roll Blaster Pistol');
         expect(useDiceStore.getState().request?.pool).toMatchObject({ ability: 2, setback: 1, difficulty: 2 });
         click('Add attachment');
         expect(button('Buy for 100 credits: Big Barrel')).toBeDisabled();
@@ -160,9 +207,43 @@ describe('what the character has', () => {
         own('weapon', 'CLUB');
         open();
         pick('Club');
-        expect(details()).toHaveTextContent('Brawn is 2 too low');
-        click('Roll');
+        expect(details()).toHaveTextContent('Brawn 2 too low');
+        click('Roll Club');
         expect(useDiceStore.getState().request).toMatchObject({ label: 'Club', pool: { ability: 2, difficulty: 4 } });
+    });
+
+    it('keeps selling below the card, so it stays in place while the card scrolls', () => {
+        own('gear', 'BACKPACK');
+        own('gear', 'BACKPACK');
+        open();
+        pick('Backpack');
+        const bar = screen.getByRole('region', { name: 'Sell or remove' });
+        expect(details()).not.toContainElement(bar);
+        fireEvent.change(within(bar).getByLabelText('Number'), { target: { value: '2' } });
+        fireEvent.click(within(bar).getByRole('button', { name: '50%' }));
+        fireEvent.click(within(bar).getByRole('button', { name: 'Sell' }));
+        expect(character()).toMatchObject({ credits: 1050, equipment: [] });
+    });
+
+    it('puts up to three pouches on a modular backpack, and nothing else', () => {
+        own('gear', 'MODPACK');
+        open();
+        pick('Modular Backpack');
+        expect(details()).not.toHaveTextContent('hard points free');
+        click('Add attachment');
+        expect(screen.getByRole('dialog')).not.toHaveTextContent('Hidden Compartment');
+        click('Buy for 15 credits: Accessory Pouch');
+        expect(screen.queryByRole('button', { name: 'Add attachment' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Failed' })).toBeNull();
+        click('One more');
+        click('One more');
+        expect(button('One more')).toBeDisabled();
+        expect(details()).toHaveTextContent('Encumbrance threshold +6');
+        expect(character().credits).toBe(955);
+        click('One less');
+        expect(character().credits).toBe(970);
+        click('Take off');
+        expect(character()).toMatchObject({ credits: 1000, equipment: [{ attachments: [] }] });
     });
 
     it('keeps a name and notes when the player leaves the field', () => {

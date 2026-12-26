@@ -5,7 +5,7 @@ import { PictureBox } from '@/components/character/pictureBox';
 import type { EquipmentChange, EquipmentChangeResult } from '@/domain/equipment/changes';
 import type { EquipmentDefinitions } from '@/domain/equipment/definitions';
 import {
-    damageText, getArmorStats, getExtraWeapons, getHardPoints, getItemEncumbrance, getItemMods, getWeaponStats, modText, qualityText, rangeName,
+    addUpMods, damageText, getArmorStats, getExtraWeapons, getHardPoints, getItemEncumbrance, getItemMods, getWeaponStats, modText, qualityText, rangeName,
     type ItemParts, type WeaponStats,
 } from '@/domain/equipment/itemStats';
 import { FormattedDescription } from '@/lib/descriptionFormatter';
@@ -76,7 +76,7 @@ export function ItemStats({ kind, definition, parts, definitions, brawn, forceRa
         </> : <StatStrip label="Item at a glance" columns={kind === 'armor' ? 4 : 2} tiles={[
             ...(kind === 'armor' ? armorTiles(definition, parts, definitions, forceRating) : []), ...shared,
         ]} />}
-        {effects.length > 0 && <Section title="What it does"><ModList mods={effects} definitions={definitions} /></Section>}
+        {effects.length > 0 && <Section title="What it does"><ModList mods={addUpMods(effects)} definitions={definitions} /></Section>}
         {crystal?.isCrystal && <Section title="In a lightsaber">
             <p className="text-sm hint">Takes {crystal.hp ?? 0} hard {crystal.hp === 1 ? 'point' : 'points'}. To put it in, open the lightsaber or hilt in your inventory and use "Add a crystal".</p>
             <ModList mods={crystal.baseMods ?? []} definitions={definitions} />
@@ -108,7 +108,7 @@ function armorTiles(definition: ItemDefinition, parts: ItemParts, definitions: E
 }
 
 /** The skill of a weapon and its qualities. */
-function WeaponLine({ weapon, definitions }: { weapon: WeaponStats; definitions: EquipmentDefinitions }) {
+export function WeaponLine({ weapon, definitions }: { weapon: WeaponStats; definitions: EquipmentDefinitions }) {
     return <div className="flex flex-wrap items-center gap-1.5 text-sm">
         <span className="font-medium">{definitions.skills.get(weapon.skillKey)?.name ?? weapon.skillKey}</span>
         {weapon.twoHanded && <span className="hint">· two hands</span>}

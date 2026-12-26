@@ -254,7 +254,7 @@ describe('species page', () => {
         expect(within(table()).queryByText('Human')).toBeNull();
         expect(within(table()).getByText('Bothan')).toBeInTheDocument();
         fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
-        const chip = within(screen.getByRole('list', { name: 'Active filters' })).getByRole('button', { name: /^Remove Starting XP from 100 to 100/ });
+        const chip = within(screen.getByRole('list', { name: 'Active filters' })).getByRole('button', { name: /^Remove Starting XP up to 100/ });
         fireEvent.click(chip);
         expect(within(table()).getByText('Human')).toBeInTheDocument();
     });

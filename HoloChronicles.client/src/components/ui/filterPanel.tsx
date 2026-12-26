@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import {
-    activeChipCount, clearGroup, fromSavedFilters, includeAll, groupState, nextChipState, pruneState, setChip, setCombine, setRange, toSavedFilters,
+    activeChipCount, clearGroup, fromSavedFilters, includeAll, groupState, nextChipState, pruneState, rangeBounds, rangeText, setChip, setCombine, setRange, toSavedFilters,
     type ChipState, type FilterGroup, type FilterState, type SavedFilterState,
 } from '@/lib/filters';
 import { Button } from '@/components/ui/button';
@@ -86,8 +86,8 @@ export function FilterSummary<T>({ groups, state, onChange }: { groups: readonly
         return chip ? [{ group, option, chip }] : [];
     }));
     const ranges = groups.flatMap(group => {
-        const range = groupState(current, group.key).range;
-        return group.range && range ? [{ group, range }] : [];
+        const chosen = groupState(current, group.key);
+        return group.range && rangeBounds(group, chosen).some(bound => bound !== null) ? [{ group, text: rangeText(group, chosen) }] : [];
     });
     // Many required books say more as a count than as a wall of chips; ruled-out ones always show.
     const includedCount = (group: FilterGroup<T>) => chips.filter(item => item.group === group && item.chip === 'include').length;
@@ -111,13 +111,13 @@ export function FilterSummary<T>({ groups, state, onChange }: { groups: readonly
                 </button>
             </span>;
         })}
-        {ranges.map(({ group, range }) => {
-            const description = `${group.label} from ${range[0]} to ${range[1]}`;
+        {ranges.map(({ group, text }) => {
+            const description = `${group.label} ${text}`;
             return <span key={group.key + '-range'} role="listitem">
                 <button type="button" title={`${description}. Click to remove.`} aria-label={`Remove ${description}`}
                     className={`chip group relative px-1.5 ${SECONDARY_INCLUDE}`}
                     onClick={() => onChange(setRange(current, group, undefined))}>
-                    {group.label} {range[0]}–{range[1]}
+                    {description}
                     <span aria-hidden className="chip-remove-overlay opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                         <X className="w-3.5 h-3.5" strokeWidth={3} />
                     </span>
@@ -137,25 +137,63 @@ const THUMB = [
     '[&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-card [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-info',
 ].join(' ');
 
-/** Two handles on one track: everything between them matches. */
+/** Two handles on one track: everything between them matches. They can pass each other, so neither gets stuck behind the other. */
 function RangeSlider<T>({ group, state, onChange }: { group: FilterGroup<T>; state: FilterState; onChange: (state: FilterState) => void }) {
     const scale = group.range!;
-    const [low, high] = groupState(state, group.key).range ?? [scale.min, scale.max];
+    const bounds = rangeBounds(group, groupState(state, group.key));
+    /** Where each handle is while the player uses them. One that passed the other keeps being the one they hold. */
+    const [held, setHeld] = useState<number[] | null>(null);
+    const handles = held ?? [bounds[0] ?? scale.min, bounds[1] ?? scale.max];
+    const low = Math.min(...handles), high = Math.max(...handles);
     const percent = (value: number) => ((value - scale.min) / Math.max(scale.max - scale.min, 1)) * 100;
+    const move = (index: number, value: number) => {
+        const next = handles.map((handle, place) => place === index ? value : handle);
+        setHeld(next);
+        onChange(setRange(state, group, [Math.min(...next), Math.max(...next)]));
+    };
     return <div className="flex items-center gap-3 pt-1">
         <span className="text-xs tabular-nums w-8 text-right">{low}</span>
         <div className="relative h-5 w-72">
             <div className="range-track" />
             <div className="range-fill" style={{ left: `${percent(low)}%`, right: `${100 - percent(high)}%` }} />
-            <input type="range" aria-label={`Lowest ${group.label}`} className={THUMB} min={scale.min} max={scale.max} step={scale.step} value={low}
-                // The lower handle goes on top at the far right, or it could not be dragged back once both handles meet there.
-                style={{ zIndex: low >= scale.max - scale.step ? 2 : 1 }}
-                onChange={event => onChange(setRange(state, group, [Math.min(Number(event.target.value), high), high]))} />
-            <input type="range" aria-label={`Highest ${group.label}`} className={THUMB} min={scale.min} max={scale.max} step={scale.step} value={high}
-                onChange={event => onChange(setRange(state, group, [low, Math.max(Number(event.target.value), low)]))} />
+            {['Lowest', 'Highest'].map((name, index) => <input key={name} type="range" aria-label={`${name} ${group.label}`} className={THUMB}
+                min={scale.min} max={scale.max} step={scale.step} value={handles[index]}
+                onChange={event => move(index, Number(event.target.value))} onBlur={() => setHeld(null)} />)}
         </div>
         <span className="text-xs tabular-nums w-8">{high}</span>
     </div>;
+}
+
+/** A lowest and a highest number to type in. An empty field sets no limit. */
+function RangeFields<T>({ group, state, onChange }: { group: FilterGroup<T>; state: FilterState; onChange: (state: FilterState) => void }) {
+    const scale = group.range!;
+    const saved = rangeBounds(group, groupState(state, group.key)).map(bound => bound === null ? '' : String(bound));
+    /** What's being typed, until the player leaves the field. */
+    const [typed, setTyped] = useState<string[] | null>(null);
+    const texts = typed ?? saved;
+    const read = (values: string[]): [number, number] => [values[0] === '' ? scale.min : Number(values[0]), values[1] === '' ? scale.max : Number(values[1])];
+    const type = (index: number, text: string) => {
+        const next = texts.map((value, place) => place === index ? text : value);
+        setTyped(next);
+        const range = read(next);
+        // Halfway through typing 1000, the highest can still be below the lowest.
+        if (range[0] <= range[1]) onChange(setRange(state, group, range));
+    };
+    const finish = () => {
+        if (typed) onChange(setRange(state, group, read(typed)));
+        setTyped(null);
+    };
+    return <span className="flex items-center gap-2">
+        {(['Lowest', 'Highest'] as const).map((name, index) => <Fragment key={name}>
+            {index === 1 && <span className="text-xs hint">to</span>}
+            <input type="number" min={0} aria-label={`${name} ${group.label}`} placeholder="any" className="input w-28 py-1 text-sm" value={texts[index]}
+                onChange={event => type(index, event.target.value)} onBlur={finish} />
+        </Fragment>)}
+    </span>;
+}
+
+function RangeControl<T>(props: { group: FilterGroup<T>; state: FilterState; onChange: (state: FilterState) => void }) {
+    return props.group.range!.fields ? <RangeFields {...props} /> : <RangeSlider {...props} />;
 }
 
 interface FilterDialogProps<T> {
@@ -237,7 +275,7 @@ export function FilterDialog<T>({
     const blocks: { section?: string; groups: FilterGroup<T>[] }[] = [];
     const shownGroups = groups
         .map(group => ({ ...group, options: group.options.filter(visible) }))
-        .filter(group => group.options.length > 0 || (!needle && group.range));
+        .filter(group => group.options.length > 0 || (group.range && (!needle || group.label.toLowerCase().includes(needle))));
     for (const group of shownGroups) {
         const last = blocks[blocks.length - 1];
         if (group.section && last?.section === group.section) last.groups.push(group);
@@ -272,7 +310,12 @@ export function FilterDialog<T>({
                         <div className="grid grid-cols-[max-content_max-content_max-content] gap-x-3 gap-y-1 items-center">
                             {block.groups.map(group => <div key={group.key} className="contents" role="group" aria-label={group.label}>
                                 <span className="text-xs hint">{group.label}</span>
-                                <span className="flex flex-wrap gap-1">{group.options.map(option => chip(group, option.value, option.label))}</span>
+                                {group.options.length > 0
+                                    ? <span className="flex flex-wrap gap-1">{group.options.map(option => chip(group, option.value, option.label))}</span>
+                                    : <span className="flex flex-wrap items-center gap-3">
+                                        <RangeControl group={group} state={current} onChange={onChange} />
+                                        {group.range?.hint && <span className="text-xs hint">{group.range.hint}</span>}
+                                    </span>}
                                 {groupControls(group, false)}
                             </div>)}
                         </div>
@@ -307,7 +350,7 @@ export function FilterDialog<T>({
                                 })
                                 : group.options.map(option => chip(group, option.value, option.label, option.tag))}
                         </div>
-                        {group.range && <RangeSlider group={group} state={current} onChange={onChange} />}
+                        {group.range && <RangeControl group={group} state={current} onChange={onChange} />}
                     </section>))}
             </div>
             <div className="flex justify-end p-3 border-t">

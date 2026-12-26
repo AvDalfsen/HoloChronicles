@@ -195,6 +195,17 @@ export function qualityText(key: string, count: number, definitions: EquipmentDe
     return (descriptor?.qualDesc ?? descriptor?.name ?? key).replace('{0}', String(count));
 }
 
+/** One line for mods that add up, such as "threshold by 6" for a backpack with three pouches. */
+export function addUpMods(mods: readonly ItemMod[]): ItemMod[] {
+    const lines: ItemMod[] = [];
+    for (const mod of mods) {
+        const same = lines.findIndex(line => !!mod.key && /(ADD|SUB)$/.test(mod.key) && line.key === mod.key && line.miscDesc === mod.miscDesc && line.weaponModifierIndex === mod.weaponModifierIndex);
+        if (same < 0) lines.push(mod);
+        else lines[same] = { ...lines[same], count: modCount(lines[same]) + modCount(mod) };
+    }
+    return lines;
+}
+
 /** A mod in words, still with OggDude's markup. */
 export function modText(mod: ItemMod, definitions: EquipmentDefinitions): string {
     const count = modCount(mod);

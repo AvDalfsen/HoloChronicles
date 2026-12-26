@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { getAttachmentPrice, getAttachmentProblem, suitsItem } from '@/domain/equipment/attachments';
+import { getAttachmentPrice, getAttachmentProblem, getMostOfAttachment, suitsItem } from '@/domain/equipment/attachments';
 import { isLooseCrystal, type EquipmentDefinitions } from '@/domain/equipment/definitions';
 import { sourceAbbreviations } from '@/lib/sourceBooks';
 import type { AttachmentDefinition, ItemDefinition, ItemKind, OwnedItem } from '@/types/equipment';
@@ -56,11 +56,12 @@ export function AttachmentPicker({ item, definition, definitions, pays, crystals
                 {shown.map(({ attachment, problem }) => {
                     const price = pays && !crystals ? getAttachmentPrice(attachment, definition) : 0;
                     const action = crystals ? 'Put it in' : price ? `Buy for ${creditsText(price)}` : pays && !attachment.price ? 'Add without a price' : 'Add for free';
+                    const most = getMostOfAttachment(attachment);
                     return <li key={attachment.key} className={`attachment ${problem ? 'opacity-60' : ''}`}>
                         <div className="flex items-start gap-3">
                             <div className="flex-1">
                                 <span className="font-medium">{attachment.name}</span>
-                                <span className="block text-xs hint">{attachment.hp ?? 0} hard {attachment.hp === 1 ? 'point' : 'points'} · {!crystals && `${attachment.price ? creditsText(getAttachmentPrice(attachment, definition)) : 'no price'} · rarity ${rarityText(attachment)} · `}{sourceAbbreviations(attachment.sources)}</span>
+                                <span className="block text-xs hint">{most ? `up to ${most}` : `${attachment.hp ?? 0} hard ${attachment.hp === 1 ? 'point' : 'points'}`} · {!crystals && `${attachment.price ? creditsText(getAttachmentPrice(attachment, definition)) : 'no price'} · rarity ${rarityText(attachment)} · `}{sourceAbbreviations(attachment.sources)}</span>
                             </div>
                             <Button size="sm" disabled={!!problem} aria-label={`${action}: ${attachment.name}`} onClick={() => {
                                 const result = onChange({ type: 'attach', id: item.id, key: attachment.key, price });
@@ -69,7 +70,7 @@ export function AttachmentPicker({ item, definition, definitions, pays, crystals
                             }}>{action}</Button>
                         </div>
                         {(attachment.baseMods?.length ?? 0) > 0 && <ModList mods={attachment.baseMods!} definitions={definitions} />}
-                        {(attachment.addedMods?.length ?? 0) > 0 && <details className="text-xs"><summary className="cursor-pointer hint">Mods you can install later ({attachment.addedMods!.length})</summary>
+                        {!most && (attachment.addedMods?.length ?? 0) > 0 && <details className="text-xs"><summary className="cursor-pointer hint">Mods you can install later ({attachment.addedMods!.length})</summary>
                             <ModList mods={attachment.addedMods!} definitions={definitions} /></details>}
                         {problem && <p className="text-xs">{problem}</p>}
                     </li>;

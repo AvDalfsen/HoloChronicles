@@ -43,6 +43,10 @@ export interface FilterRange<T> {
     step: number;
     /** The numbers an item has; it matches when any of them lies in the chosen range. */
     numbers: (item: T) => readonly number[];
+    /** Two fields to type in instead of a slider, for numbers that are too far apart for one, such as prices. */
+    fields?: boolean;
+    /** What to know about these numbers, such as what's already counted in them. */
+    hint?: string;
 }
 
 export interface GroupState {
@@ -81,11 +85,31 @@ export function clearGroup(state: FilterState, key: string): FilterState {
     return { ...state, [key]: { combine: groupState(state, key).combine, chips: {} } };
 }
 
+/** A bound at the end of the scale is saved as this, so it stays open when the data, or the scale, changes. */
+const OPEN = Number.MAX_SAFE_INTEGER;
+
+/** The bounds to show: null for a side without a limit. */
+export function rangeBounds<T>(group: FilterGroup<T>, state: GroupState): [number | null, number | null] {
+    const [low, high] = state.range ?? [-OPEN, OPEN];
+    return [group.range && low > group.range.min ? low : null, group.range && high < group.range.max ? high : null];
+}
+
+/** The chosen range in words, such as "up to 500". */
+export function rangeText<T>(group: FilterGroup<T>, state: GroupState): string {
+    const [low, high] = rangeBounds(group, state).map(bound => bound?.toLocaleString('en'));
+    if (low === undefined) return `up to ${high}`;
+    if (high === undefined) return `from ${low}`;
+    return low === high ? low : `${low}–${high}`;
+}
+
 /** Sets a slider's bounds; bounds that span the whole scale remove the limit. */
 export function setRange<T>(state: FilterState, group: FilterGroup<T>, range: [number, number] | undefined): FilterState {
     const current = { ...groupState(state, group.key) };
     if (!range || !group.range || (range[0] <= group.range.min && range[1] >= group.range.max)) delete current.range;
-    else current.range = [Math.min(range[0], range[1]), Math.max(range[0], range[1])];
+    else {
+        const low = Math.min(range[0], range[1]), high = Math.max(range[0], range[1]);
+        current.range = [low <= group.range.min ? -OPEN : low, high >= group.range.max ? OPEN : high];
+    }
     return { ...state, [group.key]: current };
 }
 

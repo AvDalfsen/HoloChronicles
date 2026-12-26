@@ -259,7 +259,13 @@
   /* List and details share the room; neither can push the other off the screen */
   .split-list { @apply min-w-0 flex flex-col; flex: 5 1 0; max-width: 46rem; height: calc(100vh - 3.5rem - 2rem - var(--split-top, 0rem)); container: list / inline-size; }
   .split-detail { @apply min-w-0 overflow-auto space-y-4; flex: 6 1 0; max-width: 62rem; height: calc(100vh - 3.5rem - 2rem - var(--split-top, 0rem)); container: detail / inline-size; }
-  @media (min-width: 1700px) { .split-list, .split-detail { height: calc(100vh - 3.5rem - 3rem - var(--split-top, 0rem)); } }
+  /* A detail card with a bar below it that stays in place while the card scrolls */
+  .split-side { @apply min-w-0 flex flex-col gap-3; flex: 6 1 calc(2rem + 2px); max-width: 62rem; height: calc(100vh - 3.5rem - 2rem - var(--split-top, 0rem)); }
+  /* As wide as a card without the bar, which starts from its padding and border */
+  @media (min-width: 1500px) { .split-side { flex-basis: calc(3rem + 2px); } }
+  .split-side > .split-detail { @apply min-h-0 pb-20; flex: 1 1 0; max-width: none; }
+  .card.sell-bar { @apply shrink-0 flex flex-wrap items-end gap-x-2 gap-y-2 px-4 min-[1500px]:px-6 py-2.5; }
+  @media (min-width: 1700px) { .split-list, .split-side, .split-detail { height: calc(100vh - 3.5rem - 3rem - var(--split-top, 0rem)); } }
   .split-detail p { max-width: 80ch; }
   @container list (max-width: 33rem) { .col-source { display: none; } .long-label { display: none; } .short-label { display: inline; } .data-table .table-cell, .data-table .table-cell-small { @apply px-2; } }
   @container list (min-width: 33.01rem) { .short-label { display: none; } }
@@ -287,6 +293,9 @@
   .item-lines { @apply space-y-1 text-sm list-disc pl-5; }
   /* What the character has, below the shop: it scrolls when it's long, so that the shop keeps most of the room */
   .owned-of-kind { @apply shrink-0 flex flex-col overflow-hidden; max-height: 34%; }
+  /* Loadout: one box for each thing in use, and a dashed one where something could be */
+  .loadout-item { @apply border rounded-md px-3 py-2 space-y-1.5; }
+  .loadout-empty { @apply border border-dashed rounded-md px-3 py-2 text-sm flex flex-wrap items-center justify-between gap-3; }
   .sort-button { @apply inline-flex items-center gap-0.5 hover:text-foreground; }
   .attachment { @apply border rounded p-3 space-y-2 text-sm; }
   /* Crafting: what helps on the left and flaws on the right, when there's room */
@@ -641,6 +650,9 @@
     @apply fixed right-4 bottom-4 z-40 w-12 h-12 rounded-full bg-primary text-primary-foreground shadow-lg cursor-pointer
            flex items-center justify-center outline-none hover:bg-primary/90 focus-visible:ring-4 focus-visible:ring-ring/50;
   }
+  /* Above the bar for selling, which has two rows in a narrow window. The same on the whole page, so it doesn't jump.
+     In a window wider than this, the page ends before the corner, so nothing is in the way. */
+  @media (max-width: 2139px) { body:has(.equipment-page) .dice-bubble { @apply right-8 bottom-39 min-[1280px]:bottom-29; } }
   .roll-panel {
     @apply fixed right-4 bottom-4 z-40 w-108 overflow-y-auto rounded-lg border bg-popover text-popover-foreground shadow-xl
            p-4 space-y-3 outline-none;
